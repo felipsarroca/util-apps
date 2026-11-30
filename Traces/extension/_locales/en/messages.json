@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Traces — How a Google assignment was written",
+    "description": "Nom de l’extensió"
+  },
+  "extDescription": {
+    "message": "Shows teachers how a Google Docs, Slides or Sheets assignment was written, also from Google Classroom.",
+    "description": "Descripció breu (màxim 132 caràcters)"
+  },
+  "actionTitle": {
+    "message": "Open Traces",
+    "description": "Text de la icona de la barra d’extensions"
+  }
+}

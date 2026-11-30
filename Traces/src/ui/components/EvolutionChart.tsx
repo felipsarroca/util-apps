@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { TimelinePoint } from '../../types';
 import { formatDateTime, formatDuration } from '../../core/exporters';
+import { t } from '../../i18n';
 
 interface EvolutionChartProps {
   points: TimelinePoint[];
@@ -14,14 +15,12 @@ interface EvolutionChartProps {
  * Evolució sobre l'eix de temps de treball real: les pauses entre sessions no ocupen
  * espai, de manera que un pendent fort vol dir molt text en poc temps actiu.
  */
-export function EvolutionChart({ points, totalActiveSeconds, unitLabel = 'par.', onSelectBulkInsertion }: EvolutionChartProps) {
+export function EvolutionChart({ points, totalActiveSeconds, unitLabel = t('unit_words'), onSelectBulkInsertion }: EvolutionChartProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   if (points.length === 0) {
     return (
-      <div className="empty-mini">
-        Sense dades temporals suficients per traçar l’evolució.
-      </div>
+      <div className="empty-mini">{t('no_timeline')}</div>
     );
   }
 
@@ -70,7 +69,7 @@ export function EvolutionChart({ points, totalActiveSeconds, unitLabel = 'par.',
         viewBox={`0 0 ${width} ${height}`}
         className="evo-svg"
         role="img"
-        aria-label="Evolució del text sobre el temps de treball"
+        aria-label={t('chart_aria')}
         onMouseLeave={() => setHoveredIdx(null)}
       >
         <defs>
@@ -213,7 +212,7 @@ export function EvolutionChart({ points, totalActiveSeconds, unitLabel = 'par.',
           0
         </text>
         <text x={padLeft + innerW / 2} y={height - 5} textAnchor="middle" fontSize="9" fill="#94A3B8">
-          temps de treball
+          {t('work_time')}
         </text>
         <text x={width - padRight} y={height - 5} textAnchor="end" fontSize="9.5" fill="#64748B" className="tabular">
           {formatDuration(totalActiveSeconds)}
@@ -227,21 +226,21 @@ export function EvolutionChart({ points, totalActiveSeconds, unitLabel = 'par.',
             <strong>
               {hovered.wordCount} {unitLabel}
             </strong>{' '}
-            · Sessió {hovered.sessionIndex} ·{' '}
+            · {t('session_n', { n: hovered.sessionIndex })} ·{' '}
             {formatDateTime(hovered.timestamp)}
             {hovered.bulkInsertion && (
               <span className="tooltip-bulk-tag">
-                Enganxat +{hovered.bulkInsertion.wordCount} {unitLabel}
+                {t('pasted_plus', { n: hovered.bulkInsertion.wordCount, u: unitLabel })}
               </span>
             )}
           </span>
         ) : bulkPoints.length > 0 ? (
           <span className="chart-legend-inline">
-            <span className="legend-dot amber" /> Punts taronja: text enganxat (clica-hi)
+            <span className="legend-dot amber" /> {t('legend_orange')}
           </span>
         ) : (
           <span className="chart-legend-inline">
-            <span className="legend-dot blue" /> Les línies discontínues separen sessions
+            <span className="legend-dot blue" /> {t('legend_dashed')}
           </span>
         )}
       </div>

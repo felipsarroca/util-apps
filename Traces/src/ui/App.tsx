@@ -24,6 +24,8 @@ import { SessionsAuthorsTab } from './components/SessionsAuthorsTab';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { HelpModal } from './components/HelpModal';
 import { ClassView } from './components/ClassView';
+import { setLang, t, type MsgKey } from '../i18n';
+import { Rich } from './rich';
 
 type TabKey = 'resum' | 'text' | 'sessions';
 
@@ -73,11 +75,14 @@ async function consumeOpenViewFlag(): Promise<boolean> {
   return false;
 }
 
-const ERROR_TITLES: Record<string, string> = {
-  NO_PERMISSION: 'Sense accés a l’historial',
-  NO_DOC: 'Cap fitxer de Google obert',
-  FORMAT_CHANGED: 'Format no reconegut',
-};
+const ERROR_TITLE_CODES = new Set(['NO_PERMISSION', 'NO_DOC', 'FORMAT_CHANGED']);
+
+/** Tradueix els textos fixos del peu (fora de React). */
+function translateStaticFooter(): void {
+  document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.dataset.i18n as MsgKey);
+  });
+}
 
 export function App() {
   const isEmbeddedInDoc = useMemo(() => {
@@ -110,6 +115,12 @@ export function App() {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const lastAnalyzedDocKeyRef = useRef<string>('');
+
+  // L'idioma s'aplica abans de calcular i pintar res
+  setLang(settings.lang);
+  useEffect(() => {
+    translateStaticFooter();
+  }, [settings.lang]);
 
   const analysis: DocumentAnalysis | null = useMemo(() => {
     if (!rawHistory) return null;
@@ -155,7 +166,7 @@ export function App() {
     setError(null);
     setShowMore(false);
     setView('analisi');
-    setLoading({ phase: 'detectant', message: 'Connectant amb el fitxer…', percent: 10 });
+    setLoading({ phase: 'detectant', message: t('loading_connecting'), percent: 10 });
 
     try {
       const history = await extractGoogleDocHistory((prog) => setLoading(prog));
@@ -169,7 +180,7 @@ export function App() {
       } else {
         setError({
           code: 'UNKNOWN',
-          message: err instanceof Error ? err.message : 'S’ha produït un error inesperat.',
+          message: err instanceof Error ? err.message : t('err_unexpected'),
         });
       }
     } finally {
@@ -279,7 +290,7 @@ export function App() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result)) as RawDocumentHistory;
-        if (!parsed || !Array.isArray(parsed.changelog)) throw new Error('JSON no vàlid');
+        if (!parsed || !Array.isArray(parsed.changelog)) throw new Error('JSON');
         setError(null);
         setView('analisi');
         setRawHistory({
@@ -292,7 +303,7 @@ export function App() {
         });
         setActiveTab('resum');
       } catch {
-        setError({ code: 'IMPORT', message: 'El fitxer no conté un historial de Traces vàlid.' });
+        setError({ code: 'IMPORT', message: t('err_import') });
       }
     };
     reader.readAsText(file);
@@ -319,7 +330,7 @@ export function App() {
             <span className="brand-name">Traces</span>
             {analysis && view === 'analisi' && (
               <span className="doc-title-pill" title={analysis.title}>
-                {analysis.isDemo ? `Exemple: ${analysis.title}` : analysis.title}
+                {analysis.isDemo ? t('example_title', { title: analysis.title }) : analysis.title}
               </span>
             )}
           </div>
@@ -332,8 +343,8 @@ export function App() {
               className="icon-btn"
               onClick={() => void runLiveExtraction()}
               disabled={Boolean(loading)}
-              title="Torna a analitzar"
-              aria-label="Torna a analitzar"
+              title={t('reanalyze')}
+              aria-label={t('reanalyze')}
             >
               <Icon name="refresh" size={15} />
             </button>
@@ -344,8 +355,8 @@ export function App() {
               type="button"
               className="icon-btn"
               onClick={() => printAnalysisReport(analysis, deadlineStats)}
-              title="Informe d’una pàgina (imprimir o desar en PDF)"
-              aria-label="Informe"
+              title={t('report_title')}
+              aria-label={t('report')}
             >
               <Icon name="printer" size={15} />
             </button>
@@ -356,8 +367,8 @@ export function App() {
               type="button"
               className={`icon-btn ${view === 'classe' ? 'icon-btn-on' : ''}`}
               onClick={() => setView((v) => (v === 'classe' ? 'analisi' : 'classe'))}
-              title="Taula de la classe"
-              aria-label="Taula de la classe"
+              title={t('class_table')}
+              aria-label={t('class_table')}
             >
               <Icon name="table" size={15} />
             </button>
@@ -369,8 +380,8 @@ export function App() {
                 type="button"
                 className={`icon-btn ${copiedSummary ? 'icon-btn-ok' : ''}`}
                 onClick={() => setShowMore((s) => !s)}
-                title="Més opcions"
-                aria-label="Més opcions"
+                title={t('more_options')}
+                aria-label={t('more_options')}
                 aria-expanded={showMore}
               >
                 <Icon name={copiedSummary ? 'check-circle' : 'more'} size={15} />
@@ -384,7 +395,7 @@ export function App() {
                       void handleCopySummary();
                     }}
                   >
-                    <Icon name="copy" size={14} /> Copia el resum
+                    <Icon name="copy" size={14} /> {t('copy_summary')}
                   </button>
                   {settings.showAdvanced && (
                     <>
@@ -395,7 +406,7 @@ export function App() {
                           exportAnalysisCsv(analysis);
                         }}
                       >
-                        <Icon name="file-text" size={14} /> Dades (CSV)
+                        <Icon name="file-text" size={14} /> {t('data_csv')}
                       </button>
                       {rawHistory && (
                         <button
@@ -405,7 +416,7 @@ export function App() {
                             exportRawJson(rawHistory);
                           }}
                         >
-                          <Icon name="download" size={14} /> Historial (JSON)
+                          <Icon name="download" size={14} /> {t('history_json')}
                         </button>
                       )}
                       <button
@@ -415,7 +426,7 @@ export function App() {
                           fileInputRef.current?.click();
                         }}
                       >
-                        <Icon name="upload" size={14} /> Obre un historial
+                        <Icon name="upload" size={14} /> {t('open_history')}
                       </button>
                     </>
                   )}
@@ -426,7 +437,7 @@ export function App() {
                       setShowSettings(true);
                     }}
                   >
-                    <Icon name="settings" size={14} /> Opcions
+                    <Icon name="settings" size={14} /> {t('options')}
                   </button>
                   <button
                     type="button"
@@ -435,7 +446,7 @@ export function App() {
                       setShowHelp(true);
                     }}
                   >
-                    <Icon name="help" size={14} /> Ajuda i privadesa
+                    <Icon name="help" size={14} /> {t('help_privacy')}
                   </button>
                 </div>
               )}
@@ -443,9 +454,20 @@ export function App() {
           )}
 
           {!analysis && (
-            <button type="button" className="icon-btn" onClick={() => setShowHelp(true)} title="Ajuda" aria-label="Ajuda">
-              <Icon name="help" size={15} />
-            </button>
+            <>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setShowSettings(true)}
+                title={t('options')}
+                aria-label={t('options')}
+              >
+                <Icon name="settings" size={15} />
+              </button>
+              <button type="button" className="icon-btn" onClick={() => setShowHelp(true)} title={t('help')} aria-label={t('help')}>
+                <Icon name="help" size={15} />
+              </button>
+            </>
           )}
 
           {isEmbeddedInDoc && (
@@ -454,8 +476,8 @@ export function App() {
                 type="button"
                 className="icon-btn"
                 onClick={() => window.parent.postMessage({ type: 'TRACES_TOGGLE_WIDTH' }, '*')}
-                title="Panell més ample o més estret"
-                aria-label="Canvia l'amplada del panell"
+                title={t('panel_width_title')}
+                aria-label={t('panel_width_aria')}
               >
                 <Icon name="maximize" size={14} />
               </button>
@@ -463,8 +485,8 @@ export function App() {
                 type="button"
                 className="icon-btn"
                 onClick={() => window.parent.postMessage({ type: 'TRACES_CLOSE_DRAWER' }, '*')}
-                title="Tanca"
-                aria-label="Tanca el panell"
+                title={t('close')}
+                aria-label={t('close_panel')}
               >
                 <Icon name="x" size={16} />
               </button>
@@ -476,13 +498,13 @@ export function App() {
       {updateInfo && !updateDismissed && (
         <div className="update-bar" role="status">
           <div className="update-info">
-            <strong>Versió {updateInfo.version} disponible</strong>
+            <strong>{t('update_available', { v: updateInfo.version })}</strong>
             {updateInfo.notes[0] && <span className="truncate">{updateInfo.notes[0]}</span>}
           </div>
           <a className="btn btn-primary btn-xs" href={updateInfo.url} target="_blank" rel="noopener noreferrer">
-            Actualitza
+            {t('update')}
           </a>
-          <button type="button" className="icon-btn" onClick={() => setUpdateDismissed(true)} aria-label="Amaga l'avís">
+          <button type="button" className="icon-btn" onClick={() => setUpdateDismissed(true)} aria-label={t('hide_notice')}>
             <Icon name="x" size={14} />
           </button>
         </div>
@@ -497,7 +519,7 @@ export function App() {
             </span>
           </div>
           <button type="button" className="btn btn-primary btn-xs" onClick={() => void runLiveExtraction()}>
-            Analitza
+            {t('analyze')}
           </button>
         </div>
       )}
@@ -505,7 +527,7 @@ export function App() {
       {view === 'analisi' && analysis?.isDemo && !loading && (
         <div className="demo-bar">
           <span className="demo-tag">
-            <Icon name="beaker" size={12} /> Exemple
+            <Icon name="beaker" size={12} /> {t('example')}
           </span>
           <div className="demo-pills">
             {DEMO_SCENARIOS.map((sc) => (
@@ -514,9 +536,9 @@ export function App() {
                 type="button"
                 className={`demo-pill ${analysis.demoId === sc.id ? 'demo-pill-active' : ''}`}
                 onClick={() => loadDemoScenario(sc.id)}
-                title={sc.subtitle}
+                title={t(`demo_${sc.id}_sub` as MsgKey)}
               >
-                {sc.label}
+                {t(`demo_${sc.id}` as MsgKey)}
               </button>
             ))}
           </div>
@@ -535,7 +557,7 @@ export function App() {
             <main className="center-state">
               <div className="loader-card">
                 <div className="spinner" aria-hidden="true" />
-                <h2>Analitzant</h2>
+                <h2>{t('analyzing')}</h2>
                 <p>{loading.message}</p>
                 <div className="progress-track">
                   <div className="progress-fill" style={{ width: `${loading.percent}%` }} />
@@ -548,17 +570,17 @@ export function App() {
             <div className="error-box" role="alert">
               <div className="error-head">
                 <Icon name="alert-triangle" size={16} />
-                <strong>{ERROR_TITLES[error.code] ?? 'No s’ha pogut analitzar'}</strong>
+                <strong>{ERROR_TITLE_CODES.has(error.code) ? t(`err_title_${error.code}` as MsgKey) : t('err_title_default')}</strong>
               </div>
               <p>{error.message}</p>
               <div className="error-actions">
                 {isChromeExtensionContext() && (
                   <button type="button" className="btn btn-primary btn-xs" onClick={() => void runLiveExtraction()}>
-                    <Icon name="refresh" size={13} /> Torna-ho a provar
+                    <Icon name="refresh" size={13} /> {t('try_again')}
                   </button>
                 )}
                 <button type="button" className="btn btn-soft btn-xs" onClick={() => loadDemoScenario('mixt')}>
-                  <Icon name="beaker" size={13} /> Exemple
+                  <Icon name="beaker" size={13} /> {t('example')}
                 </button>
               </div>
             </div>
@@ -570,28 +592,27 @@ export function App() {
                 <div className="welcome-icon">
                   <img src="./favicon.svg" alt="" width="48" height="48" />
                 </div>
-                <h1>Obriu un treball de Google</h1>
-                <div className="welcome-kinds" aria-label="Tipus de fitxer">
+                <h1>{t('welcome_title')}</h1>
+                <div className="welcome-kinds" aria-label={t('file_types')}>
                   <span>
-                    <Icon name="file-text" size={15} /> Documents
+                    <Icon name="file-text" size={15} /> {t('kind_documents')}
                   </span>
                   <span>
-                    <Icon name="slides" size={15} /> Presentacions
+                    <Icon name="slides" size={15} /> {t('kind_presentations')}
                   </span>
                   <span>
-                    <Icon name="grid" size={15} /> Fulls de càlcul
+                    <Icon name="grid" size={15} /> {t('kind_sheets')}
                   </span>
                 </div>
                 <p>
-                  Premeu el botó <strong>Traces</strong> del fitxer, o obriu una tasca de Classroom i premeu{' '}
-                  <strong>Analitza la classe</strong>.
+                  <Rich text={t('welcome_text')} />
                 </p>
                 <div className="welcome-actions">
                   <button type="button" className="btn btn-primary" onClick={() => void runLiveExtraction()}>
-                    <Icon name="refresh" size={15} /> Analitza la pestanya
+                    <Icon name="refresh" size={15} /> {t('analyze_tab')}
                   </button>
                   <button type="button" className="btn btn-soft" onClick={() => loadDemoScenario('mixt')}>
-                    <Icon name="beaker" size={15} /> Exemple
+                    <Icon name="beaker" size={15} /> {t('example')}
                   </button>
                 </div>
               </div>
@@ -600,20 +621,20 @@ export function App() {
 
           {!loading && analysis && (
             <>
-              <nav className="tabs-nav" aria-label="Apartats">
+              <nav className="tabs-nav" aria-label={t('sections')}>
                 <button
                   type="button"
                   className={`tab-btn ${activeTab === 'resum' ? 'tab-active' : ''}`}
                   onClick={() => setActiveTab('resum')}
                 >
-                  Resum
+                  {t('tab_summary')}
                 </button>
                 <button
                   type="button"
                   className={`tab-btn ${activeTab === 'text' ? 'tab-active' : ''}`}
                   onClick={() => setActiveTab('text')}
                 >
-                  {analysis.kind === 'spreadsheet' ? 'Dades' : 'Text'}
+                  {analysis.kind === 'spreadsheet' ? t('tab_data') : t('tab_text')}
                   {(analysis.kind === 'spreadsheet' ? analysis.sheet?.pastes.length ?? 0 : analysis.bulkInsertions.length) > 0 && (
                     <span className="tab-count tabular">
                       {analysis.kind === 'spreadsheet' ? analysis.sheet?.pastes.length : analysis.bulkInsertions.length}
@@ -625,7 +646,7 @@ export function App() {
                   className={`tab-btn ${activeTab === 'sessions' ? 'tab-active' : ''}`}
                   onClick={() => setActiveTab('sessions')}
                 >
-                  Sessions
+                  {t('tab_sessions')}
                 </button>
               </nav>
 

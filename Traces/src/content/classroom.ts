@@ -32,6 +32,155 @@ interface ChipSummary {
   kind: string;
 }
 
+
+/* ── Idioma (aquest script és autocontingut: no pot importar el mòdul i18n) ── */
+type UiLang = 'ca' | 'es' | 'en' | 'it' | 'eu' | 'gl' | 'pt' | 'fr';
+const UI_LANGS: UiLang[] = ['ca', 'es', 'en', 'it', 'eu', 'gl', 'pt', 'fr'];
+
+function pickLang(pref?: string): UiLang {
+  if (pref && pref !== 'auto' && (UI_LANGS as string[]).includes(pref)) return pref as UiLang;
+  for (const tag of [...(navigator.languages ?? []), navigator.language].filter(Boolean)) {
+    const base = tag.toLowerCase().split(/[-_]/)[0];
+    if ((UI_LANGS as string[]).includes(base)) return base as UiLang;
+  }
+  return 'en';
+}
+
+interface ClassroomTexts {
+  analyzing: string;
+  noData: string;
+  failed: string;
+  chipSheet: string;
+  chipText: string;
+  tooltip: string;
+  sessions: [string, string];
+  days: [string, string];
+  button: string;
+  progress: string;
+}
+
+const TEXTS: Record<UiLang, ClassroomTexts> = {
+  ca: {
+    analyzing: 'Analitzant',
+    noData: 'Traces: sense dades',
+    failed: 'No s’ha pogut analitzar',
+    chipSheet: '{d} · {n} ses.',
+    chipText: '{d} · {p} % escrit',
+    tooltip: '{a}: {d} de treball actiu en {s} ({days}). {p} % escrit pas a pas · {b} % enganxat.',
+    sessions: ['sessió', 'sessions'],
+    days: ['dia', 'dies'],
+    button: 'Analitza la classe ({n})',
+    progress: 'Analitzant {a}/{b}…',
+  },
+  es: {
+    analyzing: 'Analizando',
+    noData: 'Traces: sin datos',
+    failed: 'No se ha podido analizar',
+    chipSheet: '{d} · {n} ses.',
+    chipText: '{d} · {p} % escrito',
+    tooltip: '{a}: {d} de trabajo activo en {s} ({days}). {p} % escrito paso a paso · {b} % pegado.',
+    sessions: ['sesión', 'sesiones'],
+    days: ['día', 'días'],
+    button: 'Analizar la clase ({n})',
+    progress: 'Analizando {a}/{b}…',
+  },
+  en: {
+    analyzing: 'Analysing',
+    noData: 'Traces: no data',
+    failed: 'Could not analyse',
+    chipSheet: '{d} · {n} sess.',
+    chipText: '{d} · {p} % typed',
+    tooltip: '{a}: {d} of active work in {s} ({days}). {p} % typed step by step · {b} % pasted.',
+    sessions: ['session', 'sessions'],
+    days: ['day', 'days'],
+    button: 'Analyse the class ({n})',
+    progress: 'Analysing {a}/{b}…',
+  },
+  it: {
+    analyzing: 'Analisi in corso',
+    noData: 'Traces: nessun dato',
+    failed: 'Impossibile analizzare',
+    chipSheet: '{d} · {n} sess.',
+    chipText: '{d} · {p} % scritto',
+    tooltip: '{a}: {d} di lavoro attivo in {s} ({days}). {p} % scritto passo dopo passo · {b} % incollato.',
+    sessions: ['sessione', 'sessioni'],
+    days: ['giorno', 'giorni'],
+    button: 'Analizza la classe ({n})',
+    progress: 'Analisi {a}/{b}…',
+  },
+  eu: {
+    analyzing: 'Aztertzen',
+    noData: 'Traces: daturik ez',
+    failed: 'Ezin izan da aztertu',
+    chipSheet: '{d} · {n} saio',
+    chipText: '{d} · {p} % idatzia',
+    tooltip: '{a}: {d} lan aktibo, {s}tan ({days}). {p} % pausoz pauso idatzia · {b} % itsatsia.',
+    sessions: ['saio', 'saio'],
+    days: ['egun', 'egun'],
+    button: 'Aztertu klasea ({n})',
+    progress: 'Aztertzen {a}/{b}…',
+  },
+  gl: {
+    analyzing: 'Analizando',
+    noData: 'Traces: sen datos',
+    failed: 'Non se puido analizar',
+    chipSheet: '{d} · {n} ses.',
+    chipText: '{d} · {p} % escrito',
+    tooltip: '{a}: {d} de traballo activo en {s} ({days}). {p} % escrito paso a paso · {b} % pegado.',
+    sessions: ['sesión', 'sesións'],
+    days: ['día', 'días'],
+    button: 'Analizar a clase ({n})',
+    progress: 'Analizando {a}/{b}…',
+  },
+  pt: {
+    analyzing: 'A analisar',
+    noData: 'Traces: sem dados',
+    failed: 'Não foi possível analisar',
+    chipSheet: '{d} · {n} ses.',
+    chipText: '{d} · {p} % escrito',
+    tooltip: '{a}: {d} de trabalho ativo em {s} ({days}). {p} % escrito passo a passo · {b} % colado.',
+    sessions: ['sessão', 'sessões'],
+    days: ['dia', 'dias'],
+    button: 'Analisar a turma ({n})',
+    progress: 'A analisar {a}/{b}…',
+  },
+  fr: {
+    analyzing: 'Analyse en cours',
+    noData: 'Traces : aucune donnée',
+    failed: 'Analyse impossible',
+    chipSheet: '{d} · {n} sess.',
+    chipText: '{d} · {p} % écrit',
+    tooltip: '{a} : {d} de travail actif en {s} ({days}). {p} % écrit pas à pas · {b} % collé.',
+    sessions: ['session', 'sessions'],
+    days: ['jour', 'jours'],
+    button: 'Analyser la classe ({n})',
+    progress: 'Analyse {a}/{b}…',
+  },
+};
+
+let uiLang: UiLang = pickLang();
+try {
+  chrome.storage.local.get('traces_settings_v1', (res) => {
+    uiLang = pickLang(res?.traces_settings_v1?.lang);
+  });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.traces_settings_v1) uiLang = pickLang(changes.traces_settings_v1.newValue?.lang);
+  });
+} catch {
+  // Context invalidat
+}
+
+function tx(key: Exclude<keyof ClassroomTexts, 'sessions' | 'days'>, params: Record<string, string | number> = {}): string {
+  return TEXTS[uiLang][key]
+    .replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k]) : m))
+    .replace(/ %/g, '\u00A0%');
+}
+
+function plural(key: 'sessions' | 'days', n: number): string {
+  const [one, other] = TEXTS[uiLang][key];
+  return `${n} ${(uiLang === 'fr' ? n <= 1 : n === 1) ? one : other}`;
+}
+
 const KINDS: Record<string, LinkItem['kind']> = {
   document: 'document',
   presentation: 'presentation',
@@ -108,31 +257,35 @@ function setChip(docId: string, state: { summary?: ChipSummary; error?: string; 
   if (state.waiting) {
     chip.dataset.tone = 'wait';
     chip.textContent = 'Traces…';
-    chip.title = 'Analitzant';
+    chip.title = tx('analyzing');
     return;
   }
   if (state.error || !state.summary) {
     chip.dataset.tone = 'wait';
-    chip.textContent = 'Traces: sense dades';
-    chip.title = state.error || 'No s’ha pogut analitzar';
+    chip.textContent = tx('noData');
+    chip.title = state.error || tx('failed');
     return;
   }
   const s = state.summary;
   chip.dataset.tone = s.bulkPct >= 55 ? 'bulk' : s.bulkPct >= 20 ? 'mix' : 'ok';
   chip.textContent =
     s.kind === 'spreadsheet'
-      ? `${formatDuration(s.activeSeconds)} · ${s.sessions} ses.`
-      : `${formatDuration(s.activeSeconds)} · ${s.progressivePct} % escrit`;
-  chip.title =
-    `${s.mainAuthor}: ${formatDuration(s.activeSeconds)} de treball actiu en ${s.sessions} ` +
-    `${s.sessions === 1 ? 'sessió' : 'sessions'} (${s.days} ${s.days === 1 ? 'dia' : 'dies'}). ` +
-    `${s.progressivePct} % escrit pas a pas · ${s.bulkPct} % enganxat.`;
+      ? tx('chipSheet', { d: formatDuration(s.activeSeconds), n: s.sessions })
+      : tx('chipText', { d: formatDuration(s.activeSeconds), p: s.progressivePct });
+  chip.title = tx('tooltip', {
+    a: s.mainAuthor,
+    d: formatDuration(s.activeSeconds),
+    s: plural('sessions', s.sessions),
+    days: plural('days', s.days),
+    p: s.progressivePct,
+    b: s.bulkPct,
+  });
 }
 
 /* ───────── Data de lliurament ───────── */
 
 const DUE_LINE_RE =
-  /(data de venciment|venciment|venç|data de lliurament|data límit|fecha de entrega|fecha límite|vence|due date|due)\s*:?\s*([^\n]{3,40})/i;
+  /(data de venciment|venciment|venç|data de lliurament|data límit|fecha de entrega|fecha límite|vence|due date|due|data di consegna|scadenza|scade|date limite|date d’échéance|date d'échéance|échéance|à rendre|data de entrega|prazo|data limite|vencimento|data límite|entregatze-data|epemuga|muga-eguna)\s*:?\s*([^\n]{3,40})/i;
 
 let lastDueSignature = '';
 
@@ -170,7 +323,8 @@ function captureDueDate(): void {
 /* ───────── Comentari privat ───────── */
 
 function findPrivateCommentField(): HTMLElement | null {
-  const re = /comentari privat|comentaris privats|private comment|comentario privado/i;
+  const re =
+    /comentari privat|comentaris privats|private comment|comentario privado|comentarios privados|commento privato|commenti privati|commentaire privé|commentaires privés|comentário privado|comentários privados|comentário particular|comentarios particulares|iruzkin pribatu/i;
   const candidates = Array.from(
     document.querySelectorAll<HTMLElement>('textarea, [contenteditable="true"], [role="textbox"]')
   );
@@ -228,7 +382,7 @@ function updateClassButton(): void {
     btn.addEventListener('click', startClassAnalysis);
     document.body.appendChild(btn);
   }
-  const label = `Analitza la classe (${links.size})`;
+  const label = tx('button', { n: links.size });
   // Només es reescriu si canvia, per no provocar un bucle amb l'observador
   if (!analyzing && btn.querySelector('span')?.textContent !== label) {
     const iconUrl = chrome.runtime.getURL('icons/icon32.png');
@@ -245,7 +399,7 @@ function startClassAnalysis(): void {
   const btn = document.getElementById(CLASS_BTN_ID) as HTMLButtonElement | null;
   if (btn) {
     btn.disabled = true;
-    btn.querySelector('span')!.textContent = `Analitzant 0/${links.size}…`;
+    btn.querySelector('span')!.textContent = tx('progress', { a: 0, b: links.size });
   }
   links.forEach((_v, id) => setChip(id, { waiting: true }));
   chrome.runtime
@@ -264,7 +418,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     setChip(msg.docId, { summary: msg.summary, error: msg.error });
     const btn = document.getElementById(CLASS_BTN_ID) as HTMLButtonElement | null;
     const label = btn?.querySelector('span');
-    if (label) label.textContent = `Analitzant ${msg.done}/${msg.total}…`;
+    if (label) label.textContent = tx('progress', { a: msg.done, b: msg.total });
     if (msg.done >= msg.total) {
       analyzing = false;
       updateClassButton();

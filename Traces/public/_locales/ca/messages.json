@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Traces — Com s'ha elaborat un treball de Google",
+    "description": "Nom de l’extensió"
+  },
+  "extDescription": {
+    "message": "Mostra al professorat com s’ha elaborat un treball de Google Docs, Presentacions o Sheets, també des de Classroom.",
+    "description": "Descripció breu (màxim 132 caràcters)"
+  },
+  "actionTitle": {
+    "message": "Obre Traces",
+    "description": "Text de la icona de la barra d’extensions"
+  }
+}

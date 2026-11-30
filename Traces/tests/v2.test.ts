@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
+import { setLang } from '../src/i18n';
 import {
   analyzeDocumentHistory,
   computeDeadlineStats,
@@ -8,6 +9,9 @@ import {
 } from '../src/core/metrics';
 import { columnLabel, rangeLabel } from '../src/core/sheetsParser';
 import type { RawChangelogEntry, RawDocumentHistory } from '../src/types';
+
+// Aquests tests comproven textos en català
+setLang('ca');
 
 const T0 = 1_764_000_000_000;
 const MIN = 60_000;

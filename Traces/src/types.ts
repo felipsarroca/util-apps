@@ -72,6 +72,8 @@ export interface AnalysisSettings {
   showAdvanced: boolean;
   /** Fa lloc al panell estrenyent el document en lloc de tapar-lo. */
   pushDocument: boolean;
+  /** Idioma de la interfície ('auto' = el del navegador). */
+  lang: string;
 }
 
 export const DEFAULT_SETTINGS: AnalysisSettings = {
@@ -80,6 +82,7 @@ export const DEFAULT_SETTINGS: AnalysisSettings = {
   autoAnalyzeOnSwitch: true,
   showAdvanced: false,
   pushDocument: true,
+  lang: 'auto',
 };
 
 export type AtomicOpType = 'insert' | 'delete';

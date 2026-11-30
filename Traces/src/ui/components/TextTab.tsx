@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BulkInsertion, DocumentAnalysis, ParagraphBlock, RetentionStatus } from '../../types';
 import { formatDateTime } from '../../core/exporters';
 import { Icon } from './Icon';
+import { t, tn, type MsgKey } from '../../i18n';
 
 interface TextTabProps {
   analysis: DocumentAnalysis;
@@ -12,16 +13,12 @@ interface TextTabProps {
   onChangeThreshold: (chars: number) => void;
 }
 
-const STATUS_LABELS: Record<RetentionStatus, string> = {
-  conservat: 'Conservat',
-  reelaborat: 'Reelaborat',
-  eliminat: 'Eliminat',
-};
+const statusLabel = (s: RetentionStatus) => t(`status_${s}` as MsgKey);
 
 function groupHeader(p: ParagraphBlock, prev: ParagraphBlock | undefined): string | null {
   if (p.slideNumber !== undefined) {
     const changed = !prev || prev.slideNumber !== p.slideNumber || Boolean(prev.isNotes) !== Boolean(p.isNotes);
-    return changed ? `Diapositiva ${p.slideNumber}${p.isNotes ? ' · notes' : ''}` : null;
+    return changed ? t(p.isNotes ? 'slide_notes' : 'slide_n', { n: p.slideNumber }) : null;
   }
   if (p.tabName) return !prev || prev.tabName !== p.tabName ? p.tabName : null;
   return null;
@@ -87,10 +84,12 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
       <div className="tab-stack">
         <section className="panel-card">
           <div className="card-head">
-            <h2>Dades enganxades ({pastes.length})</h2>
+            <h2>
+              {t('pasted_data_title')} ({pastes.length})
+            </h2>
           </div>
           {pastes.length === 0 ? (
-            <div className="empty-mini">Cap enganxat de 3 o més cel·les.</div>
+            <div className="empty-mini">{t('no_sheet_pastes')}</div>
           ) : (
             <div className="paste-list">
               {pastes.map((p) => (
@@ -100,7 +99,8 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
                       {p.sheetName} · {p.rangeLabel}
                     </strong>
                     <span className="tabular">
-                      {p.cells} cel·les{p.formulas > 0 ? ` · ${p.formulas} fórmules` : ''}
+                      {tn('cells', p.cells)}
+                      {p.formulas > 0 ? ` · ${tn('formulas', p.formulas)}` : ''}
                     </span>
                   </div>
                   <div className="ins-sub-meta">
@@ -122,7 +122,7 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
 
   return (
     <div className="tab-stack">
-      <div className="submode-switch" role="tablist" aria-label="Vista del text">
+      <div className="submode-switch" role="tablist" aria-label={t('text_view')}>
         <button
           type="button"
           role="tab"
@@ -133,7 +133,7 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
             setMode('mapa');
           }}
         >
-          <Icon name="eye" size={13} /> Origen del text
+          <Icon name="eye" size={13} /> {t('text_origin')}
         </button>
         <button
           type="button"
@@ -142,7 +142,7 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
           className={`submode-btn ${mode === 'reproductor' ? 'submode-active' : ''}`}
           onClick={() => setMode('reproductor')}
         >
-          <Icon name="play" size={13} /> Reprodueix
+          <Icon name="play" size={13} /> {t('replay')}
         </button>
       </div>
 
@@ -152,14 +152,14 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
           <section className="panel-card">
             <button type="button" className="card-head card-toggle" onClick={() => setListOpen((o) => !o)} aria-expanded={listOpen}>
               <h2>
-                Fragments enganxats <span className="tab-count tabular">{a.bulkInsertions.length}</span>
+                {t('pasted_fragments')} <span className="tab-count tabular">{a.bulkInsertions.length}</span>
               </h2>
               <Icon name={listOpen ? 'chevron-down' : 'chevron-right'} size={14} />
             </button>
 
             {listOpen && showAdvanced && (
-              <div className="chip-group threshold-row" role="group" aria-label="Mida mínima del fragment">
-                <span className="filter-label">Mida mínima</span>
+              <div className="chip-group threshold-row" role="group" aria-label={t('min_size_aria')}>
+                <span className="filter-label">{t('min_size')}</span>
                 {[25, 50, 100, 500].map((n) => (
                   <button
                     key={n}
@@ -176,7 +176,7 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
             {listOpen &&
               (a.bulkInsertions.length === 0 ? (
                 <div className="empty-mini">
-                  <Icon name="check-circle" size={14} /> Cap fragment enganxat de {a.settings.bulkThresholdChars} o més caràcters.
+                  <Icon name="check-circle" size={14} /> {t('no_pasted', { n: a.settings.bulkThresholdChars })}
                 </div>
               ) : (
                 <div className="insertion-list">
@@ -195,12 +195,12 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
                           aria-expanded={open}
                         >
                           <div className="ins-main-meta">
-                            <span className={`status-pill status-${ins.status}`} title={`${pct} % es manté al text final`}>
-                              {STATUS_LABELS[ins.status]}
+                            <span className={`status-pill status-${ins.status}`} title={t('kept_pct', { p: pct })}>
+                              {statusLabel(ins.status)}
                             </span>
-                            <strong className="ins-size tabular">{ins.wordCount} par.</strong>
+                            <strong className="ins-size tabular">{t('words_short', { n: ins.wordCount })}</strong>
                             {ins.slideNumber ? (
-                              <span className="para-badge tabular">Diap. {ins.slideNumber}</span>
+                              <span className="para-badge tabular">{t('slide_short', { n: ins.slideNumber })}</span>
                             ) : ins.paragraphNumber ? (
                               <span className="para-badge tabular">P{ins.paragraphNumber}</span>
                             ) : null}
@@ -220,10 +220,10 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
                                 type="button"
                                 className="btn btn-soft btn-xs"
                                 onClick={() => void copySnippet(ins)}
-                                title="Copia l’inici per cercar-lo al fitxer (Ctrl+F) o a internet"
+                                title={t('copy_start_title')}
                               >
                                 <Icon name={copiedId === ins.opId ? 'check-circle' : 'copy'} size={13} />
-                                {copiedId === ins.opId ? 'Copiat' : 'Copia l’inici'}
+                                {copiedId === ins.opId ? t('copied') : t('copy_start')}
                               </button>
                             </div>
                           </div>
@@ -238,25 +238,25 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
           {/* Mapa del text final */}
           <div className="map-legend-bar">
             <span>
-              <i className="swatch swatch-progressive" /> Escrit
+              <i className="swatch swatch-progressive" /> {t('legend_written')}
             </span>
             <span>
-              <i className="swatch swatch-bulk" /> Enganxat
+              <i className="swatch swatch-bulk" /> {t('legend_pasted')}
             </span>
             {a.movedInsertionsCount > 0 && (
               <span>
-                <i className="swatch swatch-moved" /> Mogut
+                <i className="swatch swatch-moved" /> {t('legend_moved')}
               </span>
             )}
             {a.templatePct > 0 && (
               <span>
-                <i className="swatch swatch-template" /> Plantilla
+                <i className="swatch swatch-template" /> {t('legend_template')}
               </span>
             )}
           </div>
 
           {a.paragraphs.length === 0 ? (
-            <div className="empty-card">El fitxer no té text visible.</div>
+            <div className="empty-card">{t('no_visible_text')}</div>
           ) : (
             <div className="doc-map-sheet">
               {a.paragraphs.map((para, i) => {
@@ -278,7 +278,7 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
                               <mark
                                 key={sIdx}
                                 className={`seg-bulk-mark ${focusedOpId === seg.bulkOpId ? 'seg-bulk-focused' : ''}`}
-                                title={`Enganxat per ${seg.authorName} · ${formatDateTime(seg.timestamp)}`}
+                                title={t('pasted_by', { name: seg.authorName, d: formatDateTime(seg.timestamp) })}
                                 onClick={() => {
                                   setListOpen(true);
                                   setExpanded(seg.bulkOpId!);
@@ -291,7 +291,7 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
                           }
                           if (seg.origin === 'template') {
                             return (
-                              <span key={sIdx} className="seg-template-span" title="Text que ja hi havia en crear el fitxer">
+                              <span key={sIdx} className="seg-template-span" title={t('template_text_title')}>
                                 {seg.text}
                               </span>
                             );
@@ -300,7 +300,7 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
                             <span
                               key={sIdx}
                               className={seg.moved ? 'seg-moved-span' : 'seg-prog-span'}
-                              title={seg.moved ? `Mogut dins del fitxer per ${seg.authorName}` : `Escrit per ${seg.authorName}`}
+                              title={seg.moved ? t('moved_by', { name: seg.authorName }) : t('written_by', { name: seg.authorName })}
                             >
                               {seg.text}
                             </span>
@@ -317,7 +317,7 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
       ) : (
         <div className="replay-box">
           {steps.length === 0 ? (
-            <div className="empty-card">No hi ha passos per reproduir.</div>
+            <div className="empty-card">{t('no_steps')}</div>
           ) : (
             <>
               <div className="replay-controls">
@@ -328,7 +328,7 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
                     if (!playing && stepIdx >= steps.length - 1) setStepIdx(0);
                     setPlaying((p) => !p);
                   }}
-                  aria-label={playing ? 'Pausa' : 'Reprodueix'}
+                  aria-label={playing ? t('pause') : t('replay')}
                 >
                   <Icon name={playing ? 'pause' : 'play'} size={14} />
                 </button>
@@ -342,9 +342,9 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
                     setStepIdx(Number(e.target.value));
                   }}
                   className="replay-slider"
-                  aria-label="Pas de l’elaboració"
+                  aria-label={t('step_aria')}
                 />
-                <div className="speed-group" role="group" aria-label="Velocitat">
+                <div className="speed-group" role="group" aria-label={t('speed')}>
                   {([1, 4, 12] as const).map((sp) => (
                     <button
                       key={sp}
@@ -369,7 +369,7 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
                   }}
                 >
                   <Icon name="skip-forward" size={13} />
-                  {nextBulk === undefined ? 'No hi ha més enganxats' : 'Següent enganxat'}
+                  {nextBulk === undefined ? t('no_more_pasted') : t('next_pasted')}
                 </button>
               )}
 
@@ -380,7 +380,7 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
                       {stepIdx + 1}/{steps.length}
                     </strong>
                     <span>{formatDateTime(steps[stepIdx].timestamp)}</span>
-                    <span>{steps[stepIdx].wordCount} par.</span>
+                    <span>{t('words_short', { n: steps[stepIdx].wordCount })}</span>
                   </div>
                   <div className="replay-meta-bottom">
                     <span>{steps[stepIdx].authorName}</span>
@@ -393,7 +393,7 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
                 {steps[stepIdx]?.text ? (
                   steps[stepIdx].text.split('\n').map((line, idx) => <p key={idx}>{line || ' '}</p>)
                 ) : (
-                  <p className="text-muted">En blanc…</p>
+                  <p className="text-muted">{t('blank')}</p>
                 )}
               </div>
             </>

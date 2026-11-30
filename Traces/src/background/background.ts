@@ -13,20 +13,22 @@ import { checkForUpdate } from '../core/updateCheck';
 import { analyzeDocumentHistory, toStoredSummary } from '../core/metrics';
 import { saveClassSummary } from '../core/classStore';
 import { DEFAULT_SETTINGS, type AnalysisSettings, type DocKind } from '../types';
+import { loadStoredLang, setLang, t } from '../i18n';
 
 // Comprova si hi ha una versió nova publicada i ho indica amb una insígnia a la icona
 async function refreshUpdateBadge(): Promise<void> {
+  await loadStoredLang();
   const current = chrome.runtime.getManifest().version;
   const info = await checkForUpdate(current);
   if (info) {
     await chrome.action.setBadgeText({ text: '↑' });
     await chrome.action.setBadgeBackgroundColor({ color: '#F59E0B' });
     await chrome.action.setTitle({
-      title: `Traces: hi ha una versió nova (${info.version}). Obre el panell per actualitzar.`,
+      title: t('action_update', { v: info.version }),
     });
   } else {
     await chrome.action.setBadgeText({ text: '' });
-    await chrome.action.setTitle({ title: 'Obre Traces' });
+    await chrome.action.setTitle({ title: t('action_title') });
   }
 }
 
@@ -74,7 +76,9 @@ chrome.action.onClicked.addListener((tab) => {
 async function loadSettings(): Promise<AnalysisSettings> {
   try {
     const res = await chrome.storage.local.get('traces_settings_v1');
-    return { ...DEFAULT_SETTINGS, ...(res?.traces_settings_v1 ?? {}) };
+    const settings: AnalysisSettings = { ...DEFAULT_SETTINGS, ...(res?.traces_settings_v1 ?? {}) };
+    setLang(settings.lang);
+    return settings;
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -149,7 +153,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg?.type === 'TRACES_BG_EXTRACT_DOC') {
-    extractGoogleDocForTab(sender.tab?.id)
+    loadStoredLang()
+      .then(() => extractGoogleDocForTab(sender.tab?.id))
       .then((history) => sendResponse({ ok: true, history }))
       .catch((err) =>
         sendResponse({
@@ -218,5 +223,14 @@ chrome.tabs.onActivated.addListener((activeInfo) => {
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (tab.active && (changeInfo.status === 'complete' || changeInfo.url)) {
     notifyActiveTabChanged(tabId, tab.url);
+  }
+});
+
+// Si es canvia l'idioma a les opcions, actualitza el text de la icona
+chrome.storage.onChanged.addListener((changes, area) => {
+  const change = changes.traces_settings_v1;
+  if (area !== 'local' || !change) return;
+  if ((change.oldValue as { lang?: string } | undefined)?.lang !== (change.newValue as { lang?: string } | undefined)?.lang) {
+    void refreshUpdateBadge();
   }
 });

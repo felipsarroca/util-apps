@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { DocKind, RawDocumentHistory, RawTileInfo, RawUserInfo } from '../types';
 import { stripXssiPrefix } from '../core/parser';
+import { t } from '../i18n';
 
 export interface ActiveDocCandidate {
   tabId: number;
@@ -31,12 +32,6 @@ export class ExtractionError extends Error {
   }
 }
 
-export const KIND_LABELS: Record<DocKind, { singular: string; article: string }> = {
-  document: { singular: 'document', article: 'el document' },
-  presentation: { singular: 'presentació', article: 'la presentació' },
-  spreadsheet: { singular: 'full de càlcul', article: 'el full de càlcul' },
-};
-
 const KIND_BY_PATH: Record<string, DocKind> = {
   document: 'document',
   presentation: 'presentation',
@@ -64,10 +59,8 @@ export function docBaseUrl(kind: DocKind, docId: string, userPrefix = ''): strin
 /** Treu el sufix del producte del títol de la pestanya («- Documents de Google», etc.). */
 export function cleanTitle(raw: string): string {
   return raw
-    .replace(
-      /\s*[-–]\s*(Documents de Google|Google Docs|Documentos de Google|Presentacions de Google|Google Slides|Presentaciones de Google|Fulls de càlcul de Google|Google Sheets|Hojas de cálculo de Google)\s*$/i,
-      ''
-    )
+    // Treu el sufix « - Documents de Google», « - Google Docs», « - Fogli Google»… (qualsevol idioma)
+    .replace(/\s+[-–]\s+[^-–]*Google[^-–]*$/i, '')
     .trim();
 }
 
@@ -107,13 +100,8 @@ function probeGoogleDocInMainWorld(): FrameProbeResult | null {
     const titleInput = document.querySelector('.docs-title-input') as HTMLInputElement | null;
     const rawTitle =
       (titleInput && titleInput.value && titleInput.value.trim()) ||
-      document.title
-        .replace(
-          /\s*[-–]\s*(Documents de Google|Google Docs|Documentos de Google|Presentacions de Google|Google Slides|Presentaciones de Google|Fulls de càlcul de Google|Google Sheets|Hojas de cálculo de Google).*$/i,
-          ''
-        )
-        .trim() ||
-      'Fitxer de Google';
+      document.title.replace(/\s+[-–]\s+[^-–]*Google[^-–]*$/i, '').trim() ||
+      '';
 
     let token = '';
     const win = window as unknown as Record<string, unknown>;
@@ -190,7 +178,7 @@ export async function detectGoogleDocForTab(explicitTabId?: number): Promise<Act
           frameId: res.frameId,
           kind: res.result.kind,
           docId: res.result.docId,
-          title: res.result.title,
+          title: res.result.title || t('google_file'),
           userPrefix: res.result.userPrefix,
           tabParam: res.result.tabParam,
           isInsideClassroom: isClassroomUrl && res.frameId !== 0,
@@ -204,7 +192,7 @@ export async function detectGoogleDocForTab(explicitTabId?: number): Promise<Act
         frameId: 0,
         kind: parsedUrl.kind,
         docId: parsedUrl.docId,
-        title: cleanTitle(targetTab.title || 'Fitxer de Google'),
+        title: cleanTitle(targetTab.title || '') || t('google_file'),
         userPrefix: parsedUrl.userPrefix,
         tabParam: new URL(tabUrl).searchParams.get('tab') || '',
         isInsideClassroom: false,
@@ -249,7 +237,7 @@ export function makeFrameFetcher(tabId: number, frameId: number): Fetcher {
     if (!payload) {
       throw new ExtractionError(
         'NETWORK',
-        'No s’ha pogut comunicar amb la pestanya de Google. Recarregueu la pàgina (F5) i torneu-ho a provar.'
+        t('ex_no_tab_comm')
       );
     }
     return payload;
@@ -263,7 +251,7 @@ function parseGoogleJson<T>(rawBody: string): T {
   } catch {
     throw new ExtractionError(
       'FORMAT_CHANGED',
-      'La resposta rebuda no té el format d’historial esperat. Comproveu que la sessió de Google estigui activa.'
+      t('ex_bad_format')
     );
   }
 }
@@ -309,11 +297,11 @@ export async function resolveTargetFromEditPage(
 ): Promise<DocTarget> {
   const resp = await fetcher(`${docBaseUrl(kind, docId, userPrefix)}/edit`);
   if (resp.status === 401 || resp.status === 403 || resp.status === 404) {
-    throw new ExtractionError('NO_PERMISSION', 'No teniu accés d’edició a aquest fitxer.');
+    throw new ExtractionError('NO_PERMISSION', t('ex_no_edit_access'));
   }
   const token = resp.body.match(/"info_params"\s*:\s*\{[^}]*?"token"\s*:\s*"([^"]+)"/)?.[1] ?? '';
   const titleRaw = resp.body.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
-  return { kind, docId, userPrefix, token, tabParam: '', title: cleanTitle(decodeEntities(titleRaw)) || 'Fitxer de Google' };
+  return { kind, docId, userPrefix, token, tabParam: '', title: cleanTitle(decodeEntities(titleRaw)) || t('google_file') };
 }
 
 /** Descarrega l'índex d'autors i tot el registre de revisions d'un fitxer. */
@@ -337,7 +325,7 @@ export async function fetchHistory(
     return `${baseDocUrl}/${endpoint}?${qs.toString()}`;
   };
 
-  onProgress?.({ phase: 'metadades', message: 'Consultant l’índex de revisions i autors…', percent: 24 });
+  onProgress?.({ phase: 'metadades', message: t('ex_loading_index'), percent: 24 });
 
   let useTabParam = target.kind === 'document';
   let userMap: Record<string, RawUserInfo> = {};
@@ -355,7 +343,7 @@ export async function fetchHistory(
   if (tilesResp.status === 401 || tilesResp.status === 403) {
     throw new ExtractionError(
       'NO_PERMISSION',
-      'No teniu permís d’edició per consultar l’historial de versions (mode de només lectura o compte de Google diferent).'
+      t('ex_no_edit_permission')
     );
   }
 
@@ -395,7 +383,7 @@ export async function fetchHistory(
     if (!probeOne.ok) {
       throw new ExtractionError(
         'NO_PERMISSION',
-        'No s’ha pogut accedir al registre d’edicions. Verifiqueu que hi teniu permís d’editor.'
+        t('ex_no_log_access')
       );
     }
     let low = 1;
@@ -428,8 +416,8 @@ export async function fetchHistory(
       phase: 'historial',
       message:
         totalRevs > CHUNK_SIZE
-          ? `Recuperant revisions (${batchStart}–${batchEnd} de ${lastRev})…`
-          : `Recuperant ${totalRevs} revisions…`,
+          ? t('ex_fetching_range', { a: batchStart, b: batchEnd, n: lastRev })
+          : t('ex_fetching_n', { n: totalRevs }),
       percent: Math.round(32 + doneRatio * 55),
     });
 
@@ -450,13 +438,13 @@ export async function fetchHistory(
     if (loadResp.status === 401 || loadResp.status === 403) {
       throw new ExtractionError(
         'NO_PERMISSION',
-        'Google ha denegat l’accés a les revisions detallades. Cal permís d’edició.'
+        t('ex_denied')
       );
     }
 
     if (!loadResp.ok) {
       if (allChangelog.length > 0) break;
-      throw new ExtractionError('NETWORK', `Google ha retornat un error (codi ${loadResp.status}) en carregar l’historial.`);
+      throw new ExtractionError('NETWORK', t('ex_google_error', { n: loadResp.status }));
     }
 
     const parsedLoad = parseGoogleJson<LoadResponse>(loadResp.body);
@@ -466,7 +454,7 @@ export async function fetchHistory(
     batchStart = batchEnd + 1;
   }
 
-  onProgress?.({ phase: 'processant', message: 'Reconstruint el contingut i calculant mètriques…', percent: 92 });
+  onProgress?.({ phase: 'processant', message: t('ex_processing'), percent: 92 });
 
   return {
     docId: target.docId,
@@ -491,24 +479,24 @@ export async function extractGoogleDocForTab(
     if (!isChromeExtensionContext()) {
       throw new ExtractionError(
         'EXTENSION_ENV',
-        'Aquesta funció requereix obrir Traces com a extensió de Google Chrome sobre un fitxer de Google.'
+        t('ex_needs_extension')
       );
     }
-    onProgress?.({ phase: 'historial', message: 'Consultant i reconstruint les revisions…', percent: 45 });
+    onProgress?.({ phase: 'historial', message: t('ex_fetching_history'), percent: 45 });
     const resp = await chrome.runtime.sendMessage({ type: 'TRACES_BG_EXTRACT_DOC' });
     if (!resp?.ok) {
-      throw new ExtractionError(resp?.code || 'NETWORK', resp?.message || 'No s’ha pogut extreure l’historial.');
+      throw new ExtractionError(resp?.code || 'NETWORK', resp?.message || t('ex_extract_failed'));
     }
     return resp.history as RawDocumentHistory;
   }
 
-  onProgress?.({ phase: 'detectant', message: 'Connectant amb el fitxer obert…', percent: 10 });
+  onProgress?.({ phase: 'detectant', message: t('ex_connecting_open'), percent: 10 });
 
   const candidate = await detectGoogleDocForTab(explicitTabId);
   if (!candidate) {
     throw new ExtractionError(
       'NO_DOC',
-      'Obriu primer un document, una presentació o un full de càlcul de Google (o un treball dins del qualificador de Classroom).'
+      t('ex_open_first')
     );
   }
 
@@ -519,7 +507,7 @@ export async function extractGoogleDocForTab(
   });
   const probe = probeExec?.[0]?.result;
   if (!probe) {
-    throw new ExtractionError('NO_DOC', 'El fitxer encara s’està carregant. Espereu uns segons i torneu-ho a provar.');
+    throw new ExtractionError('NO_DOC', t('ex_still_loading'));
   }
 
   return fetchHistory(

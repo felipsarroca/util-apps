@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { t } from '../i18n';
 import type {
   BulkInsertion,
   NormalizedOp,
@@ -44,7 +45,7 @@ export function resolveAuthorResolver(
     if (userId === TEMPLATE_USER) {
       return {
         userId,
-        name: 'Plantilla inicial',
+        name: t('author_template'),
         color: '#64748B',
       };
     }
@@ -57,10 +58,10 @@ export function resolveAuthorResolver(
       raw?.name && raw.name.trim() && !raw.anonymous
         ? raw.name.trim()
         : raw?.anonymous
-          ? `Usuari anònim ${anonIndex++}`
+          ? t('author_anonymous', { n: anonIndex++ })
           : userId === 'desconegut'
-            ? 'Autor no identificat'
-            : `Editor ${anonIndex++}`;
+            ? t('author_unknown')
+            : t('author_editor', { n: anonIndex++ });
 
     const resolved: ResolvedAuthor = {
       userId,
@@ -220,12 +221,12 @@ export function reconstructDocument(
       revisionId: 0,
       timestamp: operations.find((o) => !o.isTemplate)?.timestamp ?? Date.now(),
       userId: TEMPLATE_USER,
-      authorName: 'Plantilla inicial',
+      authorName: t('author_template'),
       wordCount: countWords(initialText),
       charCount: initialText.length,
       text: initialText,
       isBulkStep: false,
-      deltaSummary: `Plantilla base (${countWords(initialText)} paraules)`,
+      deltaSummary: t('delta_template', { n: countWords(initialText) }),
     });
   }
 
@@ -342,11 +343,11 @@ export function reconstructDocument(
       const deltaSummary =
         op.type === 'insert'
           ? isBulkOp
-            ? `Inserció en bloc (+${op.wordCount} paraules)`
+            ? t('delta_bulk', { n: op.wordCount })
             : movedOpIds.has(op.id)
-              ? `Text reubicat (${op.wordCount} paraules)`
-              : `+${op.charCount} caràcters`
-          : `Esborrat (−${op.charCount} caràcters)`;
+              ? t('delta_moved', { n: op.wordCount })
+              : t('delta_chars', { n: op.charCount })
+          : t('delta_deleted', { n: op.charCount });
 
       replayCheckpoints.push({
         stepIndex: replayCheckpoints.length,

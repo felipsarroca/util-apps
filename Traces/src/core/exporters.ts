@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { DocumentAnalysis, RawDocumentHistory, StoredSummary } from '../types';
+import { getLang, intlLocale, t, tn, type MsgKey } from '../i18n';
 
 export function formatDateTime(ts: number | null): string {
   if (!ts) return '—';
   const d = new Date(ts);
-  return d.toLocaleString('ca-ES', {
+  return d.toLocaleString(intlLocale(), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -15,7 +16,7 @@ export function formatDateTime(ts: number | null): string {
 
 export function formatShortTime(ts: number): string {
   const d = new Date(ts);
-  return d.toLocaleTimeString('ca-ES', {
+  return d.toLocaleTimeString(intlLocale(), {
     hour: '2-digit',
     minute: '2-digit',
   });
@@ -23,7 +24,7 @@ export function formatShortTime(ts: number): string {
 
 export function formatShortDate(ts: number): string {
   const d = new Date(ts);
-  return d.toLocaleDateString('ca-ES', {
+  return d.toLocaleDateString(intlLocale(), {
     day: '2-digit',
     month: '2-digit',
   });
@@ -74,8 +75,8 @@ export function exportAnalysisCsv(analysis: DocumentAnalysis): void {
   };
 
   const lines: string[] = [
-    '# Resum del document',
-    'Document;Paraules finals;Temps actiu (min);Sessions;Operacions;Progressiu (%);En bloc (%);Plantilla (%)',
+    t('csv_summary'),
+    t('csv_summary_cols'),
     [
       esc(analysis.title),
       analysis.finalWordCount,
@@ -87,23 +88,23 @@ export function exportAnalysisCsv(analysis: DocumentAnalysis): void {
       analysis.templatePct,
     ].join(';'),
     '',
-    `# Insercions en bloc (>= ${analysis.settings.bulkThresholdChars} caracters)`,
-    'Data i hora;Autor;Paraules;Caracters;Estat;Conservat (%);Paragraf;Fragment',
+    t('csv_bulk', { n: analysis.settings.bulkThresholdChars }),
+    t('csv_bulk_cols'),
     ...analysis.bulkInsertions.map((ins) =>
       [
         esc(formatDateTime(ins.timestamp)),
         esc(ins.authorName),
         ins.wordCount,
         ins.charCount,
-        esc(ins.status),
+        esc(t(`status_${ins.status}` as MsgKey)),
         Math.round(ins.retentionRatio * 100),
-        ins.paragraphNumber ?? 'Eliminat',
+        ins.paragraphNumber ?? t('status_eliminat'),
         esc(ins.previewSnippet),
       ].join(';')
     ),
     '',
-    '# Sessions de treball',
-    'Sessio;Inici;Final;Durada (min);Operacions;Caracters inserits;Caracters eliminats;Insercions en bloc;Autors',
+    t('csv_sessions'),
+    t('csv_sessions_cols'),
     ...analysis.sessions.map((s) =>
       [
         s.index,
@@ -172,7 +173,7 @@ function reportChartSvg(analysis: DocumentAnalysis): string {
     ${dots}
     <text x="26" y="14" text-anchor="end" font-size="9" fill="#64748B">${max}</text>
     <text x="30" y="${H - 6}" font-size="9" fill="#64748B">0</text>
-    <text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="9" fill="#94A3B8">temps de treball</text>
+    <text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="9" fill="#94A3B8">${escapeHtml(t('work_time'))}</text>
     <text x="${W - 10}" y="${H - 6}" text-anchor="end" font-size="9" fill="#64748B">${escapeHtml(
       formatDuration(analysis.totalActiveSeconds)
     )}</text>
@@ -202,45 +203,45 @@ export interface ReportDeadline {
 export function printAnalysisReport(analysis: DocumentAnalysis, deadline?: ReportDeadline | null): void {
   const a = analysis;
   const isSheet = a.kind === 'spreadsheet';
-  const kindLabel = a.kind === 'presentation' ? 'Presentació' : isSheet ? 'Full de càlcul' : 'Document';
+  const kindLabel = a.kind === 'presentation' ? t('kind_presentation') : isSheet ? t('kind_sheet') : t('kind_document');
   const big: Array<[string, string]> = isSheet
     ? [
-        [formatDuration(a.totalActiveSeconds), 'de treball actiu'],
-        [String(a.sheet?.cellsTyped ?? 0), 'cel·les escrites a mà'],
-        [String(a.sheet?.cellsPasted ?? 0), 'cel·les enganxades'],
+        [formatDuration(a.totalActiveSeconds), t('rep_active_work')],
+        [String(a.sheet?.cellsTyped ?? 0), t('rep_cells_typed')],
+        [String(a.sheet?.cellsPasted ?? 0), t('rep_cells_pasted')],
       ]
     : [
-        [formatDuration(a.totalActiveSeconds), 'de treball actiu'],
-        [`${a.progressivePct} %`, 'escrit pas a pas'],
-        [`${a.bulkPct} %`, 'enganxat'],
+        [formatDuration(a.totalActiveSeconds), t('rep_active_work')],
+        [`${a.progressivePct} %`, t('rep_progressive')],
+        [`${a.bulkPct} %`, t('rep_pasted')],
       ];
   const facts = [
-    `${a.sessionCount} ${a.sessionCount === 1 ? 'sessió' : 'sessions'}`,
-    `${a.workDays.length} ${a.workDays.length === 1 ? 'dia' : 'dies'}`,
-    isSheet ? `${(a.sheet?.formulasTyped ?? 0) + (a.sheet?.formulasPasted ?? 0)} fórmules` : `${a.finalWordCount} paraules`,
-    a.firstEditTime ? `del ${formatDateTime(a.firstEditTime)} al ${formatDateTime(a.lastEditTime)}` : '',
+    tn('sessions', a.sessionCount),
+    tn('days', a.workDays.length),
+    isSheet ? tn('formulas', (a.sheet?.formulasTyped ?? 0) + (a.sheet?.formulasPasted ?? 0)) : tn('words', a.finalWordCount),
+    a.firstEditTime ? t('rep_range', { a: formatDateTime(a.firstEditTime), b: formatDateTime(a.lastEditTime) }) : '',
   ].filter(Boolean);
-  const statusLabel: Record<string, string> = { conservat: 'conservat', reelaborat: 'reelaborat', eliminat: 'eliminat' };
+  const statusLabel = (s: string) => t(`status_${s}` as MsgKey).toLocaleLowerCase(intlLocale());
   const pasteRows = isSheet
     ? (a.sheet?.pastes ?? []).slice(0, 6).map(
         (p) =>
           `<tr><td>${escapeHtml(formatDateTime(p.timestamp))}</td><td>${escapeHtml(p.sheetName)} · ${escapeHtml(
             p.rangeLabel
-          )}</td><td>${p.cells} cel·les</td><td>${escapeHtml(p.preview)}</td></tr>`
+          )}</td><td>${escapeHtml(tn('cells', p.cells))}</td><td>${escapeHtml(p.preview)}</td></tr>`
       )
     : a.bulkInsertions
         .slice(0, 6)
         .map(
           (b) =>
-            `<tr><td>${escapeHtml(formatDateTime(b.timestamp))}</td><td>${b.wordCount} par.</td><td>${escapeHtml(
-              statusLabel[b.status] ?? b.status
+            `<tr><td>${escapeHtml(formatDateTime(b.timestamp))}</td><td>${escapeHtml(t('words_short', { n: b.wordCount }))}</td><td>${escapeHtml(
+              statusLabel(b.status)
             )}</td><td>${escapeHtml(b.previewSnippet)}</td></tr>`
         );
   const totalPastes = isSheet ? a.sheet?.pastes.length ?? 0 : a.bulkInsertions.length;
   const more = totalPastes - pasteRows.length;
 
   const html = `<!doctype html>
-<html lang="ca">
+<html lang="${getLang()}">
 <head>
 <meta charset="utf-8">
 <title>Traces — ${escapeHtml(a.title)}</title>
@@ -274,11 +275,11 @@ export function printAnalysisReport(analysis: DocumentAnalysis, deadline?: Repor
 <header>
   <div>
     <h1>${escapeHtml(a.mainAuthorName || a.title)}</h1>
-    <div class="sub">${escapeHtml(kindLabel)}: ${escapeHtml(a.title)} · analitzat el ${escapeHtml(
-      formatDateTime(a.analyzedAt)
-    )} · dades: ${escapeHtml(a.coverage.label.toLowerCase())}</div>
+    <div class="sub">${escapeHtml(kindLabel)}: ${escapeHtml(a.title)} · ${escapeHtml(
+      t('rep_analyzed_on', { d: formatDateTime(a.analyzedAt) })
+    )} · ${escapeHtml(t('rep_data', { c: a.coverage.label.toLocaleLowerCase(intlLocale()) }))}</div>
   </div>
-  <div class="brand">Traces<br><span class="sub">Procés d’elaboració</span></div>
+  <div class="brand">Traces<br><span class="sub">${escapeHtml(t('rep_process'))}</span></div>
 </header>
 
 <div class="big">
@@ -296,40 +297,42 @@ ${
     : `<div class="bar"><div class="p" style="width:${a.progressivePct}%"></div><div class="b" style="width:${a.bulkPct}%"></div><div class="t" style="width:${a.templatePct}%"></div></div>`
 }
 
-<h2>Dies de treball</h2>
+<h2>${escapeHtml(t('rep_work_days'))}</h2>
 <div class="days">${reportDaysHtml(a)}</div>
 ${
   deadline
-    ? `<p class="deadline">Lliurament: <strong>${escapeHtml(formatDateTime(deadline.deadline))}</strong> · ${
-        deadline.last24hPct
-      } % del treball les últimes 24 h${
-        deadline.lateSeconds > 0 ? ` · ${escapeHtml(formatDuration(deadline.lateSeconds))} després del termini` : ''
+    ? `<p class="deadline">${escapeHtml(t('rep_deadline'))}: <strong>${escapeHtml(formatDateTime(deadline.deadline))}</strong> · ${escapeHtml(
+        t('rep_last_24h', { p: deadline.last24hPct })
+      )}${
+        deadline.lateSeconds > 0 ? ` · ${escapeHtml(t('rep_after_deadline', { d: formatDuration(deadline.lateSeconds) }))}` : ''
       }</p>`
     : ''
 }
 
-<h2>Evolució sobre el temps de treball</h2>
+<h2>${escapeHtml(t('rep_evolution'))}</h2>
 ${reportChartSvg(a)}
 
-<h2>${isSheet ? 'Dades enganxades' : 'Fragments enganxats'}</h2>
+<h2>${escapeHtml(isSheet ? t('pasted_data_title') : t('pasted_fragments'))}</h2>
 ${
   pasteRows.length
-    ? `<table><tbody>${pasteRows.join('')}</tbody></table>${more > 0 ? `<p class="sub">I ${more} més.</p>` : ''}`
-    : '<p class="sub">Cap.</p>'
+    ? `<table><tbody>${pasteRows.join('')}</tbody></table>${more > 0 ? `<p class="sub">${escapeHtml(t('rep_more', { n: more }))}</p>` : ''}`
+    : `<p class="sub">${escapeHtml(t('rep_none'))}</p>`
 }
 
 ${
   a.authors.length > 1
-    ? `<h2>Autors</h2><table><tbody>${a.authors
+    ? `<h2>${escapeHtml(t('rep_authors'))}</h2><table><tbody>${a.authors
         .map(
           (x) =>
-            `<tr><td>${escapeHtml(x.name)}</td><td>${x.activeMinutes} min</td><td>${x.survivingSharePct} % del resultat final</td></tr>`
+            `<tr><td>${escapeHtml(x.name)}</td><td>${escapeHtml(t('minutes_short', { n: x.activeMinutes }))}</td><td>${escapeHtml(
+              t('rep_final_share', { p: x.survivingSharePct })
+            )}</td></tr>`
         )
         .join('')}</tbody></table>`
     : ''
 }
 
-<p class="note">Traces descriu com s’ha construït el fitxer a partir del seu historial d’edicions. «Enganxat» vol dir que un fragment va entrar d’un sol cop: pot ser copiat, però també un esborrany propi, un dictat o una traducció. No és un detector d’IA ni prova res per si sol: és un punt de partida per parlar amb l’alumne.</p>
+<p class="note">${escapeHtml(t('rep_note'))}</p>
 </body>
 </html>`;
 
@@ -356,7 +359,7 @@ export function exportClassCsv(rows: StoredSummary[], group: string): void {
     return /[";,]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const lines = [
-    'Alumne;Fitxer;Temps actiu (min);Sessions;Dies;Paraules;Escrit pas a pas (%);Enganxat (%);Fragments enganxats;Correccions (%);Ultim dia (%);Primera edicio;Ultima edicio;Enllac',
+    t('csv_class_cols'),
     ...rows.map((r) =>
       [
         esc(r.mainAuthor),
@@ -387,23 +390,23 @@ export function buildSummaryText(
   const parts: string[] = [];
   const days = analysis.workDays.length;
   parts.push(
-    `${formatDuration(analysis.totalActiveSeconds)} de treball actiu en ${analysis.sessionCount} ${
-      analysis.sessionCount === 1 ? 'sessió' : 'sessions'
-    } (${days} ${days === 1 ? 'dia' : 'dies'}).`
+    t('sum_work', {
+      d: formatDuration(analysis.totalActiveSeconds),
+      sessions: tn('sessions', analysis.sessionCount),
+      days: tn('days', days),
+    })
   );
   if (analysis.kind === 'spreadsheet' && analysis.sheet) {
     const s = analysis.sheet;
-    parts.push(
-      `${s.cellsTyped} cel·les escrites a mà, ${s.cellsPasted} enganxades i ${s.formulasTyped + s.formulasPasted} fórmules.`
-    );
+    parts.push(t('sum_sheet', { a: s.cellsTyped, b: s.cellsPasted, formulas: tn('formulas', s.formulasTyped + s.formulasPasted) }));
   } else {
     parts.push(
-      `${analysis.progressivePct} % del text escrit pas a pas i ${analysis.bulkPct} % incorporat en blocs enganxats (${analysis.finalWordCount} paraules).`
+      t('sum_text', { p: analysis.progressivePct, b: analysis.bulkPct, words: tn('words', analysis.finalWordCount) })
     );
   }
   if (deadline) {
-    if (deadline.lateSeconds > 0) parts.push(`${formatDuration(deadline.lateSeconds)} de treball després de la data de lliurament.`);
-    else if (deadline.last24hPct >= 60) parts.push(`El ${deadline.last24hPct} % del treball es va fer les últimes 24 hores.`);
+    if (deadline.lateSeconds > 0) parts.push(t('sum_late', { d: formatDuration(deadline.lateSeconds) }));
+    else if (deadline.last24hPct >= 60) parts.push(t('sum_last_24h', { p: deadline.last24hPct }));
   }
-  return `Procés de treball (Traces): ${parts.join(' ')}`;
+  return t('sum_prefix', { text: parts.join(' ') });
 }

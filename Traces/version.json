@@ -1,12 +1,10 @@
 {
-  "version": "2.0.1",
-  "date": "2026-11-25",
+  "version": "2.1.0",
+  "date": "2026-11-30",
   "notes": [
-    "Funciona també amb Presentacions i Fulls de càlcul",
-    "Classroom: analitza tota la classe d'un clic i taula comparativa",
-    "Fitxa d'un cop d'ull, dies de treball i data de lliurament",
-    "Informe d'una pàgina i comentari privat a Classroom",
-    "Analitza totes les pestanyes dels documents"
+    "Disponible en vuit idiomes: català, castellà, euskera, gallec, anglès, francès, italià i portuguès",
+    "Selector d'idioma a Opcions",
+    "Llegeix la data de lliurament de Classroom en tots aquests idiomes"
   ],
   "url": "https://felipsarroca.github.io/util-apps/Traces/#actualitzar"
 }

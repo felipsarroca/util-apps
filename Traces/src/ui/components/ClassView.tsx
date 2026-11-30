@@ -4,16 +4,18 @@ import type { StoredSummary } from '../../types';
 import { loadClassSummaries, removeClassSummaries } from '../../core/classStore';
 import { exportClassCsv, formatDuration, formatShortDate } from '../../core/exporters';
 import { Icon } from './Icon';
+import { intlLocale, t, tn, type MsgKey } from '../../i18n';
+import { Rich } from '../rich';
 
 type SortKey = 'mainAuthor' | 'activeSeconds' | 'days' | 'progressivePct' | 'bulkPct' | 'lastDaySharePct';
 
-const COLUMNS: { key: SortKey; label: string; title: string }[] = [
-  { key: 'mainAuthor', label: 'Alumne', title: 'Autor principal' },
-  { key: 'activeSeconds', label: 'Temps', title: 'Temps de treball actiu' },
-  { key: 'days', label: 'Dies', title: 'Dies amb activitat' },
-  { key: 'progressivePct', label: 'Escrit', title: '% del text escrit pas a pas' },
-  { key: 'bulkPct', label: 'Eng.', title: '% del text enganxat' },
-  { key: 'lastDaySharePct', label: 'Últ. dia', title: '% del temps l’últim dia' },
+const COLUMNS: { key: SortKey; label: MsgKey }[] = [
+  { key: 'mainAuthor', label: 'col_student' },
+  { key: 'activeSeconds', label: 'col_time' },
+  { key: 'days', label: 'col_days' },
+  { key: 'progressivePct', label: 'col_written' },
+  { key: 'bulkPct', label: 'col_pasted' },
+  { key: 'lastDaySharePct', label: 'col_last_day' },
 ];
 
 interface ClassViewProps {
@@ -53,7 +55,7 @@ export function ClassView({ onClose }: ClassViewProps) {
     return list.sort((a, b) => {
       const va = a[sort.key];
       const vb = b[sort.key];
-      if (typeof va === 'string' && typeof vb === 'string') return va.localeCompare(vb, 'ca') * sort.dir;
+      if (typeof va === 'string' && typeof vb === 'string') return va.localeCompare(vb, intlLocale()) * sort.dir;
       return ((va as number) - (vb as number)) * sort.dir;
     });
   }, [all, activeGroup, sort]);
@@ -68,12 +70,12 @@ export function ClassView({ onClose }: ClassViewProps) {
   return (
     <div className="tab-stack class-view">
       <div className="class-head">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label="Torna a l’anàlisi" title="Torna">
+        <button type="button" className="icon-btn" onClick={onClose} aria-label={t('back_to_analysis')} title={t('back')}>
           <Icon name="chevron-right" size={15} className="flip" />
         </button>
-        <h2>Classe</h2>
+        <h2>{t('class_title')}</h2>
         {groups.length > 0 && (
-          <select value={activeGroup} onChange={(e) => setGroup(e.target.value)} aria-label="Tasca">
+          <select value={activeGroup} onChange={(e) => setGroup(e.target.value)} aria-label={t('task')}>
             {groups.map((g) => (
               <option key={g} value={g}>
                 {g}
@@ -87,7 +89,7 @@ export function ClassView({ onClose }: ClassViewProps) {
         <div className="empty-card">
           <Icon name="table" size={22} />
           <p>
-            Obriu una tasca a Classroom i premeu <strong>Analitza la classe</strong>, o analitzeu els treballs d’un en un.
+            <Rich text={t('class_empty')} />
           </p>
         </div>
       ) : (
@@ -97,14 +99,14 @@ export function ClassView({ onClose }: ClassViewProps) {
               <thead>
                 <tr>
                   {COLUMNS.map((c) => (
-                    <th key={c.key} title={c.title}>
+                    <th key={c.key} title={t(`${c.label}_title` as MsgKey)}>
                       <button
                         type="button"
                         onClick={() =>
                           setSort((s) => ({ key: c.key, dir: s.key === c.key ? ((-s.dir) as 1 | -1) : c.key === 'mainAuthor' ? 1 : -1 }))
                         }
                       >
-                        {c.label}
+                        {t(c.label)}
                         {sort.key === c.key ? (sort.dir === 1 ? ' ▲' : ' ▼') : ''}
                       </button>
                     </th>
@@ -143,7 +145,7 @@ export function ClassView({ onClose }: ClassViewProps) {
 
           <div className="class-foot">
             <span className="tabular text-muted">
-              {rows.length} treballs · mitjana {formatDuration(medTime)} · {formatShortDate(Math.max(...rows.map((r) => r.analyzedAt)))}
+              {tn('works', rows.length)} · {t('class_median', { d: formatDuration(medTime) })} · {formatShortDate(Math.max(...rows.map((r) => r.analyzedAt)))}
             </span>
             <div className="class-actions">
               <button type="button" className="btn btn-soft btn-xs" onClick={() => exportClassCsv(rows, activeGroup)}>
@@ -159,23 +161,21 @@ export function ClassView({ onClose }: ClassViewProps) {
                     setAll(await loadClassSummaries());
                   }}
                 >
-                  <Icon name="trash" size={13} /> Confirma
+                  <Icon name="trash" size={13} /> {t('confirm')}
                 </button>
               ) : (
                 <button
                   type="button"
                   className="btn btn-soft btn-xs"
                   onClick={() => setConfirmClear(true)}
-                  title="Esborra aquesta tasca de la taula"
+                  title={t('clear_task')}
                 >
                   <Icon name="trash" size={13} />
                 </button>
               )}
             </div>
           </div>
-          <p className="pedagogical-hint">
-            Només es desen resums numèrics en aquest navegador, mai el text de l’alumnat.
-          </p>
+          <p className="pedagogical-hint">{t('class_privacy')}</p>
         </>
       )}
     </div>

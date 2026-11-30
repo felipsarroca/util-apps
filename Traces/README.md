@@ -25,6 +25,7 @@
 - **Classroom:** botó **Analitza la classe** a la pàgina de la tasca, etiquetes al costat de cada treball i taula comparativa ordenable (exportable en CSV). Al qualificador, botó **Al comentari privat**, que escriu el resum sense enviar-lo.
 - **Informe d'una pàgina** per imprimir o desar en PDF.
 - **Segell de fiabilitat** sempre visible i avís clar si Google canvia el format intern.
+- **Vuit idiomes:** català, castellà, euskera, gallec, anglès, francès, italià i portuguès. Segueix l'idioma del navegador i es pot canviar a **Opcions › Idioma**.
 
 | Resum | Text | Sessions |
 |---|---|---|
@@ -69,6 +70,7 @@ Estructura:
 - `src/core/` intèrprets dels formats interns, reconstrucció del text i mètriques.
 - `src/content/` botó dins dels fitxers (`docsToolbarButton.ts`) i integració amb Classroom (`classroom.ts`).
 - `src/ui/` panell (React).
+- `src/i18n/` idiomes: un fitxer per llengua a `messages/` (el català és la referència; el test `tests/i18n.test.ts` comprova que totes tinguin les mateixes claus). Els noms del manifest són a `public/_locales/`. Els botons de Docs i Classroom porten els seus textos dins del mateix script.
 - `video/` vídeo de presentació: animació, renderitzador i banda sonora sintetitzada (vegeu `video/README.md`). El resultat és `store/traces-promocional.mp4`.
 
 Si Google canvia el format intern, el segell de fiabilitat passa a vermell i les proves de `tests/` ajuden a localitzar el canvi.

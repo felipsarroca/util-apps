@@ -1889,6 +1889,18 @@ body {
   border-radius: 6px;
   background: var(--bg-surface);
 }
+.lang-select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: inherit;
+}
 .class-table-wrap {
   background: var(--bg-surface);
   border: 1px solid var(--border-soft);

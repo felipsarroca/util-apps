@@ -2,6 +2,7 @@
 import type { DocumentAnalysis } from '../../types';
 import { formatDuration, formatShortDate, formatShortTime } from '../../core/exporters';
 import { Icon } from './Icon';
+import { intlLocale, t, tn } from '../../i18n';
 
 interface SessionsAuthorsTabProps {
   analysis: DocumentAnalysis;
@@ -18,7 +19,7 @@ export function SessionsAuthorsTab({ analysis }: SessionsAuthorsTabProps) {
       {/* Authors section */}
       <section className="panel-card">
         <div className="card-head">
-          <h2>Autors ({analysis.authors.length})</h2>
+          <h2>{t('authors_title', { n: analysis.authors.length })}</h2>
         </div>
 
         <div className="authors-list">
@@ -35,14 +36,14 @@ export function SessionsAuthorsTab({ analysis }: SessionsAuthorsTabProps) {
                   <div>
                     <strong>{author.name}</strong>
                     <span className="author-sub tabular">
-                      {author.activeMinutes.toLocaleString('ca-ES')} min actius · {author.sessionCount}{' '}
-                      {author.sessionCount === 1 ? 'sessió' : 'sessions'}
+                      {t('active_minutes', { n: author.activeMinutes.toLocaleString(intlLocale()) })} ·{' '}
+                      {tn('sessions', author.sessionCount)}
                     </span>
                   </div>
                 </div>
-                <div className="author-pct tabular" title="Presència al text final">
+                <div className="author-pct tabular" title={t('presence_final')}>
                   <strong>{author.survivingSharePct}{'\u00A0'}%</strong>
-                  <span>del final</span>
+                  <span>{t('of_final')}</span>
                 </div>
               </div>
 
@@ -59,22 +60,20 @@ export function SessionsAuthorsTab({ analysis }: SessionsAuthorsTabProps) {
               <div className="author-metrics tabular">
                 {analysis.kind === 'spreadsheet' ? (
                   <>
-                    <span>{author.cellsTyped ?? 0} cel·les a mà</span>
+                    <span>{t('cells_typed', { n: author.cellsTyped ?? 0 })}</span>
                     {(author.cellsPasted ?? 0) > 0 && (
-                      <span className="text-amber">{author.cellsPasted} enganxades</span>
+                      <span className="text-amber">{t('cells_pasted', { n: author.cellsPasted ?? 0 })}</span>
                     )}
-                    <span>{author.formulas ?? 0} fórmules</span>
+                    <span>{tn('formulas', author.formulas ?? 0)}</span>
                   </>
                 ) : (
                   <>
-                    <span>Escrit: {author.progressiveCharsInserted} car.</span>
+                    <span>{t('written_chars', { n: author.progressiveCharsInserted })}</span>
                     {author.bulkCharsInserted > 0 && (
-                      <span className="text-amber">Enganxat: {author.bulkCharsInserted} car.</span>
+                      <span className="text-amber">{t('pasted_chars', { n: author.bulkCharsInserted })}</span>
                     )}
                     {author.slidesTouched !== undefined && (
-                      <span>
-                        {author.slidesTouched} {author.slidesTouched === 1 ? 'diapositiva' : 'diapositives'}
-                      </span>
+                      <span>{tn('slides', author.slidesTouched)}</span>
                     )}
                   </>
                 )}
@@ -84,18 +83,16 @@ export function SessionsAuthorsTab({ analysis }: SessionsAuthorsTabProps) {
         </div>
 
         {analysis.authors.length > 1 && (
-          <p className="pedagogical-hint">
-            Qui tecleja no sempre és qui pensa: si treballen junts en un ordinador, tot apareix a nom d’un sol alumne.
-          </p>
+          <p className="pedagogical-hint">{t('authors_hint')}</p>
         )}
       </section>
 
       {/* Sessions chronology */}
       <section className="panel-card">
         <div className="card-head">
-          <h2>Sessions ({analysis.sessions.length})</h2>
+          <h2>{t('sessions_title', { n: analysis.sessions.length })}</h2>
           <span className="subtle-badge">
-            Pausa &gt; {analysis.settings.sessionGapMinutes} min
+            {t('pause_over', { n: analysis.settings.sessionGapMinutes })}
           </span>
         </div>
 
@@ -132,14 +129,11 @@ export function SessionsAuthorsTab({ analysis }: SessionsAuthorsTabProps) {
 
                 <div className="session-row-bottom tabular">
                   <span>
-                    {sess.wordsAddedApprox >= 0
-                      ? `+${sess.wordsAddedApprox} par. aprox.`
-                      : `${sess.wordsAddedApprox} par. aprox.`}
+                    {t('words_approx', { n: sess.wordsAddedApprox >= 0 ? `+${sess.wordsAddedApprox}` : sess.wordsAddedApprox })}
                   </span>
                   {sess.bulkInsertionsCount > 0 && (
                     <span className="text-amber">
-                      {sess.bulkInsertionsCount}{' '}
-                      {sess.bulkInsertionsCount === 1 ? 'bloc' : 'blocs'}
+                      {tn('blocks', sess.bulkInsertionsCount)}
                     </span>
                   )}
                   <span className="session-authors">

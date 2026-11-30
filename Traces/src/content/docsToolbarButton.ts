@@ -23,6 +23,78 @@ const WIDE_WIDTH = 660;
 const MIN_WIDTH = 360;
 const MAX_WIDTH = 780;
 
+
+/* ── Idioma (aquest script és autocontingut: no pot importar el mòdul i18n) ── */
+type UiLang = 'ca' | 'es' | 'en' | 'it' | 'eu' | 'gl' | 'pt' | 'fr';
+const UI_LANGS: UiLang[] = ['ca', 'es', 'en', 'it', 'eu', 'gl', 'pt', 'fr'];
+
+function pickLang(pref?: string): UiLang {
+  if (pref && pref !== 'auto' && (UI_LANGS as string[]).includes(pref)) return pref as UiLang;
+  for (const tag of [...(navigator.languages ?? []), navigator.language].filter(Boolean)) {
+    const base = tag.toLowerCase().split(/[-_]/)[0];
+    if ((UI_LANGS as string[]).includes(base)) return base as UiLang;
+  }
+  return 'en';
+}
+
+const LABELS: Record<UiLang, { button: string; drawer: string; handle: string }> = {
+  ca: {
+    button: 'Analitza com s’ha elaborat aquest fitxer amb Traces',
+    drawer: 'Panell lateral de Traces',
+    handle: 'Arrossega per ajustar l’amplada del panell',
+  },
+  es: {
+    button: 'Analiza con Traces cómo se ha elaborado este archivo',
+    drawer: 'Panel lateral de Traces',
+    handle: 'Arrastra para ajustar el ancho del panel',
+  },
+  en: {
+    button: 'Analyse with Traces how this file was written',
+    drawer: 'Traces side panel',
+    handle: 'Drag to adjust the panel width',
+  },
+  it: {
+    button: 'Analizza con Traces come è stato elaborato questo file',
+    drawer: 'Pannello laterale di Traces',
+    handle: 'Trascina per regolare la larghezza del pannello',
+  },
+  eu: {
+    button: 'Aztertu Traces-ekin nola egin den fitxategi hau',
+    drawer: 'Traces-en alboko panela',
+    handle: 'Arrastatu panelaren zabalera doitzeko',
+  },
+  gl: {
+    button: 'Analiza con Traces como se elaborou este ficheiro',
+    drawer: 'Panel lateral de Traces',
+    handle: 'Arrastra para axustar a largura do panel',
+  },
+  pt: {
+    button: 'Analisar com o Traces como este ficheiro foi elaborado',
+    drawer: 'Painel lateral do Traces',
+    handle: 'Arraste para ajustar a largura do painel',
+  },
+  fr: {
+    button: 'Analyser avec Traces comment ce fichier a été élaboré',
+    drawer: 'Panneau latéral de Traces',
+    handle: 'Faites glisser pour ajuster la largeur du panneau',
+  },
+};
+
+let uiLang: UiLang = pickLang();
+
+/** Aplica l'idioma als elements que ja s'han afegit a la pàgina. */
+function applyLabels(): void {
+  const L = LABELS[uiLang];
+  const btn = document.getElementById(BUTTON_ID);
+  if (btn) btn.title = L.button;
+  const drawer = document.getElementById(DRAWER_ID);
+  if (drawer) {
+    drawer.setAttribute('aria-label', L.drawer);
+    const handle = drawer.querySelector<HTMLElement>('.traces-resize-handle');
+    if (handle) handle.title = L.handle;
+  }
+}
+
 let drawerWidth = DEFAULT_WIDTH;
 let isExpandedWide = false;
 let pushDocument = true;
@@ -172,6 +244,8 @@ function loadPushSetting(): void {
     chrome.storage?.local?.get(SETTINGS_STORAGE_KEY, (res) => {
       const v = res?.[SETTINGS_STORAGE_KEY]?.pushDocument;
       if (typeof v === 'boolean') pushDocument = v;
+      uiLang = pickLang(res?.[SETTINGS_STORAGE_KEY]?.lang);
+      applyLabels();
     });
   } catch {
     // Ignora si el context s'ha invalidat
@@ -208,12 +282,12 @@ function ensureDrawer(): HTMLElement {
 
   drawer = document.createElement('aside');
   drawer.id = DRAWER_ID;
-  drawer.setAttribute('aria-label', 'Panell lateral de Traces');
+  drawer.setAttribute('aria-label', LABELS[uiLang].drawer);
   drawer.style.width = `${drawerWidth}px`;
 
   const handle = document.createElement('div');
   handle.className = 'traces-resize-handle';
-  handle.title = 'Arrossega per ajustar l’amplada del panell';
+  handle.title = LABELS[uiLang].handle;
 
   const iframe = document.createElement('iframe');
   iframe.src = chrome.runtime.getURL('sidepanel.html?embedded=1');
@@ -288,7 +362,7 @@ function createToolbarButton(): HTMLButtonElement {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.id = BUTTON_ID;
-  btn.title = 'Analitza com s’ha elaborat aquest fitxer amb Traces';
+  btn.title = LABELS[uiLang].button;
   const iconUrl = chrome.runtime.getURL('icons/icon32.png');
   btn.innerHTML = `
     <img class="traces-btn-badge" src="${iconUrl}" width="20" height="20" alt="" aria-hidden="true" />
@@ -352,6 +426,17 @@ window.addEventListener('resize', () => {
   const should = pushDocument && window.innerWidth >= MIN_WINDOW_FOR_PUSH;
   if (should !== Boolean(document.getElementById(PUSH_STYLE_ID))) applyPush(true);
 });
+
+// Si es canvia l'idioma a les opcions de Traces, s'aplica de seguida
+try {
+  chrome.storage?.onChanged?.addListener((changes, area) => {
+    if (area !== 'local' || !changes[SETTINGS_STORAGE_KEY]) return;
+    uiLang = pickLang(changes[SETTINGS_STORAGE_KEY].newValue?.lang);
+    applyLabels();
+  });
+} catch {
+  // Ignora si el context s'ha invalidat
+}
 
 if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {

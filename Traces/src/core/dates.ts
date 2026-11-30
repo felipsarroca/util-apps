@@ -1,23 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * Llegeix dates de lliurament tal com les mostra Google Classroom en català,
- * castellà o anglès («28 de nov., 23:59», «28 nov 2026», «Nov 28, 11:59 PM», «demà, 9:00»…).
+ * Llegeix dates de lliurament tal com les mostra Google Classroom en català, castellà,
+ * anglès, italià, euskera, gallec, portuguès o francès («28 de nov., 23:59», «28 nov 2026»,
+ * «Nov 28, 11:59 PM», «28 déc.», «azaroaren 28», «demà, 9:00»…).
  */
 
 const MONTHS: Array<[RegExp, number]> = [
-  [/^(gen|ene|jan)/i, 0],
-  [/^(febr?|feb)/i, 1],
-  [/^(març|marc|mar)/i, 2],
-  [/^(abr|apr)/i, 3],
-  [/^(maig|may)/i, 4],
-  [/^(juny|jun)/i, 5],
-  [/^(jul)/i, 6],
-  [/^(ag|aug)/i, 7],
-  [/^(set|sep)/i, 8],
-  [/^(oct|out)/i, 9],
-  [/^(nov)/i, 10],
-  [/^(des|dic|dec)/i, 11],
+  [/^(gen|ene|jan|xan|urt)/i, 0],
+  [/^(feb|fév|fev|ots)/i, 1],
+  [/^(mar)/i, 2],
+  [/^(abr|apr|avr|api)/i, 3],
+  [/^(maig|may|mai|mag|mait)/i, 4],
+  [/^(jun|juin|giu|xuñ|xun|eka)/i, 5],
+  [/^(jul|juil|lug|xul|uzt)/i, 6],
+  [/^(ag|aug|aoû|aou|abu)/i, 7],
+  [/^(set|sep|ira)/i, 8],
+  [/^(oct|out|ott|urr)/i, 9],
+  [/^(nov|aza)/i, 10],
+  [/^(des|dic|dec|déc|dez|abe)/i, 11],
 ];
 
 function monthFromWord(word: string): number | null {
@@ -44,12 +45,14 @@ export function parseLooseDate(text: string, now: Date = new Date()): number | n
   const t = text.trim();
   if (!t) return null;
 
-  const rel = t.match(/(?<![\p{L}])(avui|hoy|today|demà|dema|mañana|manana|tomorrow|ahir|ayer|yesterday)(?![\p{L}])/iu);
+  const rel = t.match(
+    /(?<![\p{L}])(avui|hoy|today|oggi|gaur|hoxe|hoje|aujourd|demà|dema|mañana|manana|tomorrow|domani|bihar|mañá|amanhã|amanha|demain|ahir|ayer|yesterday|ieri|atzo|onte|ontem|hier)(?![\p{L}])/iu
+  );
   if (rel) {
     const d = new Date(now);
     const w = rel[1].toLowerCase();
-    if (/dem|mañ|man|tom/.test(w)) d.setDate(d.getDate() + 1);
-    if (/ahir|ayer|yest/.test(w)) d.setDate(d.getDate() - 1);
+    if (/dem|mañ|man|tom|dom|bih/.test(w)) d.setDate(d.getDate() + 1);
+    if (/ahir|ayer|yest|ieri|atzo|onte|hier/.test(w)) d.setDate(d.getDate() - 1);
     applyTime(d, t);
     return d.getTime();
   }
@@ -66,8 +69,9 @@ export function parseLooseDate(text: string, now: Date = new Date()): number | n
     if (num[3]) year = parseInt(num[3], 10) + (num[3].length === 2 ? 2000 : 0);
   } else {
     // «28 de nov.», «28 nov 2026», «Nov 28, 2026»
-    const dm = t.match(/\b(\d{1,2})\s+(?:de\s+|d[’'])?([a-zçà]{3,}\.?)(?:\s+(?:de\s+)?(\d{4}))?/i);
-    const md = t.match(/\b([a-z]{3,}\.?)\s+(\d{1,2})(?:,?\s+(\d{4}))?/i);
+    const dm = t.match(/(?<!\d)(\d{1,2})\s+(?:de\s+|d[’'])?(\p{L}{3,}\.?)(?:\s+(?:de\s+)?(\d{4}))?/iu);
+    // «Nov 28», «azaroaren 28a»
+    const md = t.match(/(?<![\p{L}])(\p{L}{3,}\.?)\s+(\d{1,2})(?!\d)(?:,?\s+(\d{4}))?/iu);
     if (dm && monthFromWord(dm[2]) !== null) {
       day = parseInt(dm[1], 10);
       month = monthFromWord(dm[2]);
@@ -89,7 +93,7 @@ export function parseLooseDate(text: string, now: Date = new Date()): number | n
 }
 
 const DUE_KEYWORDS =
-  /(data de venciment|venciment|venç|data de lliurament|data límit|fecha de entrega|fecha límite|vence|due date|due)\s*:?\s*(.+)/i;
+  /(data de venciment|venciment|venç|data de lliurament|data límit|fecha de entrega|fecha límite|vence|due date|due|data di consegna|scadenza|scade|date limite|date d’échéance|date d'échéance|échéance|à rendre|data de entrega|prazo|data limite|vencimento|data límite|entregatze-data|epemuga|muga-eguna)\s*:?\s*(.+)/i;
 
 /** Cerca la data de lliurament dins d'un text de pàgina (p. ex. la capçalera del qualificador). */
 export function findDueDateInText(pageText: string, now: Date = new Date()): number | null {

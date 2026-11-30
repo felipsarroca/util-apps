@@ -6,6 +6,8 @@ import { formatDateTime, formatDuration } from '../../core/exporters';
 import { EvolutionChart } from './EvolutionChart';
 import { DayStrip } from './DayStrip';
 import { Icon } from './Icon';
+import { t, tn } from '../../i18n';
+import { Rich } from '../rich';
 
 export const SUGGESTIONS_URL = 'https://github.com/felipsarroca/util-apps/issues/new?template=traces.yml';
 
@@ -33,49 +35,49 @@ function buildSignals(a: DocumentAnalysis): Signal[] {
     out.push({
       tone: 'attention',
       icon: 'alert-triangle',
-      label: 'Poques correccions',
-      hint: `Text llarg escrit pas a pas gairebé sense esborrar (${a.revision.deletionPct} %). És poc habitual quan es redacta de memòria: pot ser una còpia teclejada.`,
+      label: t('sig_few_corrections'),
+      hint: t('sig_few_corrections_hint', { p: a.revision.deletionPct }),
     });
   } else if (a.kind !== 'spreadsheet' && a.revision.level === 'moltes') {
     out.push({
       tone: 'calm',
       icon: 'check-circle',
-      label: 'Text revisat',
-      hint: `S’ha esborrat o corregit el ${a.revision.deletionPct} % del que s’havia escrit.`,
+      label: t('sig_revised'),
+      hint: t('sig_revised_hint', { p: a.revision.deletionPct }),
     });
   }
   if (a.workDays.length === 1 && a.totalActiveSeconds > 20 * 60) {
-    out.push({ tone: 'info', icon: 'calendar', label: 'Tot en un dia', hint: 'Tot el treball es va fer el mateix dia.' });
+    out.push({ tone: 'info', icon: 'calendar', label: t('sig_one_day'), hint: t('sig_one_day_hint') });
   } else if (a.workDays.length > 1 && a.lastDaySharePct >= 70) {
     out.push({
       tone: 'info',
       icon: 'calendar',
-      label: `${a.lastDaySharePct} % l’últim dia`,
-      hint: 'La major part del temps de treball es concentra en l’últim dia.',
+      label: t('sig_last_day', { p: a.lastDaySharePct }),
+      hint: t('sig_last_day_hint'),
     });
   }
   if (a.kind !== 'spreadsheet' && a.ownWordsPerMinute > 35) {
     out.push({
       tone: 'attention',
       icon: 'clock',
-      label: `${a.ownWordsPerMinute} paraules/min`,
-      hint: 'Ritme molt alt per a text escrit pas a pas (habitualment, menys de 20 paraules per minut de treball).',
+      label: t('sig_wpm', { n: a.ownWordsPerMinute }),
+      hint: t('sig_wpm_hint'),
     });
   }
   if (a.movedInsertionsCount > 0) {
     out.push({
       tone: 'calm',
       icon: 'move',
-      label: `${a.movedInsertionsCount} ${a.movedInsertionsCount === 1 ? 'fragment mogut' : 'fragments moguts'}`,
-      hint: 'Text propi retallat i enganxat dins del mateix fitxer: no compta com a enganxat.',
+      label: tn('moved_fragments', a.movedInsertionsCount),
+      hint: t('sig_moved_hint'),
     });
   }
   if (a.authors.length > 1) {
     out.push({
       tone: 'info',
       icon: 'users',
-      label: `${a.authors.length} autors`,
-      hint: a.authors.map((x) => `${x.name}: ${x.survivingSharePct} %`).join(' · '),
+      label: tn('authors', a.authors.length),
+      hint: a.authors.map((x) => `${x.name}: ${x.survivingSharePct} %`).join(' · '),
     });
   }
   return out;
@@ -99,26 +101,26 @@ export function SummaryTab({
   const isSlides = a.kind === 'presentation';
   const signals = buildSignals(a);
 
-  const coverageLabel = a.coverage.formatUnrecognized ? 'Format no reconegut' : a.coverage.label;
+  const coverageLabel = a.coverage.formatUnrecognized ? t('cov_format') : a.coverage.label;
 
   const big = isSheet
     ? [
-        { label: 'Treball', value: formatDuration(a.totalActiveSeconds), tone: '' },
-        { label: 'Cel·les a mà', value: String(a.sheet?.cellsTyped ?? 0), tone: 'prog' },
-        { label: 'Enganxades', value: String(a.sheet?.cellsPasted ?? 0), tone: (a.sheet?.cellsPasted ?? 0) > 0 ? 'bulk' : '' },
+        { label: t('big_work'), value: formatDuration(a.totalActiveSeconds), tone: '' },
+        { label: t('big_cells_typed'), value: String(a.sheet?.cellsTyped ?? 0), tone: 'prog' },
+        { label: t('big_cells_pasted'), value: String(a.sheet?.cellsPasted ?? 0), tone: (a.sheet?.cellsPasted ?? 0) > 0 ? 'bulk' : '' },
       ]
     : [
-        { label: 'Treball', value: formatDuration(a.totalActiveSeconds), tone: '' },
-        { label: 'Escrit pas a pas', value: `${a.progressivePct} %`, tone: 'prog' },
-        { label: 'Enganxat', value: `${a.bulkPct} %`, tone: a.bulkPct > 0 ? 'bulk' : '' },
+        { label: t('big_work'), value: formatDuration(a.totalActiveSeconds), tone: '' },
+        { label: t('big_progressive'), value: `${a.progressivePct} %`, tone: 'prog' },
+        { label: t('big_pasted'), value: `${a.bulkPct} %`, tone: a.bulkPct > 0 ? 'bulk' : '' },
       ];
 
   const meta: string[] = [];
-  if (!isSheet) meta.push(`${a.finalWordCount} paraules`);
-  if (isSlides && a.slides) meta.push(`${a.slides.length} diapositives`);
-  if (isSheet && a.sheet) meta.push(`${a.sheet.formulasTyped + a.sheet.formulasPasted} fórmules`);
-  meta.push(`${a.sessionCount} ${a.sessionCount === 1 ? 'sessió' : 'sessions'}`);
-  meta.push(`${a.workDays.length} ${a.workDays.length === 1 ? 'dia' : 'dies'}`);
+  if (!isSheet) meta.push(tn('words', a.finalWordCount));
+  if (isSlides && a.slides) meta.push(tn('slides', a.slides.length));
+  if (isSheet && a.sheet) meta.push(tn('formulas', a.sheet.formulasTyped + a.sheet.formulasPasted));
+  meta.push(tn('sessions', a.sessionCount));
+  meta.push(tn('days', a.workDays.length));
 
   return (
     <div className="tab-stack">
@@ -127,10 +129,10 @@ export function SummaryTab({
           <Icon name="alert-triangle" size={15} />
           <div>
             <p>
-              <strong>Google pot haver canviat el format intern.</strong> Les dades poden ser incompletes.
+              <Rich text={t('format_changed_banner')} />
             </p>
             <a href={SUGGESTIONS_URL} target="_blank" rel="noopener noreferrer">
-              Avisa’ns
+              {t('notify_us')}
             </a>
           </div>
         </div>
@@ -143,14 +145,14 @@ export function SummaryTab({
             {(a.mainAuthorName || '?').slice(0, 1).toUpperCase()}
           </span>
           <div className="student-id">
-            <strong className="truncate">{a.mainAuthorName || 'Autor desconegut'}</strong>
+            <strong className="truncate">{a.mainAuthorName || t('unknown_author')}</strong>
             <span className="student-meta tabular">{meta.join(' · ')}</span>
           </div>
           <button
             type="button"
             className={`coverage-seal seal-${a.coverage.formatUnrecognized ? 'limitada' : a.coverage.level}`}
             onClick={() => setShowCoverage((s) => !s)}
-            title="Fiabilitat de les dades"
+            title={t('data_reliability')}
             aria-expanded={showCoverage}
           >
             <Icon name="shield" size={13} />
@@ -160,7 +162,7 @@ export function SummaryTab({
 
         {showCoverage && (
           <ul className="coverage-notes">
-            {(a.coverage.notes.length ? a.coverage.notes : ['S’ha llegit tot l’historial d’edicions del fitxer.']).map(
+            {(a.coverage.notes.length ? a.coverage.notes : [t('coverage_all_read')]).map(
               (n, i) => (
                 <li key={i}>{n}</li>
               )
@@ -186,7 +188,7 @@ export function SummaryTab({
           <div
             className="composition-bar"
             role="img"
-            aria-label={`Escrit pas a pas ${a.progressivePct} %, enganxat ${a.bulkPct} %, plantilla ${a.templatePct} %`}
+            aria-label={t('composition_aria', { p: a.progressivePct, b: a.bulkPct, t: a.templatePct })}
           >
             {a.progressivePct > 0 && <div className="comp-seg comp-progressive" style={{ width: `${a.progressivePct}%` }} />}
             {a.bulkPct > 0 && <div className="comp-seg comp-bulk" style={{ width: `${a.bulkPct}%` }} />}
@@ -220,25 +222,25 @@ export function SummaryTab({
                 const ts = e.target.value ? new Date(e.target.value).getTime() : null;
                 onSetDeadline(ts);
               }}
-              aria-label="Data de lliurament"
+              aria-label={t('deadline_date')}
             />
             <button type="button" className="btn btn-soft btn-xs" onClick={() => setEditingDeadline(false)}>
-              Fet
+              {t('done')}
             </button>
           </div>
         ) : deadline ? (
           <div className="deadline-row">
             <Icon name="calendar" size={14} />
             <div className="deadline-text">
-              <strong className="tabular">Lliurament {formatDateTime(deadline.deadline)}</strong>
+              <strong className="tabular">{t('deadline_label', { d: formatDateTime(deadline.deadline) })}</strong>
               <span className="tabular">
                 {deadline.startedDaysBefore !== null && deadline.startedDaysBefore > 0
-                  ? `Començat ${deadline.startedDaysBefore} ${deadline.startedDaysBefore === 1 ? 'dia' : 'dies'} abans`
-                  : 'Començat el mateix dia'}
+                  ? tn('started_days_before', deadline.startedDaysBefore)
+                  : t('started_same_day')}
                 {' · '}
-                {deadline.last24hPct} % les últimes 24 h
+                {t('last_24h', { p: deadline.last24hPct })}
                 {deadline.lateSeconds > 0 && (
-                  <span className="text-amber"> · {formatDuration(deadline.lateSeconds)} fora de termini</span>
+                  <span className="text-amber"> · {t('late_work', { d: formatDuration(deadline.lateSeconds) })}</span>
                 )}
               </span>
             </div>
@@ -246,15 +248,15 @@ export function SummaryTab({
               type="button"
               className="icon-btn"
               onClick={() => setEditingDeadline(true)}
-              title={deadlineSource === 'classroom' ? 'Data llegida de Classroom. Canvia-la' : 'Canvia la data'}
-              aria-label="Canvia la data de lliurament"
+              title={deadlineSource === 'classroom' ? t('deadline_from_classroom') : t('change_date')}
+              aria-label={t('change_deadline')}
             >
               <Icon name="settings" size={13} />
             </button>
           </div>
         ) : (
           <button type="button" className="link-btn" onClick={() => setEditingDeadline(true)}>
-            <Icon name="calendar" size={13} /> Afegeix la data de lliurament
+            <Icon name="calendar" size={13} /> {t('add_deadline')}
           </button>
         )}
       </section>
@@ -262,17 +264,17 @@ export function SummaryTab({
       {/* Evolució sobre el temps real de treball */}
       <section className="panel-card">
         <div className="card-head">
-          <h2>{isSheet ? 'Cel·les amb contingut' : 'Evolució del text'}</h2>
+          <h2>{isSheet ? t('cells_with_content') : t('text_evolution')}</h2>
           {!isSheet && a.ownWordsPerMinute > 0 && (
-            <span className="subtle-badge tabular" title="Paraules escrites pas a pas per minut de treball">
-              {a.ownWordsPerMinute} par. pròpies/min
+            <span className="subtle-badge tabular" title={t('own_wpm_title')}>
+              {t('own_wpm', { n: a.ownWordsPerMinute })}
             </span>
           )}
         </div>
         <EvolutionChart
           points={a.timeline}
           totalActiveSeconds={a.totalActiveSeconds}
-          unitLabel={isSheet ? 'cel·les' : 'par.'}
+          unitLabel={isSheet ? t('unit_cells') : t('unit_words')}
           onSelectBulkInsertion={(opId) => onJumpToText(opId)}
         />
       </section>
@@ -280,7 +282,7 @@ export function SummaryTab({
       {isSlides && a.slides && a.slides.length > 0 && (
         <section className="panel-card">
           <div className="card-head">
-            <h2>Diapositives</h2>
+            <h2>{t('slides_title')}</h2>
             {(a.imagesInserted ?? 0) > 0 && (
               <span className="subtle-badge tabular">
                 <Icon name="image" size={11} /> {a.imagesInserted}
@@ -291,16 +293,16 @@ export function SummaryTab({
             {a.slides.map((s) => (
               <div key={s.slideId} className="slide-row">
                 <span className="slide-num tabular">{s.number}</span>
-                <span className="slide-title truncate">{s.title || 'Sense títol'}</span>
+                <span className="slide-title truncate">{s.title || t('untitled')}</span>
                 <span className="slide-meta tabular">
-                  {s.words} par.
+                  {t('words_short', { n: s.words })}
                   {s.images > 0 && (
                     <>
                       {' · '}
                       <Icon name="image" size={11} /> {s.images}
                     </>
                   )}
-                  {s.bulkCount > 0 && <span className="text-amber"> · {s.bulkCount} eng.</span>}
+                  {s.bulkCount > 0 && <span className="text-amber"> · {t('pasted_short', { n: s.bulkCount })}</span>}
                 </span>
                 <span className="slide-authors">
                   {s.authors.map((au) => (
@@ -308,7 +310,7 @@ export function SummaryTab({
                       key={au.userId}
                       className="author-dot"
                       style={{ backgroundColor: au.color }}
-                      title={`${au.name}: ${au.chars} caràcters`}
+                      title={t('author_chars', { name: au.name, n: au.chars })}
                     />
                   ))}
                 </span>
@@ -328,14 +330,14 @@ export function SummaryTab({
               setCommentState(ok ? 'ok' : 'fail');
               setTimeout(() => setCommentState('idle'), 2600);
             }}
-            title="Escriu el resum al comentari privat de Classroom (sense enviar-lo)"
+            title={t('comment_title')}
           >
             <Icon name={commentState === 'ok' ? 'check-circle' : 'message'} size={14} />
             {commentState === 'ok'
-              ? 'Afegit: reviseu-lo i envieu'
+              ? t('comment_ok')
               : commentState === 'fail'
-                ? 'Copiat: enganxeu-lo al comentari'
-                : 'Al comentari privat'}
+                ? t('comment_fail')
+                : t('comment_button')}
           </button>
         )}
       </div>

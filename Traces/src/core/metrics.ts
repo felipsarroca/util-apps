@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { t } from '../i18n';
 import type {
   AnalysisSettings,
   AuthorStats,
@@ -482,7 +483,7 @@ export function analyzeDocumentHistory(
 
   return {
     docId: history.docId,
-    title: history.title || 'Document sense títol',
+    title: history.title || t('untitled_document'),
     kind,
     tabId: history.tabId,
     docTabs: parsed.tabs && parsed.tabs.length > 1 ? parsed.tabs : undefined,
@@ -543,35 +544,31 @@ function buildCoverage(
   const formatUnrecognized = totalRawEntries >= 3 && unrecognized >= totalRawEntries * 0.5;
 
   if (formatUnrecognized) {
-    notes.push(
-      'Google ha canviat el format intern de l’historial i Traces no l’entén del tot. Actualitzeu Traces a la versió més recent.'
-    );
+    notes.push(t('cov_format_changed'));
   }
   if (info.hasTemplateBaseline) {
-    notes.push('El fitxer parteix d’una plantilla o còpia inicial, que es compta a part.');
+    notes.push(t('cov_template'));
   }
   if (info.clamped > 0) {
-    notes.push(`S’han ajustat ${info.clamped} posicions per elements especials (taules, imatges o capçaleres).`);
+    notes.push(t('cov_clamped', { n: info.clamped }));
   }
   if (kind === 'document' && (info.tabs ?? 0) > 1) {
-    notes.push(`S’han analitzat les ${info.tabs} pestanyes del document.`);
+    notes.push(t('cov_tabs', { n: info.tabs ?? 0 }));
   }
   if (opCount <= 3 && info.finalWords > 80) {
-    notes.push(
-      'Hi ha molt poques edicions per a la llargada del text (possible còpia d’un altre fitxer o treball fora de línia).'
-    );
+    notes.push(t('cov_few_edits'));
   }
 
   let level: HistoryCoverage['level'] = 'alta';
-  let label = 'Historial complet';
+  let label = t('cov_full');
   if (formatUnrecognized || (opCount === 0 && !info.hasTemplateBaseline)) {
     level = 'limitada';
-    label = formatUnrecognized ? 'Format no reconegut' : 'Sense edicions registrades';
+    label = formatUnrecognized ? t('cov_format') : t('cov_no_edits');
   } else if ((opCount <= 2 && info.finalWords > 100) || info.clamped > opCount * 0.15) {
     level = 'parcial';
-    label = 'Historial parcial';
+    label = t('cov_partial');
   } else if (info.hasTemplateBaseline) {
-    label = 'Complet (amb plantilla)';
+    label = t('cov_full_template');
   }
 
   return {
@@ -726,7 +723,7 @@ function analyzeSpreadsheet(history: RawDocumentHistory, settings: AnalysisSetti
 
   return {
     docId: history.docId,
-    title: history.title || 'Full de càlcul sense títol',
+    title: history.title || t('untitled_sheet'),
     kind: 'spreadsheet',
     isDemo: Boolean(history.isDemo),
     demoId: history.demoId,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { WorkDay } from '../../types';
 import { formatDuration } from '../../core/exporters';
+import { intlLocale, t, tn } from '../../i18n';
 
 interface DayStripProps {
   days: WorkDay[];
@@ -13,6 +14,10 @@ function startOfDay(ts: number): number {
   const d = new Date(ts);
   d.setHours(0, 0, 0, 0);
   return d.getTime();
+}
+
+function longDate(ts: number): string {
+  return new Date(ts).toLocaleDateString(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 function dayLabel(ts: number): string {
@@ -45,22 +50,22 @@ export function DayStrip({ days, deadline }: DayStripProps) {
   const max = Math.max(60, ...days.map((d) => d.activeSeconds));
 
   return (
-    <div className="day-strip" role="img" aria-label={`Treball repartit en ${days.length} dies`}>
-      {slots.map((t) => {
-        const d = byDay.get(t);
+    <div className="day-strip" role="img" aria-label={t('days_aria', { n: days.length })}>
+      {slots.map((ts) => {
+        const d = byDay.get(ts);
         const h = d ? Math.max(10, Math.round((d.activeSeconds / max) * 100)) : 0;
-        const isDeadline = deadlineDay === t;
-        const late = deadline && d && t > deadlineDay!;
+        const isDeadline = deadlineDay === ts;
+        const late = deadline && d && ts > deadlineDay!;
         return (
           <div
-            key={t}
+            key={ts}
             className={`day-col ${isDeadline ? 'day-deadline' : ''}`}
             title={
               d
-                ? `${new Date(t).toLocaleDateString('ca-ES', { weekday: 'long', day: 'numeric', month: 'long' })}: ${formatDuration(
-                    d.activeSeconds
-                  )}, ${d.sessions} ${d.sessions === 1 ? 'sessió' : 'sessions'}${d.bulkCount ? `, ${d.bulkCount} enganxats` : ''}`
-                : `${new Date(t).toLocaleDateString('ca-ES', { weekday: 'long', day: 'numeric', month: 'long' })}: sense activitat`
+                ? `${longDate(ts)}: ${formatDuration(d.activeSeconds)}, ${tn('sessions', d.sessions)}${
+                    d.bulkCount ? `, ${t('day_pasted', { n: d.bulkCount })}` : ''
+                  }`
+                : `${longDate(ts)}: ${t('day_no_activity')}`
             }
           >
             <div className="day-bar-area">
@@ -71,7 +76,7 @@ export function DayStrip({ days, deadline }: DayStripProps) {
                 />
               )}
             </div>
-            <span className="day-label tabular">{dayLabel(t)}</span>
+            <span className="day-label tabular">{dayLabel(ts)}</span>
           </div>
         );
       })}

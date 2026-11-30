@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { AnalysisSettings } from '../../types';
 import { Icon } from './Icon';
+import { LANGUAGES, t } from '../../i18n';
 
 interface SettingsDrawerProps {
   settings: AnalysisSettings;
@@ -12,15 +13,32 @@ interface SettingsDrawerProps {
 export function SettingsDrawer({ settings, isEmbedded, onUpdate, onClose }: SettingsDrawerProps) {
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="drawer-sheet" role="dialog" aria-label="Opcions" onClick={(e) => e.stopPropagation()}>
+      <div className="drawer-sheet" role="dialog" aria-label={t('options')} onClick={(e) => e.stopPropagation()}>
         <div className="drawer-head">
-          <h2>Opcions</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Tanca les opcions">
+          <h2>{t('options')}</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={t('close_options')}>
             <Icon name="x" size={16} />
           </button>
         </div>
 
         <div className="drawer-body">
+          <div className="setting-group">
+            <label htmlFor="traces-lang">{t('language')}</label>
+            <select
+              id="traces-lang"
+              className="lang-select"
+              value={settings.lang || 'auto'}
+              onChange={(e) => onUpdate({ lang: e.target.value })}
+            >
+              <option value="auto">{t('language_auto')}</option>
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code} lang={l.code}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="setting-group">
             <label className="checkbox-row">
               <input
@@ -28,7 +46,7 @@ export function SettingsDrawer({ settings, isEmbedded, onUpdate, onClose }: Sett
                 checked={settings.autoAnalyzeOnSwitch}
                 onChange={(e) => onUpdate({ autoAnalyzeOnSwitch: e.target.checked })}
               />
-              <span>Analitza en canviar d’alumne o de pestanya</span>
+              <span>{t('opt_auto_analyze')}</span>
             </label>
           </div>
 
@@ -42,7 +60,7 @@ export function SettingsDrawer({ settings, isEmbedded, onUpdate, onClose }: Sett
                   if (isEmbedded) window.parent.postMessage({ type: 'TRACES_SET_PUSH', value: e.target.checked }, '*');
                 }}
               />
-              <span>Fes lloc al panell estrenyent el fitxer</span>
+              <span>{t('opt_push')}</span>
             </label>
           </div>
 
@@ -53,14 +71,14 @@ export function SettingsDrawer({ settings, isEmbedded, onUpdate, onClose }: Sett
                 checked={settings.showAdvanced}
                 onChange={(e) => onUpdate({ showAdvanced: e.target.checked })}
               />
-              <span>Vista completa (llindars i exportació de dades)</span>
+              <span>{t('opt_advanced')}</span>
             </label>
           </div>
 
           {settings.showAdvanced && (
             <>
               <div className="setting-group">
-                <label>Pausa que separa sessions</label>
+                <label>{t('opt_session_gap')}</label>
                 <div className="chip-group">
                   {[3, 5, 10, 15].map((mins) => (
                     <button
@@ -69,14 +87,14 @@ export function SettingsDrawer({ settings, isEmbedded, onUpdate, onClose }: Sett
                       className={`chip tabular ${settings.sessionGapMinutes === mins ? 'chip-active' : ''}`}
                       onClick={() => onUpdate({ sessionGapMinutes: mins })}
                     >
-                      {mins} min
+                      {t('minutes_short', { n: mins })}
                     </button>
                   ))}
                 </div>
               </div>
 
               <div className="setting-group">
-                <label>Mida mínima d’un fragment enganxat</label>
+                <label>{t('opt_min_paste')}</label>
                 <div className="chip-group">
                   {[25, 50, 100, 500, 1000].map((chars) => (
                     <button
@@ -85,7 +103,7 @@ export function SettingsDrawer({ settings, isEmbedded, onUpdate, onClose }: Sett
                       className={`chip tabular ${settings.bulkThresholdChars === chars ? 'chip-active' : ''}`}
                       onClick={() => onUpdate({ bulkThresholdChars: chars })}
                     >
-                      {chars} car.
+                      {t('chars_short', { n: chars })}
                     </button>
                   ))}
                 </div>

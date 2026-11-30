@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Traces — Nola egin den Google lan bat",
+    "description": "Nom de l’extensió"
+  },
+  "extDescription": {
+    "message": "Irakasleei erakusten die nola egin den Google Dokumentuetako, Aurkezpenetako edo Kalkulu-orrietako lan bat, Classroom-etik ere.",
+    "description": "Descripció breu (màxim 132 caràcters)"
+  },
+  "actionTitle": {
+    "message": "Ireki Traces",
+    "description": "Text de la icona de la barra d’extensions"
+  }
+}
