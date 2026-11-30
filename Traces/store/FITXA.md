@@ -4,7 +4,7 @@ Copieu cada bloc al camp corresponent de la consola de desenvolupador.
 
 ## Pestanya «Fitxa de la botiga» (Store listing)
 
-**Idioma:** Català
+**Idioma:** Català (els altres set idiomes, a [FITXA-IDIOMES.md](./FITXA-IDIOMES.md))
 
 **Descripció** (camp *Description*):
 
@@ -34,6 +34,9 @@ PRIVADESA
 
 CRITERI PEDAGÒGIC
 Traces no és un detector d'IA ni prova res per si sol. «Enganxat» vol dir que un fragment va entrar d'un sol cop: pot ser copiat, però també un esborrany propi, un dictat o una traducció. És un punt de partida per parlar amb l'alumne.
+
+IDIOMES
+Català, castellà, euskera, gallec, anglès, francès, italià i portuguès.
 
 Programari lliure (AGPLv3). Errors i suggeriments: https://github.com/felipsarroca/util-apps/issues/new?template=traces.yml
 ```
