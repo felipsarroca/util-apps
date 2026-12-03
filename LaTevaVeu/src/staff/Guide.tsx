@@ -316,7 +316,7 @@ export function GuideScreen({ onClose }: { onClose: () => void }) {
 
           <h3>4. Durant tot el curs</h3>
           <ul>
-            <li><b>Altes</b>: importa un CSV amb els alumnes nous. <b>Baixes i canvis de curs</b>: marca els alumnes a <Where>Centre › Alumnat i accessos › Cens</Where> i tria <b>Dona de baixa</b> o <b>Canvia de curs o grup</b>.</li>
+            <li>A <Where>Centre › Alumnat i accessos › Cens</Where>, tria <b>Afegeix un alumne</b> per a una incorporació o <b>Edita</b> per corregir una fitxa o canviar l’alumne de curs o grup. Per fer altes en bloc, importa el CSV.</li>
             <li><b>Incidències d’identitat</b>: quan un alumne d’ESO avisa que les seves dades no són correctes, surt un comptador al menú.</li>
             <li><b>Dubtes</b>: consulta <b>Problemes freqüents</b>. Cada acció queda al <Where>Centre › Registre</Where>.</li>
           </ul>
@@ -352,7 +352,7 @@ export function GuideScreen({ onClose }: { onClose: () => void }) {
         <Sec id="centre">
           <h3>Professorat i administració</h3>
           <ul>
-            <li><b>Dona accés</b>: correu de l’escola, nom, rol (Professorat o Administració) i, per al professorat, els grups que tutoritza o segueix a Em miro (com a mínim un).</li>
+            <li>Tria <b>Afegeix personal</b> i indica el nom, el correu de l’escola i el rol. Els grups són opcionals. Amb <b>Edita</b> pots actualitzar aquestes dades. La columna <b>Tutoria</b> permet assignar el grup que tutoritza.</li>
             <li><b>Equip Directiu</b>: interruptor a cada persona. Només el pot canviar un membre de l’Equip Directiu.</li>
             <li><b>Retira l’accés</b>: la persona ja no podrà entrar. No et pots treure el teu propi accés, i l’accés d’un membre de l’Equip Directiu només el pot retirar l’Equip Directiu.</li>
           </ul>

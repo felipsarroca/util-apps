@@ -11,6 +11,7 @@ import { buildApp } from '../app'
 import type { Db } from '../db'
 import { memoryDb } from '../pglite'
 import { applySeed, PROVA } from '../seed'
+import { staffDetails, studentDetails } from '../../src/domain/people'
 
 const mail = (u: string) => `${u}@ramonpont.cat`
 const EM = PROVA.emCampaignId
@@ -167,5 +168,43 @@ describe('servidor d’«Em miro»', () => {
     expect((await op('admin', 'nopes')).status).toBe(400)
     const actions = (await db.query<{ action: string }>('select action from audit_log order by id')).rows.map((r) => r.action)
     expect(actions).toEqual(expect.arrayContaining(['Lliurament', 'Estat de recollida', 'Grups', 'Importació de cens', 'Permisos', 'Nova recollida', 'Publicació de qüestionari', 'Assignació docent', 'Apartats']))
+  })
+
+  it('alta individual i correcció de matrícula amb el compte ja vinculat', async () => {
+    const input = { name: 'Alba', surname: 'Mas', email: mail('nova.alumna'), gradeId: '2ESO', group: 'A' }
+    expect((await op('marta', 'saveStudent', null, null, input)).status).toBe(403)
+    expect((await op('admin', 'saveStudent', null, null, input)).status).toBe(200)
+    expect((await op('admin', 'saveStudent', null, null, input)).status).toBe(409)
+    const original = studentDetails((await state('nova.alumna')).state.students[0])
+    const identity = () => one("select s.id, s.user_id, e.id as enrollment from students s join enrollments e on e.student_id = s.id where school_ref = 'nova.alumna'")
+    const before = await identity()
+    const update = (patch: Partial<typeof original>) => op('admin', 'saveStudent', 'nova.alumna', original, { ...original, ...patch })
+    expect((await update({ email: mail('marta') })).status).toBe(409)
+    expect((await update({ group: 'inexistent' })).status).toBe(409)
+    expect((await op('admin', 'setElective', 'nova.alumna', 'REL', true)).status).toBe(200)
+    expect((await update({ email: mail('alba.mas'), gradeId: '3EP' })).status).toBe(200)
+    expect((await update({ name: 'Edició antiga' })).status).toBe(409)
+    expect((await call('nova.alumna', 'GET', '/api/state')).status).toBe(403)
+    expect((await state('alba.mas')).state.students[0]).toMatchObject({ id: 'nova.alumna', gradeId: '3EP', electives: [] })
+    expect(await identity()).toEqual(before)
+  })
+
+  it('manté el docent i les seves assignacions en corregir el correu', async () => {
+    const input = { name: 'Docent de prova', email: mail('nou.docent'), role: 'teacher', groups: [] }
+    expect((await op('admin', 'saveStaff', null, input)).status).toBe(200)
+    expect((await op('admin', 'saveStaff', null, input)).status).toBe(409)
+    expect((await op('admin', 'setTutorOf', input.email, '3EP-A')).status).toBe(200)
+    expect((await op('admin', 'setDirection', input.email, true)).status).toBe(200)
+    const original = staffDetails((await state('admin')).state.staff.find(p => p.email === input.email)!)
+    const id = await one('select id from users where email = $1', [input.email])
+    await db.query('update feedback_campaigns set assignments = $1 where id = $2', [JSON.stringify([{ teacherEmail: input.email, subjectId: 'TUT' }]), PROVA.campaignId])
+    const email = mail('nom.correcte')
+    expect((await op('admin', 'saveStaff', original, { ...input, email: mail('e01') })).status).toBe(409)
+    expect((await op('admin', 'saveStaff', original, { ...input, email })).status).toBe(200)
+    expect((await call('nou.docent', 'GET', '/api/state')).status).toBe(403)
+    expect((await state('nom.correcte')).session).toMatchObject({ direction: true, groups: ['3EP-A'] })
+    expect(await one('select id from users where email = $1', [email])).toEqual(id)
+    expect(await one("select assignments->0->>'teacherEmail' as email from feedback_campaigns where id = $1", [PROVA.campaignId])).toEqual({ email })
+    expect((await state('admin')).state.assignments.some(a => a.teacherEmail === email && a.subjectId === 'TUT')).toBe(true)
   })
 })

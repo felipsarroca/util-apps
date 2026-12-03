@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { addStaff, importCensus, isDirection, moveStudents, removeStaff, removeStudents, setDirection, setElective, setStudentGroup, setTutorOf, useDemoState, type CensusRow } from '../data/api'
+import { importCensus, isDirection, moveStudents, removeStaff, removeStudents, setDirection, setElective, setStudentGroup, setTutorOf, useDemoState, type CensusRow } from '../data/api'
 import { gradeShort, GRADES, SCHOOL, TUTORIA } from '../domain/catalog'
 import { groupName, groupNameOfKey } from '../domain/groups'
 import { detectColumns, normalizeGrade, parseCsv } from '../domain/csv'
-import type { GradeId, Session } from '../domain/types'
+import type { GradeId, Session, StaffMember, Student } from '../domain/types'
 import { fmtShort, Icon, Modal, useToast } from '../ui/common'
 import { fullName } from './shared'
 import { PageHead } from './StaffApp'
+
+import { StaffForm, StudentForm } from './PersonForms'
 
 type Tab = 'access' | 'census' | 'issues'
 
@@ -43,7 +45,7 @@ export function PeopleScreen({ session }: { session: Session }) {
 
 function Access({ session }: { session: Session }) {
   const s = useDemoState()
-  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<StaffMember | 'new' | null>(null)
   const [toast, showToast] = useToast()
   // L'administració i l'Equip Directiu poden canviar qui en forma part (mai la pròpia pertinença).
   const dir = session.role === 'admin' || isDirection(session)
@@ -76,7 +78,7 @@ function Access({ session }: { session: Session }) {
           <li><b>Tutoria.</b> Qui fa la tutoria d’un grup en veu els resultats d’«Em miro». Es pot triar aquí o a <b>Et veig… › Qui fa classe a qui</b>, a la matèria Tutoria: totes dues coses són la mateixa.</li>
           <li><b>Recomanació.</b> Administració només per a les 2 o 3 persones que gestionen l’app; la resta, Professorat amb els seus grups.</li>
         </ul>
-        <button className="btn primary" onClick={() => setAdding(true)}><Icon name="plus" /> Dona accés</button>
+        <button className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" /> Afegeix personal</button>
       </div>
       <div className="table-wrap">
         <table className="t">
@@ -108,6 +110,7 @@ function Access({ session }: { session: Session }) {
                   </label>
                 </td>
                 <td className="actions">
+                  <button className="btn small" aria-label={`Edita ${p.name}`} onClick={() => setEditing(p)}><Icon name="edit" /> Edita</button>{' '}
                   <button className="btn small danger" disabled={p.email === session.email} onClick={() => { try { removeStaff(session, p.email); showToast('Accés retirat') } catch (e) { showToast((e as Error).message) } }}>Retira l’accés</button>
                 </td>
               </tr>
@@ -115,44 +118,12 @@ function Access({ session }: { session: Session }) {
           </tbody>
         </table>
       </div>
-      {adding && <AddStaff onClose={() => setAdding(false)} onOk={(email, name, role, groups) => { try { addStaff(session, email, name, role, groups); setAdding(false); showToast('Accés concedit') } catch (e) { showToast((e as Error).message) } }} />}
+      {editing && <StaffForm session={session} member={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} onSaved={() => {
+        showToast(editing === 'new' ? 'Persona afegida.' : 'Fitxa actualitzada.')
+        setEditing(null)
+      }} />}
       {toast}
     </>
-  )
-}
-
-function AddStaff({ onClose, onOk }: { onClose: () => void; onOk: (email: string, name: string, role: 'admin' | 'teacher', groups: string[]) => void }) {
-  const s = useDemoState()
-  const [email, setEmail] = useState('')
-  const [name, setName] = useState('')
-  const [role, setRole] = useState<'admin' | 'teacher'>('teacher')
-  const [groups, setGroups] = useState<string[]>([])
-  const allGroups = GRADES.flatMap((g) => (s.classGroups[g.id] ?? []).map((x) => `${g.id}-${x}`))
-  const okDomain = email.trim().toLowerCase().endsWith(`@${SCHOOL.domain}`)
-  return (
-    <Modal title="Dona accés a una persona" onClose={onClose}>
-      <label className="field"><span>Correu de l’escola</span><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={`nom.cognom@${SCHOOL.domain}`} aria-invalid={!!email && !okDomain} /></label>
-      {email && !okDomain && <p className="notice bad">Ha de ser un compte @{SCHOOL.domain}.</p>}
-      <label className="field"><span>Nom</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
-      <div className="row">
-        <label className="check"><input type="radio" name="role" checked={role === 'teacher'} onChange={() => setRole('teacher')} /> Professorat</label>
-        <label className="check"><input type="radio" name="role" checked={role === 'admin'} onChange={() => setRole('admin')} /> Administració</label>
-      </div>
-      {role === 'teacher' && (
-        <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
-          <span>Grups</span>
-          <div className="row">
-            {allGroups.map((g) => (
-              <label key={g} className="check"><input type="checkbox" checked={groups.includes(g)} onChange={(e) => setGroups((p) => (e.target.checked ? [...p, g] : p.filter((x) => x !== g)))} />{groupNameOfKey(g)}</label>
-            ))}
-          </div>
-        </fieldset>
-      )}
-      <div className="row" style={{ justifyContent: 'flex-end' }}>
-        <button className="btn" onClick={onClose}>Cancel·la</button>
-        <button className="btn primary" disabled={!okDomain || !name.trim() || (role === 'teacher' && !groups.length)} onClick={() => onOk(email, name.trim(), role, groups)}>Dona accés</button>
-      </div>
-    </Modal>
   )
 }
 
@@ -165,6 +136,7 @@ ALU9004;Biel;Sala Costa;biel.sala@ramonpont.cat;5è de primària`
 function Census({ session }: { session: Session }) {
   const s = useDemoState()
   const [grade, setGrade] = useState<GradeId>('2ESO')
+  const [editing, setEditing] = useState<Student | 'new' | null>(null)
   const [csv, setCsv] = useState<string | null>(null)
   const [rows, setRows] = useState<CensusRow[] | null>(null)
   const [toast, showToast] = useToast()
@@ -231,6 +203,7 @@ function Census({ session }: { session: Session }) {
           </select>
         </label>
         <span className="spacer" />
+        <button className="btn primary" onClick={() => setEditing('new')}><Icon name="plus" /> Afegeix un alumne</button>
         <button className="btn" onClick={() => setCsv('')}><Icon name="upload" /> Importa un CSV</button>
       </div>
       {chosen.length > 0 && (
@@ -249,6 +222,7 @@ function Census({ session }: { session: Session }) {
               <th className="pick"><input type="checkbox" checked={all} onChange={(e) => setPicked(e.target.checked ? new Set(students.map((x) => x.id)) : new Set())} aria-label="Tria tots els alumnes del curs" /></th>
               <th>Alumne</th><th>Grup</th><th>Correu</th>
               {electives.map((e) => <th key={e.subjectId} className="opt">{s.subjects.find((x) => x.id === e.subjectId)?.short}</th>)}
+              <th><span className="sr-only">Accions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -271,15 +245,22 @@ function Census({ session }: { session: Session }) {
                     <input type="checkbox" checked={st.electives.includes(e.subjectId)} onChange={(ev) => setElective(session, st.id, e.subjectId, ev.target.checked)} aria-label={`${fullName(st)} cursa ${e.subjectId}`} style={{ width: 18, height: 18, accentColor: 'var(--brand)' }} />
                   </td>
                 ))}
+                <td className="actions"><button className="btn small" aria-label={`Edita ${fullName(st)}`} onClick={() => setEditing(st)}><Icon name="edit" /> Edita</button></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {!students.length && <div className="empty"><span className="em" aria-hidden="true">🗂️</span>Aquest curs encara no té alumnes. Importa el cens amb un CSV.</div>}
+      {!students.length && <div className="empty"><span className="em" aria-hidden="true">🗂️</span>Aquest curs encara no té alumnes. Afegeix un alumne o importa el cens amb un CSV.</div>}
       {electives.length > 0 && <p className="muted" style={{ fontSize: '.85rem' }}>Marca les optatives que cursa cada alumne: només li apareixeran aquestes.</p>}
       <p className="muted" style={{ fontSize: '.85rem' }}>Marca la casella de cada alumne (o la de la capçalera, per triar-los tots) per canviar-los de curs o de grup o donar-los de baixa alhora. Per passar tota l’escola al curs següent, ves a Centre › Grups › Curs nou.</p>
 
+      {editing && <StudentForm session={session} student={editing === 'new' ? undefined : editing} grade={grade} onClose={() => setEditing(null)} onSaved={destination => {
+        showToast(editing === 'new' ? 'Alumne afegit al cens.' : 'Fitxa de l’alumne actualitzada.')
+        setGrade(destination)
+        setPicked(new Set())
+        setEditing(null)
+      }} />}
       {bulk === 'move' && (
         <MoveStudents count={chosen.length} from={grade} onClose={() => setBulk(null)} onOk={(g, grp) => runBulk(() => moveStudents(session, chosen.map((x) => x.id), g, grp), (n) => `${n} alumnes ara són a ${groupName(g, grp)}.`)} />
       )}

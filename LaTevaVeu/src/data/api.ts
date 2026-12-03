@@ -17,6 +17,7 @@ import type {
 } from '../domain/types'
 import { EMAIL, type AssignmentRow, type GuardianRow } from '../domain/csv'
 import { checkSchoolEmail } from '../domain/email'
+import { updateStaff, updateStudent, type StaffDetails, type StudentDetails } from '../domain/people'
 import { cleanMail, validateMail } from '../domain/mail'
 import { createDemoState, DEMO_VERSION, type DemoState } from './seed'
 
@@ -403,6 +404,18 @@ export interface CensusRow {
   gradeId: GradeId | null
   group: string
   issues: string[]
+}
+
+function saveStudent$(session: Session, id: string | null, original: StudentDetails | null, input: StudentDetails) {
+  requireAdmin(session)
+  const students = updateStudent(state, id, original, input)
+  commit(audit({ ...state, students }, session.email, id === null ? 'Alta d’alumnat' : 'Edició d’alumnat', `${id ?? input.email} · ${input.gradeId} ${input.group}`))
+}
+
+function saveStaff$(session: Session, original: StaffDetails | null, input: StaffDetails) {
+  requireAdmin(session)
+  const next = updateStaff(state, session.email, original, input)
+  commit(audit(next, session.email, original ? 'Edició del personal' : 'Alta de personal', `${original?.email ?? input.email} · ${input.email.trim().toLowerCase()} · ${input.role}`))
 }
 
 /** Importació de cens: només s'apliquen les files sense incidències. */
@@ -949,6 +962,8 @@ export const discardDraft = op('discardDraft', discardDraft$)
 export const publishTemplate = op('publishTemplate', publishTemplate$)
 export const adoptTemplateInScheduled = op('adoptTemplateInScheduled', adoptTemplateInScheduled$)
 export const addStaff = op('addStaff', addStaff$)
+export const saveStaff = saveStaff$
+export const saveStudent = saveStudent$
 export const setDirection = op('setDirection', setDirection$)
 export const removeStaff = op('removeStaff', removeStaff$)
 export const importCensus = op('importCensus', importCensus$)
@@ -991,6 +1006,8 @@ export const SERVER_OPS = {
   publishTemplate: publishTemplate$,
   adoptTemplateInScheduled: adoptTemplateInScheduled$,
   addStaff: addStaff$,
+  saveStaff: saveStaff$,
+  saveStudent: saveStudent$,
   setDirection: setDirection$,
   removeStaff: removeStaff$,
   importCensus: importCensus$,

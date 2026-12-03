@@ -111,20 +111,27 @@ let queue: Promise<void> = Promise.resolve()
 export const whenSynced = () => queue
 let pending = 0
 function enqueue(name: string, args: unknown[]) {
+  void confirmedOp(name, args).catch(e => window.dispatchEvent(new CustomEvent(OP_FAILED, { detail: (e as Error).message })))
+}
+
+/** Els formularis individuals esperen la confirmació i conserven els camps si el servidor els rebutja. */
+export function confirmedOp(name: string, args: unknown[]) {
   pending++
-  queue = queue.then(async () => {
+  const request = queue.then(async () => {
     try {
       const r = await call<{ state: DemoState }>('POST', '/api/ops', { name, args })
       // Només es posa l'estat del servidor quan no queda res per enviar: així no es perd cap canvi fet mentrestant.
       if (pending === 1) hydrate(r.state)
     } catch (e) {
-      window.dispatchEvent(new CustomEvent(OP_FAILED, { detail: (e as Error).message }))
       // L'app torna a l'estat real del servidor.
       if (pending === 1) await call<{ state: DemoState }>('GET', '/api/state').then((r) => hydrate(r.state), () => undefined)
+      throw e
     } finally {
       pending--
     }
   })
+  queue = request.catch(() => undefined)
+  return request
 }
 
 // ---------- Alumnat ----------

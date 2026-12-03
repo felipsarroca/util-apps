@@ -1,6 +1,6 @@
 # Seguiment de la feina
 
-Document per reprendre el projecte des de qualsevol ordinador. Última actualització: 31 d'octubre de 2026.
+Document per reprendre el projecte des de qualsevol ordinador. Última actualització: 3 de desembre de 2026.
 
 ## On ho hem deixat
 
@@ -78,6 +78,8 @@ node scripts/captures.mjs 9335 docs/captures
 Torna-les a fer quan canviï alguna de les pantalles que surten al README.
 
 ## Fet fins ara
+
+- **Gestió individual del cens i del personal (3-12-2026).** A *Centre › Alumnat i accessos* es poden crear i editar fitxes d’alumnat i de personal. En corregir un correu es conserva la identitat interna. Canviar de curs manté la matrícula del curs escolar i permet seleccionar les optatives noves.
 
 - **Prototip complet en mode de demostració**: espais «Em miro», «Et veig…» i «Centre»; qüestionaris per etapa; informes PDF «Així em veig» i «Així et veiem» (amb comentaris agrupats i detall classe per classe); grups configurables per curs; correus de les famílies per CSV; seguiment del professorat per a l'Equip Directiu; guia d'administració.
 - **Servidor (Fastify + PostgreSQL)**, sense desplegar:

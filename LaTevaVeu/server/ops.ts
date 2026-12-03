@@ -7,6 +7,8 @@ import { forbidden, HttpError, invalid } from './errors'
 import type { Ctx } from './etveig'
 import { persist } from './persist'
 import { loadState, scopeState, sessionOf } from './state'
+import { prepareStaff, prepareStudent } from './people'
+import type { StaffDetails, StudentDetails } from '../src/domain/people'
 
 export type OpName = keyof typeof SERVER_OPS
 
@@ -41,7 +43,10 @@ export async function runOp(ctx: Ctx, actor: Actor, name: string, args: unknown)
       // Les regles de la demostració expliquen el motiu en català: es retorna tal qual.
       throw new HttpError(409, e instanceof Error && !(e instanceof TypeError) ? e.message : 'Paràmetres no vàlids.')
     }
-    await persist(q, ctx.yearId, ids, state, out.state, actor.userId)
+    let before = state
+    if (name === 'saveStaff') before = await prepareStaff(q, state, ids, ...(args as [StaffDetails | null, StaffDetails]))
+    if (name === 'saveStudent') await prepareStudent(q, ...(args as [string | null, StudentDetails | null, StudentDetails]))
+    await persist(q, ctx.yearId, ids, before, out.state, actor.userId)
     return { result: out.result ?? null, state: scopeState(out.state, session) }
   })
 }

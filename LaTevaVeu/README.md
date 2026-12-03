@@ -124,7 +124,8 @@ Amb Google real, el botó demana el domini de l'escola (`hd=ramonpont.cat`). El 
 - **Recollides d'Em miro** (`Programada → Oberta → Tancada → En revisió → Informes generats → Validada → Distribuïda → Arxivada`) i **d'Et veig…** (`Programada → Oberta → Tancada → Moderació → Informes generats → Publicada → Arxivada`). Canvis de dates i reobertures amb motiu registrat.
 - **Qüestionaris** sense programar, amb previsualització, prova de l'informe i versions immutables.
 - **Centre**:
-  - accessos del personal, amb la tutoria de cada docent;
+  - **Afegeix personal** dona d’alta un docent encara que no tingui tutoria. **Edita** permet canviar el nom, el correu, el rol i els grups que pot consultar;
+  - **Afegeix un alumne** crea una matrícula individual. Amb **Edita** es poden corregir el nom i el correu o canviar de curs i grup. L’identificador, els responsables i les respostes es conserven. En canviar de curs, cal marcar les optatives del curs de destinació;
   - cens amb optatives (CSV amb validació prèvia), accions en bloc (canviar de curs o de grup, donar de baixa) i **curs nou**, que copia grups, matèries i assignacions, passa l'alumnat de curs i respecta els repetidors;
   - grups amb el tutor o tutora de cada un;
   - matèries per curs, matèries noves i canvis de nom; la **Tutoria** és a tots els cursos i qui la fa veu l'«Em miro» del grup;

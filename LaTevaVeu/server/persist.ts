@@ -67,7 +67,7 @@ export async function persist(q: Queryable, yearId: string, ids: Ids, prev: Demo
     const want = [s.role, ...(s.direction ? ['direction'] : [])]
     await q.query('delete from user_roles where user_id = $1 and not (role = any($2))', [id, want])
     for (const r of want) await q.query('insert into user_roles (user_id, role, granted_by) values ($1, $2, $3) on conflict do nothing', [id, r, actorId])
-    await q.query('delete from teacher_group_assignments where user_id = $1', [id])
+    await q.query('delete from teacher_group_assignments where user_id = $1 and group_id in (select id from class_groups where year_id = $2)', [id, yearId])
     for (const k of s.groups) {
       const [gradeId, ...rest] = k.split('-')
       await q.query('insert into teacher_group_assignments values ($1, $2) on conflict do nothing', [id, groupId(gradeId, rest.join('-'))])

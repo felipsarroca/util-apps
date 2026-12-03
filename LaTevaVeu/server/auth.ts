@@ -45,18 +45,18 @@ export interface Actor {
  */
 export async function resolveActor(db: Db, id: Identity, yearId: string): Promise<Actor> {
   return db.tx(async (q) => {
-    let [user] = (await q.query<{ id: string; google_sub: string | null; display_name: string }>('select id, google_sub, display_name from users where lower(email) = $1 and active', [id.email])).rows
-    // El mateix correu amb un altre identificador de Google vol dir un compte recreat: no s'accepta sense revisió.
-    if (user?.google_sub && user.google_sub !== id.sub) throw forbidden('Aquest compte ha canviat. Cal que l’administració el revisi.')
     const [student] = (
       await q.query<{ id: string; user_id: string | null; name: string; grade_id: GradeId; label: string; enrollment_id: string }>(
         `select s.id, s.user_id, s.given_name || ' ' || s.family_name as name, g.grade_id, g.label, e.id as enrollment_id
            from students s join enrollments e on e.student_id = s.id and e.active
            join class_groups g on g.id = e.group_id and g.year_id = $2
-          where lower(s.school_email) = $1 and s.active`,
+          where lower(s.school_email) = $1 and s.active for update of s`,
         [id.email, yearId],
       )
     ).rows
+    // Bloqueja en el mateix ordre que l'edició del cens, també en el primer accés.
+    let [user] = (await q.query<{ id: string; google_sub: string | null; display_name: string }>('select id, google_sub, display_name from users where lower(email) = $1 and active for update', [id.email])).rows
+    if (user?.google_sub && user.google_sub !== id.sub) throw forbidden('Aquest compte ha canviat. Cal que l’administració el revisi.')
     if (!user && student) {
       ;[user] = (await q.query<{ id: string; google_sub: string; display_name: string }>('insert into users (google_sub, email, display_name) values ($1, $2, $3) returning id, google_sub, display_name', [id.sub, id.email, id.name])).rows
     }
