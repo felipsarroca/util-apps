@@ -421,6 +421,7 @@ table.t { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .t tbody tr:hover { background: #fcfaf7; }
 .t .num { text-align: right; font-variant-numeric: tabular-nums; }
 .t td.actions { text-align: right; white-space: nowrap; }
+.person-actions { display: flex; align-items: center; justify-content: flex-end; gap: .4rem; }
 .mini-bar { width: 90px; height: 8px; border-radius: 99px; background: #ece7df; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: .5rem; }
 .mini-bar > span { display: block; height: 100%; background: var(--gold); }
 .student-cell b { display: block; }

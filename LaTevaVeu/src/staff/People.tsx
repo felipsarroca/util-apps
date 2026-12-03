@@ -110,8 +110,10 @@ function Access({ session }: { session: Session }) {
                   </label>
                 </td>
                 <td className="actions">
-                  <button className="btn small" aria-label={`Edita ${p.name}`} onClick={() => setEditing(p)}><Icon name="edit" /> Edita</button>{' '}
-                  <button className="btn small danger" disabled={p.email === session.email} onClick={() => { try { removeStaff(session, p.email); showToast('Accés retirat') } catch (e) { showToast((e as Error).message) } }}>Retira l’accés</button>
+                  <div className="person-actions">
+                    <button className="btn small" aria-label={`Edita ${p.name}`} onClick={() => setEditing(p)}><Icon name="edit" /> Edita</button>
+                    <button className="btn small danger" disabled={p.email === session.email} onClick={() => { try { removeStaff(session, p.email); showToast('Accés retirat') } catch (e) { showToast((e as Error).message) } }}>Retira l’accés</button>
+                  </div>
                 </td>
               </tr>
             ))}
