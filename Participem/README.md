@@ -1,71 +1,63 @@
-﻿# Participem
+# Participem
 
-![Captura de l'aplicació](Captura.PNG "Vista de Participem")
+Participem permet recollir idees, votar propostes i puntuar treballs amb estrelles en una sessió compartida. El docent crea l'activitat i projecta la sala; l'alumnat hi entra amb un codi de quatre caràcters des del seu dispositiu.
 
-## Descripció
+**Obre l'aplicació:** [ja.cat/participem](https://ja.cat/participem).
 
-Participem és una aplicació web multirole pensada per dinamitzar activitats col·laboratives tant a l'aula presencial com en entorns híbrids. Permet que l'organitzador llanci una pluja d'idees, reculli i moderi aportacions en directe, i activi una votació final per prioritzar-les.
+![Portada actual de Participem amb les quatre activitats](Captura.PNG)
 
-## Funcionalitats clau
+## Activitats
 
-- **Modes d'activitat flexibles**: pluja d'idees, votació o itinerari combinat (idees + votació).
-- **Codi de sessió**: accés ràpid perquè els participants s'uneixin des de qualsevol dispositiu.
-- **Edició d'idees**: l'organitzador pot esborrar propostes amb la paperera contextual.
-- **Resultats en temps real**: visualitzacions adaptatives que mostren estat i recompte de vots.
-- **Interfície tàctil-friendly**: tots els controls responen a clic i a toc.
-- **Persistència local**: recupera idees i vots si hi ha recàrregues involuntàries.
+| Activitat | Què configura el docent | Què veu a la sala |
+| --- | --- | --- |
+| Pluja d'idees | Pregunta i aportacions per participant | Idees que arriben en directe, amb opció d'esborrar-les |
+| Votació | Pregunta, opcions i vots per participant | Opcions ordenades per vots, recompte, percentatge i barra |
+| Pluja d'idees + votació | Pregunta, aportacions i vots per participant | Primer les idees; després, els resultats quan inicia la votació |
+| Puntuació amb estrelles | Nom, escala i fins a tres categories amb ítems | Mitjana i nombre de puntuacions de cada ítem |
 
-## Flux de treball
+![Configuració de la puntuació amb estrelles](Captura-configuracio.png)
 
-1. A `index.html`, el docent tria el tipus d'activitat.
-2. A `config.html`, configura la pregunta, els límits d'idees o vots i, si cal, les opcions de la votació.
-3. Es genera un codi curt i s'obre `activity.html` en mode organitzador.
-4. Els participants accedeixen a `activity.html?session=CODI&mode=guest` i envien idees o voten.
-5. Quan la fase d'ideació acaba, l'organitzador inicia la votació, visualitza els resultats i pot tancar la sessió.
+## Com s'utilitza
 
-## Requisits tècnics
+1. El docent obre `index.html`, tria una activitat, omple el formulari i prem **Crear activitat**.
+2. La sala mostra un codi de quatre caràcters i el nombre de participants connectats.
+3. L'alumnat obre la mateixa portada, introdueix el codi i participa des del seu dispositiu.
+4. En l'activitat combinada, el docent prem **Inicia la votació** quan vol passar de les idees als vots.
 
-- Navegador modern compatible amb ECMAScript 2020 i WebRTC (necessari per PeerJS).
-- Connexió a Internet estable per utilitzar el servidor públic de PeerJS.
-- Entorn d'allotjament estàtic (GitHub Pages, Netlify, Vercel, etc.) amb HTTPS.
+La comunicació en directe utilitza PeerJS i necessita connexió a Internet. El recompte de participants indica connexions obertes; no equival necessàriament al nombre de respostes. El navegador de l'alumne recorda localment les aportacions, els vots o les puntuacions enviades per evitar duplicats després d'una recàrrega. **La sessió del docent i els resultats no es desen com a historial permanent.**
 
-## Estructura del projecte
+## Projecció a la pissarra
 
-```
-Participem/
-├── index.html      # Pantalla inicial: accés docent/participant
-├── config.html     # Formulari de configuració de l'activitat
-├── activity.html   # Sala en directe per a organitzador i convidats
-├── script.js       # Lògica de navegació inicial
-├── config.js       # Generació de codis i tractament del formulari
-├── activity.js     # Estat global, PeerJS i renderització dinàmica
-├── style.css       # Estils de la portada
-├── config.css      # Estils de la configuració
-├── activity.css    # Estils de l'activitat en directe
-├── Captura.PNG     # Captura utilitzada en aquest README
-└── altres recursos (favicon, llicència CC, instruccions...)
-```
+La sala del docent manté el codi visible i adapta les columnes a l'amplada disponible. La captura següent mostra **vuit opcions breus alhora** en una finestra de 1366 × 768, a pantalla completa i sense vots emesos. Amb més opcions o textos més llargs, pot caldre desplaçar el panell de resultats.
 
-## Guia ràpida de desplegament
+![Sala del docent amb vuit opcions en una votació de prova](Captura-votacio.png)
 
-1. Puja la carpeta `Participem` a un servei d'allotjament estàtic amb HTTPS.
-2. Verifica que els navegadors poden carregar `index.html` sense bloquejos de seguretat.
-3. Comparteix l'URL principal amb el professorat i facilita el codi de sessió a l'alumnat.
-4. Abans d'una sessió real, prova la connexió amb dos dispositius per assegurar el flux PeerJS.
+Per preparar una projecció, prova la sala a la pissarra real, maximitza el navegador o usa `F11`, i ajusta el zoom fins que es llegeixi des del fons de l'aula. Utilitza opcions breus si vols mostrar-ne moltes simultàniament. **Pendent de validar a l'aula:** la distància de lectura i l'escalat concret de la pissarra.
 
-## Bones pràctiques
+## Captures
 
-- Mantén la longitud dels codis de sessió prou alta per evitar col·lisions al servidor PeerJS.
-- Si la xarxa del centre és restringida, demana que s'autoritzi el trànsit WebRTC/PeerJS.
-- Desa còpies de seguretat abans de personalitzar estils o lògica.
+Les tres imatges anteriors són captures reals de la versió local actual: [portada](Captura.PNG), [configuració](Captura-configuracio.png) i [votació de prova](Captura-votacio.png). La votació només mostra la disposició de les opcions; no valida el recompte de vots ni la connexió amb dispositius de l'alumnat.
 
-## Crèdits
+## Requisits i desplegament
 
-Aplicació creada per Felip Sarroca a partir d'una proposta de Juanjo de Haro. Consulta `Instruccions.txt` per trobar una guia detallada d'ús i la llicència Creative Commons corresponent.
+- Navegador modern amb JavaScript i WebRTC.
+- Connexió a Internet que permeti accedir al servidor públic de PeerJS i establir connexions WebRTC.
+- Allotjament estàtic amb HTTPS per compartir l'aplicació entre dispositius.
 
-## Llicència
+Per desplegar-la, publica aquesta carpeta i obre `index.html`. Abans d'utilitzar-la amb una classe, crea una sessió de prova i comprova l'entrada des d'un segon dispositiu a la xarxa del centre.
 
-- **Codi font:** [GNU AGPL v3](https://www.gnu.org/licenses/agpl-3.0.html).
-- **Continguts** (textos, documentació i imatges): [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca).
+## Fitxers principals
 
-Vegeu el fitxer [LICENSE](LICENSE).
+| Fitxer | Funció |
+| --- | --- |
+| `index.html`, `style.css`, `script.js` | Portada i entrada amb codi |
+| `config.html`, `config.css`, `config.js` | Configuració de les quatre activitats |
+| `activity.html`, `activity.css`, `activity.js` | Sala, participació i resultats en directe |
+| `favicon.svg`, `CC_BY-NC-SA.svg` | Icona i llicència de continguts |
+
+## Crèdits i llicència
+
+Aplicació creada per Felip Sarroca a partir d'una [proposta de Juanjo de Haro](https://jjdeharo.github.io/directo/).
+
+- **Codi:** [GNU AGPL v3](https://www.gnu.org/licenses/agpl-3.0.html), amb el text complet a [`LICENSE`](LICENSE).
+- **Continguts i captures:** [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca).

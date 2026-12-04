@@ -744,15 +744,12 @@
         if (!categories.length) {
             statusIndicator.textContent = 'Preparant puntuacions';
             setResultsContainerMode('placeholder-state');
-            resultsContainer.style.removeProperty('--stars-results-columns');
             resultsContainer.innerHTML = '<p class="placeholder">Esperant criteris de puntuació...</p>';
             return;
         }
 
         statusIndicator.textContent = 'Puntuació amb estrelles';
         setResultsContainerMode('stars-results');
-        const resultsColumnCount = Math.max(categories.length, 1);
-        resultsContainer.style.setProperty('--stars-results-columns', resultsColumnCount);
         resultsContainer.innerHTML = '';
 
         const fragment = document.createDocumentFragment();
@@ -874,7 +871,6 @@
         pollOptionsContainer.classList.add('hidden');
 
         if (!categories.length) {
-            starsCategoryWrapper.style.removeProperty('grid-template-columns');
             starsCategoryWrapper.innerHTML = '<p class="placeholder">Encara no hi ha elements per puntuar.</p>';
             starsScoreContainer.classList.remove('ratings-submitted');
             starsScoreContainer.classList.remove('hidden');
@@ -899,13 +895,6 @@
         const panelWidth = computeStarsPanelWidth(categories.length);
         starsScoreContainer.style.setProperty('--stars-panel-max-width', `${panelWidth}px`);
         studentInteractionZone?.style.setProperty('--student-panel-max-width', `${panelWidth}px`);
-
-        const categoryCount = categories.length;
-        if (categoryCount > 0) {
-            starsCategoryWrapper.style.gridTemplateColumns = `repeat(${categoryCount}, 1fr)`;
-        } else {
-            starsCategoryWrapper.style.removeProperty('grid-template-columns');
-        }
 
         const validKeys = new Set();
         categories.forEach((category, categoryIndex) => {
@@ -1024,10 +1013,6 @@
         const { type } = activityConfig;
         const { phase, ideas, votes } = sessionData;
 
-        if (type !== 'stars') {
-            resultsContainer?.style.removeProperty('--stars-results-columns');
-        }
-
         if (type === 'stars') {
             renderStarsTeacherResults();
             return;
@@ -1054,7 +1039,7 @@
                     ? 'idea-bubble-compact'
                     : '';
             if (densityClass) resultsContainer.classList.add(densityClass);
-            const useDoubleColumn = ideaCount >= 14 && window.innerWidth >= 1200;
+            const useDoubleColumn = ideaCount >= 14 && resultsContainer.clientWidth >= 680;
             resultsContainer.classList.toggle('idea-bubble-double', useDoubleColumn);
             const fragment = document.createDocumentFragment();
             ideas.forEach(idea => {
@@ -1100,7 +1085,7 @@
                 const votesB = votes[typeof b === 'object' ? b.id : b] || 0;
                 return votesB - votesA;
             });
-            const useDoubleColumn = sortedItems.length >= 8 && window.innerWidth >= 1200;
+            const useDoubleColumn = sortedItems.length >= 8 && resultsContainer.clientWidth >= 680;
             resultsContainer.classList.toggle('poll-grid-double', useDoubleColumn);
 
             const previousElements = Array.from(resultsContainer.querySelectorAll('[data-item-id]'));
@@ -1161,9 +1146,6 @@
     }
 
     function renderStudentView() {
-        if (starsCategoryWrapper) {
-            starsCategoryWrapper.style.gridTemplateColumns = '';
-        }
         ideaForm.classList.add('hidden');
         pollOptionsContainer.classList.add('hidden');
         if (starsScoreContainer) {
@@ -1228,9 +1210,6 @@
                 showMessage('Encara no hi ha opcions disponibles.');
                 return;
             }
-            const useMultiColumn = options.length >= 6 && window.innerWidth >= 1200;
-            wrapper.classList.toggle('multi-column', useMultiColumn);
-
             options.forEach(option => {
                 const id = typeof option === 'object' ? option.id : option;
                 const textValue = typeof option === 'object' ? option.text : option;
@@ -1253,6 +1232,7 @@
             addPressListener(freshSubmitButton, submitVotes, { once: true });
             setSubmitShortcutTarget(freshSubmitButton);
             pollOptionsContainer.classList.remove('hidden');
+            wrapper.classList.toggle('multi-column', options.length >= 6 && wrapper.clientWidth >= 620);
             refreshSubmitShortcutState();
             return;
         }
@@ -1389,6 +1369,25 @@
         if (participantCount) participantCount.textContent = count;
         if (sidebarParticipants) sidebarParticipants.textContent = count;
     };
+
+    // Canvia les columnes sense reconstruir les targetes ni perdre seleccions.
+    const updateResponsiveColumns = () => {
+        const resultWidth = resultsContainer?.clientWidth || 0;
+        if (resultsContainer?.classList.contains('idea-bubble-container')) {
+            const count = resultsContainer.querySelectorAll('.idea-bubble').length;
+            resultsContainer.classList.toggle('idea-bubble-double', count >= 14 && resultWidth >= 680);
+        }
+        if (resultsContainer?.classList.contains('poll-grid')) {
+            const count = resultsContainer.querySelectorAll('.poll-result-card').length;
+            resultsContainer.classList.toggle('poll-grid-double', count >= 8 && resultWidth >= 680);
+        }
+        const voteCards = document.getElementById('vote-cards-wrapper');
+        if (voteCards) {
+            const count = voteCards.querySelectorAll('.vote-card').length;
+            voteCards.classList.toggle('multi-column', count >= 6 && voteCards.clientWidth >= 620);
+        }
+    };
+    window.addEventListener('resize', updateResponsiveColumns);
 
     // --- INICI DE L\'APLICACIÓ ---
     init();

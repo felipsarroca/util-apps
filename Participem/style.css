@@ -15,6 +15,10 @@
     --gradient-bg: linear-gradient(135deg, rgba(79, 70, 229, 0.95) 0%, rgba(14, 165, 233, 0.88) 45%, rgba(249, 115, 22, 0.82) 100%);
 }
 
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
 body {
     font-family: var(--font-base);
     margin: 0;
@@ -280,22 +284,40 @@ main {
     }
 
     .teacher-zone {
-        padding: 3rem 3.5rem;
+        padding: clamp(1.25rem, 3vw, 2rem);
     }
 
     .student-zone {
-        border-top-left-radius: var(--radius-lg);
-        border-top-right-radius: var(--radius-lg);
+        grid-row: 1;
+        padding: clamp(1.5rem, 4vw, 2.5rem);
+    }
+
+    .student-content {
+        gap: 0.6rem;
+    }
+
+    .student-content h1 {
+        font-size: clamp(2rem, 4vw, 3rem);
+    }
+}
+
+@media (max-height: 700px) and (min-width: 1201px) {
+    .teacher-zone {
+        padding-block: 1.4rem;
+    }
+
+    .student-zone {
+        padding-block: 1.5rem;
     }
 }
 
 @media (max-width: 720px) {
     body {
-        padding: 1.5rem;
+        padding: 0.75rem;
     }
 
     .teacher-zone {
-        padding: 2.5rem;
+        padding: 1.25rem;
     }
 
     .teacher-cards {
@@ -303,15 +325,15 @@ main {
     }
 
     .student-zone {
-        padding: 2.5rem 2rem;
+        padding: 1.5rem 1.25rem;
     }
 
     #student-join-form {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr) auto;
     }
 
     #student-join-form button {
-        width: 100%;
-        padding: 0.9rem;
+        width: 3.5rem;
+        min-height: 3.5rem;
     }
 }
