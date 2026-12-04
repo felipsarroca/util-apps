@@ -28,15 +28,21 @@ La comunicació en directe utilitza PeerJS i necessita connexió a Internet. El 
 
 ## Projecció a la pissarra
 
-La sala del docent manté el codi visible i adapta les columnes a l'amplada disponible. La captura següent mostra **vuit opcions breus alhora** en una finestra de 1366 × 768, a pantalla completa i sense vots emesos. Amb més opcions o textos més llargs, pot caldre desplaçar el panell de resultats.
+La sala del docent manté el codi visible i adapta les columnes a l'amplada disponible. La captura següent mostra **vuit opcions breus alhora** en una finestra de 1366 × 768, a pantalla completa i sense vots emesos.
 
 ![Sala del docent amb vuit opcions en una votació de prova](Captura-votacio.png)
 
+El botó **Mode pissarra**, visible només al docent, compacta el codi i el recompte de participants i dedica gairebé tota la pantalla als resultats, amb text més gran. Quan les opcions no hi caben, apareixen fletxes per avançar i retrocedir. Es pot sortir del mode amb el botó o amb `Esc`. La captura següent mostra setze opcions de prova, amb la primera part visible i el control «1 de 2».
+
+![Mode pissarra amb setze opcions i navegació pels resultats](Captura-pissarra.png)
+
 Per preparar una projecció, prova la sala a la pissarra real, maximitza el navegador o usa `F11`, i ajusta el zoom fins que es llegeixi des del fons de l'aula. Utilitza opcions breus si vols mostrar-ne moltes simultàniament. **Pendent de validar a l'aula:** la distància de lectura i l'escalat concret de la pissarra.
+
+En una prova local amb dues pestanyes s'ha comprovat l'entrada d'un participant i el recompte d'un vot. Cal repetir-la amb dos dispositius a la xarxa del centre abans d'utilitzar-la amb una classe.
 
 ## Captures
 
-Les tres imatges anteriors són captures reals de la versió local actual: [portada](Captura.PNG), [configuració](Captura-configuracio.png) i [votació de prova](Captura-votacio.png). La votació només mostra la disposició de les opcions; no valida el recompte de vots ni la connexió amb dispositius de l'alumnat.
+Les quatre imatges anteriors són captures reals de la versió local actual: [portada](Captura.PNG), [configuració](Captura-configuracio.png), [votació de prova](Captura-votacio.png) i [mode pissarra](Captura-pissarra.png). Les dues captures de votació mostren la disposició de les opcions; no validen el recompte de vots ni la connexió amb dispositius de l'alumnat.
 
 ## Requisits i desplegament
 

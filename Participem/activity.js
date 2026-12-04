@@ -56,6 +56,11 @@
     const phaseCard = document.getElementById('phase-card');
     const phaseDescription = document.getElementById('phase-description');
     const studentQuestion = document.getElementById('student-question');
+    const projectionToggle = document.getElementById('projection-toggle');
+    const resultsNavigation = document.getElementById('results-navigation');
+    const resultsPrev = document.getElementById('results-prev');
+    const resultsNext = document.getElementById('results-next');
+    const resultsPage = document.getElementById('results-page');
 
     // --- Estat de l\'aplicació ---
     let peer = null;
@@ -70,10 +75,45 @@
     let submitShortcutActive = false;
     let starStateRestored = false;
     let starsEventBound = false;
+    let navigationFrame = null;
 
     const starResponseTracker = new Map();
 
     const HOME_URL = 'https://felipsarroca.github.io/util-apps/Participem/index.html';
+
+    const updateResultsNavigation = () => {
+        if (!resultsNavigation || !resultsContainer || myRole !== 'host') return;
+        const overflow = resultsContainer.scrollHeight - resultsContainer.clientHeight > 8;
+        const show = document.body.classList.contains('projection-mode') && overflow;
+        resultsNavigation.classList.toggle('hidden', !show);
+        if (!show) return;
+
+        const pageHeight = Math.max(1, resultsContainer.clientHeight);
+        const pages = Math.ceil(resultsContainer.scrollHeight / pageHeight);
+        const scrollRange = Math.max(1, resultsContainer.scrollHeight - pageHeight);
+        const page = Math.min(pages, Math.round((resultsContainer.scrollTop / scrollRange) * (pages - 1)) + 1);
+        resultsPage.textContent = `${page} de ${pages}`;
+        resultsPrev.disabled = resultsContainer.scrollTop <= 4;
+        resultsNext.disabled = resultsContainer.scrollTop + pageHeight >= resultsContainer.scrollHeight - 4;
+    };
+
+    const scheduleResultsNavigation = () => {
+        if (navigationFrame !== null) cancelAnimationFrame(navigationFrame);
+        navigationFrame = requestAnimationFrame(() => {
+            navigationFrame = null;
+            updateResultsNavigation();
+        });
+    };
+
+    const toggleProjectionMode = () => {
+        if (myRole !== 'host') return;
+        const enabled = document.body.classList.toggle('projection-mode');
+        projectionToggle.setAttribute('aria-pressed', String(enabled));
+        projectionToggle.querySelector('span').textContent = enabled ? 'Surt del mode pissarra' : 'Mode pissarra';
+        projectionToggle.title = enabled ? 'Torna a la vista del docent' : 'Mostra els resultats a la pissarra';
+        updateResponsiveColumns();
+        scheduleResultsNavigation();
+    };
 
     const peerServerConfig = {
         host: '0.peerjs.com',
@@ -472,6 +512,16 @@
             activityConfig = normalizeActivityConfig(activityConfig);
             activityTitle.textContent = activityConfig.question || 'Activitat en directe';
             activityControls.classList.remove('hidden');
+            projectionToggle.classList.remove('hidden');
+            projectionToggle.addEventListener('click', toggleProjectionMode);
+            resultsPrev.addEventListener('click', () => resultsContainer.scrollBy({ top: -resultsContainer.clientHeight, behavior: 'smooth' }));
+            resultsNext.addEventListener('click', () => resultsContainer.scrollBy({ top: resultsContainer.clientHeight, behavior: 'smooth' }));
+            resultsContainer.addEventListener('scroll', scheduleResultsNavigation, { passive: true });
+            new MutationObserver(scheduleResultsNavigation).observe(resultsContainer, { childList: true, subtree: true, characterData: true });
+            if (window.ResizeObserver) new ResizeObserver(scheduleResultsNavigation).observe(resultsContainer);
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && document.body.classList.contains('projection-mode')) toggleProjectionMode();
+            });
             if (closeActivityBtn) closeActivityBtn.classList.remove('hidden');
             document.body.classList.remove('guest-mode');
             sessionData = buildInitialSessionState();
@@ -1012,6 +1062,7 @@
     function renderTeacherResults() {
         const { type } = activityConfig;
         const { phase, ideas, votes } = sessionData;
+        const previousScrollTop = resultsContainer.scrollTop;
 
         if (type === 'stars') {
             renderStarsTeacherResults();
@@ -1137,6 +1188,7 @@
                     if (tokens.length) element.classList.remove(...tokens);
                 }, 500);
             });
+            resultsContainer.scrollTop = previousScrollTop;
         } else {
             statusIndicator.textContent = 'Connectat';
             setResultsContainerMode('placeholder-state');

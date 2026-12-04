@@ -80,6 +80,28 @@ header {
     margin-left: auto;
 }
 
+.projection-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    border: 2px solid rgba(79, 70, 229, 0.35);
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--color-primary);
+    padding: 0.55rem 0.9rem;
+    font: 600 0.9rem var(--font-base);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.projection-toggle:hover,
+.projection-toggle:focus-visible,
+.results-navigation button:focus-visible {
+    outline: 3px solid var(--color-secondary);
+    outline-offset: 2px;
+}
+
 .live-layout {
     display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(260px, 360px);
@@ -563,6 +585,176 @@ header {
 .control-btn:hover {
     transform: translateY(-2px);
     box-shadow: var(--shadow-elevated);
+}
+
+.results-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    flex: 0 0 auto;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.results-navigation button {
+    min-width: 2.8rem;
+    min-height: 2.8rem;
+    border: 0;
+    border-radius: 50%;
+    background: #ffffff;
+    color: var(--color-primary);
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.results-navigation button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+body.projection-mode {
+    height: 100dvh;
+    min-height: 470px;
+    display: flex;
+    flex-direction: column;
+}
+
+.projection-mode header {
+    padding: 0.6rem 0.9rem 0;
+}
+
+.projection-mode .header-content {
+    padding: 0.55rem 0.9rem;
+    border-radius: var(--radius-md);
+}
+
+.projection-mode #activity-title {
+    font-size: clamp(1.35rem, 2vw, 2rem);
+    line-height: 1.2;
+}
+
+.projection-mode .live-layout {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0.65rem 0.9rem;
+    gap: 0.65rem;
+}
+
+.projection-mode .live-sidebar {
+    order: 0;
+    flex: 0 0 auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.projection-mode .live-sidebar > * {
+    flex: 0 0 auto;
+}
+
+.projection-mode .live-sidebar .quick-panel {
+    display: flex;
+    width: auto;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.35rem 0.6rem;
+}
+
+.projection-mode .quick-panel h2,
+.projection-mode .quick-panel p,
+.projection-mode #phase-card,
+.projection-mode #activity-controls {
+    display: none;
+}
+
+.projection-mode .quick-panel .sidebar-highlight {
+    margin: 0;
+    padding: 0.2rem 0.65rem;
+    min-width: 95px;
+}
+
+.projection-mode .quick-panel .sidebar-code {
+    min-width: 190px;
+}
+
+.projection-mode #session-code-large {
+    font-size: 2.1rem;
+    line-height: 1;
+}
+
+.projection-mode #sidebar-participants {
+    font-size: 1.5rem;
+    line-height: 1;
+}
+
+.projection-mode #start-voting-btn:not(.hidden) {
+    width: auto;
+    margin: 0;
+    padding: 0.65rem 1rem;
+}
+
+.projection-mode .live-feed {
+    order: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    padding: 1rem 1.2rem;
+    overflow-y: auto;
+}
+
+.projection-mode .results-navigation {
+    order: 2;
+}
+
+.projection-mode .poll-card-title,
+.projection-mode .idea-bubble {
+    font-size: clamp(1.25rem, 1.7vw, 1.65rem);
+}
+
+.projection-mode .poll-card-count,
+.projection-mode .stars-results-category h3 {
+    font-size: 1.4rem;
+}
+
+.projection-mode .poll-card-percent,
+.projection-mode .stars-results-name,
+.projection-mode .stars-results-stats {
+    font-size: 1.2rem;
+}
+
+.projection-mode .idea-bubble-container.idea-bubble-compact .idea-bubble,
+.projection-mode .idea-bubble-container.idea-bubble-compact-tight .idea-bubble {
+    font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+}
+
+.projection-mode .live-feed.stars-results {
+    overflow-y: auto;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+}
+
+@media (max-width: 700px), (max-height: 520px) {
+    body.projection-mode {
+        height: auto;
+        min-height: 100dvh;
+    }
+
+    .projection-mode .live-feed {
+        flex: 0 0 auto;
+        min-height: 280px;
+        max-height: none;
+    }
+
+    .projection-mode .results-navigation {
+        display: none;
+    }
 }
 
 #student-interaction-zone {

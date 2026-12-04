@@ -17,6 +17,10 @@
         <div class="header-content">
             <h1 id="activity-title">Carregant...</h1>
             <div id="status-indicator" class="status-pill">Connectant...</div>
+            <button id="projection-toggle" class="projection-toggle hidden" type="button" aria-pressed="false" title="Mostra els resultats a la pissarra">
+                <i class="fa-solid fa-display" aria-hidden="true"></i>
+                <span>Mode pissarra</span>
+            </button>
         </div>
     </header>
 
@@ -43,6 +47,11 @@
             </div>
             <button id="start-voting-btn" class="control-btn hidden"><i class="fa-solid fa-play"></i> Inicia la votaci&oacute;</button>
         </aside>
+        <nav id="results-navigation" class="results-navigation hidden" aria-label="Navegació dels resultats">
+            <button id="results-prev" type="button" aria-label="Mostra els resultats anteriors"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+            <span id="results-page" aria-live="polite">1 de 1</span>
+            <button id="results-next" type="button" aria-label="Mostra els resultats següents"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+        </nav>
     </main>
 
     <footer id="activity-controls" class="hidden"></footer>
