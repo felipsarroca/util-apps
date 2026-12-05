@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Pas a pas – Tutoriais automáticos"
+  },
+  "extDescription": {
+    "message": "Faça uma tarefa uma vez e obtenha o tutorial: capturas, instruções e PDF, Word ou web. Gratuita, sem conta e local."
+  },
+  "actionTitle": {
+    "message": "Pas a pas: criar um tutorial"
+  },
+  "cmdToggle": {
+    "message": "Começar ou terminar a gravação"
+  },
+  "cmdCapture": {
+    "message": "Capturar o ecrã durante a gravação"
+  }
+}

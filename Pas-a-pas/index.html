@@ -1,0 +1,570 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later AND CC-BY-NC-SA-4.0 -->
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pas a pas — Tutorials automàtics</title>
+    <meta name="description" content="Extensió gratuïta de Chrome: fas una tasca una vegada i Pas a pas en crea el tutorial, amb una captura i una instrucció per a cada clic. En vuit idiomes. Tot en local." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        --bg: #f6f4fb;
+        --surface: #ffffff;
+        --border: #e4def3;
+        --text: #1b1034;
+        --muted: #5b5670;
+        --brand: #7c3aed;
+        --brand-hover: #6d28d9;
+        --brand-deep: #4c1d95;
+        --brand-soft: #f1ebff;
+      }
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body {
+        margin: 0; padding: 0; background: var(--bg); color: var(--text);
+        font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; line-height: 1.45;
+      }
+      body { padding-bottom: 60px; }
+      .page-wrap {
+        max-width: 1180px; margin: 0 auto; padding: 20px 20px 24px;
+        display: grid; grid-template-columns: 1fr 430px; gap: 22px; align-items: start;
+      }
+      @media (max-width: 980px) {
+        .page-wrap { grid-template-columns: 1fr; gap: 16px; }
+        .page-wrap > div { display: contents; }
+        .page-wrap .card { margin-top: 0; }
+        .page-wrap aside { order: 2; }
+        .page-wrap .gallery { order: 1; }
+      }
+      .card {
+        background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+        padding: 20px 22px; box-shadow: 0 2px 10px rgba(76, 29, 149, 0.05);
+      }
+      .card + .card { margin-top: 16px; }
+      .title-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+      .title-row img { width: 50px; height: 50px; flex-shrink: 0; }
+      h1 { font-size: 1.55rem; margin: 0; line-height: 1.2; letter-spacing: -0.01em; }
+      .subtitle { margin: 2px 0 0; font-size: 0.92rem; color: var(--muted); }
+      .lead { margin: 10px 0 16px; font-size: 0.97rem; color: #3b3552; text-align: justify; }
+      .pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
+      .pill { font-size: 0.8rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--brand-soft); border: 1px solid #ddd0fb; color: var(--brand-deep); }
+      .cta-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .btn-main {
+        display: inline-flex; align-items: center; gap: 12px; background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: #fff;
+        text-decoration: none; font-weight: 700; font-size: 1.04rem; padding: 10px 20px 10px 11px; border-radius: 12px;
+        box-shadow: 0 8px 22px rgba(109, 40, 217, 0.3); transition: transform 0.15s, box-shadow 0.15s;
+      }
+      .btn-main:hover { transform: translateY(-1px); box-shadow: 0 10px 26px rgba(109, 40, 217, 0.38); }
+      .btn-main .ic { width: 36px; height: 36px; border-radius: 9px; background: #fff; color: var(--brand); display: grid; place-items: center; }
+      .btn-main .txt { display: flex; flex-direction: column; line-height: 1.15; }
+      .btn-main small { font-size: 0.76rem; font-weight: 500; opacity: 0.92; margin-top: 2px; }
+      .btn-secondary {
+        display: inline-flex; align-items: center; gap: 6px; background: #faf9fd; color: var(--text);
+        border: 1px solid #d9d2ea; text-decoration: none; font-weight: 600; font-size: 0.88rem; padding: 9px 14px; border-radius: 9px;
+      }
+      .btn-secondary:hover { background: #f3f0fa; }
+      .top-tools { margin-left: auto; display: flex; gap: 8px; align-items: center; align-self: flex-start; }
+      .lang-picker { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #d9d2ea; border-radius: 9px; padding: 0 4px 0 9px; background: #faf9fd; color: var(--muted); }
+      .lang-picker select { border: 0; background: transparent; font: inherit; font-size: 0.86rem; font-weight: 600; color: var(--text); padding: 8px 2px; cursor: pointer; }
+      .lang-picker select:focus { outline: none; }
+      .lang-picker:focus-within { outline: 2px solid var(--brand); outline-offset: 1px; }
+      .btn-video { color: var(--brand-hover); border-color: #ddd0fb; background: var(--brand-soft); white-space: nowrap; cursor: pointer; font: inherit; font-weight: 600; font-size: 0.86rem; }
+      .btn-video[hidden] { display: none; }
+      .soon { margin: 12px 0 0; font-size: 0.84rem; color: var(--muted); }
+      .soon[hidden] { display: none; }
+      h2 { font-size: 1.04rem; margin: 0 0 12px; }
+      .steps { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+      .steps li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 0.9rem; color: #3b3552; }
+      .num { width: 26px; height: 26px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700; font-size: 0.82rem; display: inline-flex; align-items: center; justify-content: center; }
+      code { background: #f3f0fa; padding: 2px 6px; border-radius: 5px; font-size: 0.86em; }
+      kbd { background: #fff; border: 1px solid #d9d2ea; border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; font: 600 0.82em system-ui, sans-serif; }
+      .manual { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+      .manual summary { cursor: pointer; font-size: 0.86rem; font-weight: 600; color: var(--muted); }
+      .manual summary:hover { color: var(--text); }
+      .manual[open] summary { margin-bottom: 10px; }
+      .manual a { color: var(--brand-hover); font-weight: 700; }
+      .note { margin: 14px 0 0; padding: 9px 12px; background: #faf9fd; border-left: 3px solid var(--brand); border-radius: 6px; font-size: 0.84rem; color: var(--muted); text-align: justify; }
+      .note a { color: var(--brand-hover); font-weight: 600; }
+
+      /* Com funciona: tres passos amb el camí de petjades */
+      .how { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .how li { position: relative; padding: 14px 14px 12px; border-radius: 12px; background: #faf9fd; border: 1px solid var(--border); }
+      .how .n { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, #8b5cf6, #5b21b6); color: #fff; font-weight: 800; font-size: 0.9rem; box-shadow: 0 0 0 4px var(--brand-soft); }
+      .how strong { display: block; margin: 9px 0 3px; font-size: 0.95rem; }
+      .how span { display: block; font-size: 0.84rem; color: var(--muted); line-height: 1.35; }
+      @media (max-width: 640px) { .how { grid-template-columns: 1fr; } }
+
+      /* Galeria: vídeo i captures quan n'hi hagi; mentrestant, una guia de mostra */
+      .shot-main { position: relative; display: block; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); line-height: 0; background: #faf9fd; aspect-ratio: 16 / 10; }
+      .shot-main img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .shot-main.is-video { background: #1b1034; }
+      .shot-main a { display: block; height: 100%; }
+      .shot-main iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+      .shot-main .play { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; background: none; display: block; }
+      .shot-main .play::after { content: ''; position: absolute; left: 50%; top: 45%; width: clamp(44px, 11.5%, 78px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(124, 58, 237, 0.94) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6.5v11l9-5.5z' fill='white'/%3E%3C/svg%3E") center / 56% no-repeat; box-shadow: 0 10px 30px rgba(27, 16, 52, 0.35); }
+      .shot-cap { margin: 8px 0 10px; font-size: 0.9rem; font-weight: 600; color: var(--brand-deep); }
+      .thumbs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+      .thumbs button { position: relative; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; cursor: pointer; background: none; line-height: 0; opacity: 0.72; }
+      .thumbs button:hover { opacity: 1; }
+      .thumbs button[aria-current="true"] { border-color: var(--brand); opacity: 1; }
+      .thumbs img { width: 100%; height: auto; aspect-ratio: 16 / 10; display: block; }
+
+      .mock { line-height: 1.35; aspect-ratio: auto; background: #fff; }
+      .mock-cover { position: relative; overflow: hidden; padding: 20px 24px 18px; color: #fff; background: radial-gradient(circle at 12% 0, rgba(255,255,255,.22), transparent 45%), linear-gradient(135deg, #7c3aed, #3b1a78); }
+      .mock-cover small { display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.85; }
+      .mock-cover b { display: block; font-size: 1.3rem; margin: 4px 0 8px; max-width: 70%; }
+      .mock-cover i { font-style: normal; display: inline-block; font-size: 0.74rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); }
+      .mock-cover svg { position: absolute; right: -4px; bottom: -6px; width: 140px; opacity: 0.9; }
+      .mock-body { padding: 14px 24px 18px; }
+      .mock-step { display: grid; grid-template-columns: 34px 1fr; gap: 12px; position: relative; padding-bottom: 12px; }
+      .mock-step::before { content: ''; position: absolute; left: 16px; top: 32px; bottom: 0; border-left: 2px dashed #d4c6fb; }
+      .mock-step:last-child::before { display: none; }
+      .mock-step .b { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 0.85rem; background: linear-gradient(135deg, #8b5cf6, #5b21b6); box-shadow: 0 0 0 4px var(--brand-soft); }
+      .mock-step .b.done { background: linear-gradient(135deg, #a78bfa, #7c3aed); }
+      .mock-step p { margin: 5px 0 7px; font-weight: 700; font-size: 0.9rem; }
+      .mock-win { border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+      .mock-win .bar { height: 16px; background: #f3f0fa; display: flex; gap: 4px; align-items: center; padding: 0 7px; }
+      .mock-win .bar span { width: 6px; height: 6px; border-radius: 50%; background: #f87171; }
+      .mock-win .bar span:nth-child(2) { background: #fbbf24; }
+      .mock-win .bar span:nth-child(3) { background: #34d399; }
+      .mock-win .pg { height: 56px; background: #fbfaff; position: relative; }
+      .mock-win .pg::before { content: ''; position: absolute; left: 14px; top: 12px; width: 40%; height: 7px; border-radius: 4px; background: #e9e4f7; box-shadow: 0 14px 0 #eeeaf8, 0 28px 0 #eeeaf8; }
+      .mock-win .pg::after { content: ''; position: absolute; right: 22%; top: 18px; width: 64px; height: 22px; border-radius: 7px; background: #16a34a; box-shadow: 0 0 0 3px #fff, 0 0 0 6px rgba(124, 58, 237, 0.55); }
+      .mock-done { margin: 4px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--brand-soft); font-weight: 700; font-size: 0.88rem; }
+
+      /* Què fa */
+      .feats { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+      .feats li { display: grid; grid-template-columns: 38px 1fr; gap: 10px; align-items: center; padding: 8px 6px; border-radius: 10px; }
+      .feats li:nth-child(odd) { background: #fbfaff; }
+      .feats .mi { width: 38px; height: 38px; border-radius: 10px; background: var(--brand-soft); color: var(--brand-hover); display: grid; place-items: center; }
+      .feats strong { display: block; font-size: 0.93rem; }
+      .feats span { display: block; font-size: 0.83rem; color: var(--muted); line-height: 1.3; }
+      .sub-h { margin: 18px 0 8px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+      .flags { display: flex; flex-wrap: wrap; gap: 6px; }
+      .flags span { font-size: 0.8rem; font-weight: 600; padding: 3px 9px; border-radius: 7px; background: #faf9fd; border: 1px solid var(--border); }
+
+      .felip-app-footer {
+        position: fixed; right: 0; bottom: 0; left: 0; z-index: 10; display: flex; align-items: center; justify-content: flex-start; gap: 8px;
+        padding: 7px clamp(16px, 3vw, 38px) 8px; border-top: 1px solid var(--border); background: rgba(246, 244, 251, 0.97);
+        backdrop-filter: blur(8px); color: #6b6580; font-size: 0.82em; line-height: 1.22; text-align: left;
+      }
+      .felip-license-image-link { display: block; line-height: 0; }
+      .felip-license-image { display: block; width: 78px; height: auto; }
+      .felip-footer-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+      .felip-footer-text p { margin: 0; }
+      .felip-footer-text a { color: inherit; font-weight: 600; text-decoration: none; }
+      .felip-footer-text a:hover { color: var(--brand); }
+      @media (max-width: 560px) {
+        .top-tools { margin-left: 0; width: 100%; }
+        .card { padding: 16px; }
+        .lead, .note { text-align: left; }
+        body { padding-bottom: 80px; }
+        .mock-cover b { max-width: 100%; }
+        .mock-cover svg { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page-wrap">
+      <div>
+        <section class="card">
+          <div class="title-row">
+            <img src="./favicon.svg" alt="" />
+            <div>
+              <h1>Pas a pas</h1>
+              <p class="subtitle" data-i18n="subtitle"></p>
+            </div>
+            <div class="top-tools">
+              <label class="lang-picker">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <select id="lang-select" aria-label="Idioma">
+                  <option value="ca" lang="ca">Català</option>
+                  <option value="es" lang="es">Castellano</option>
+                  <option value="eu" lang="eu">Euskara</option>
+                  <option value="gl" lang="gl">Galego</option>
+                  <option value="en" lang="en">English</option>
+                  <option value="fr" lang="fr">Français</option>
+                  <option value="it" lang="it">Italiano</option>
+                  <option value="pt" lang="pt">Português</option>
+                </select>
+              </label>
+              <button type="button" class="btn-secondary btn-video" id="btn-video" hidden>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/></svg>
+                <span data-i18n="video"></span>
+              </button>
+            </div>
+          </div>
+          <p class="lead" data-i18n="lead"></p>
+          <div class="pills">
+            <span class="pill" data-i18n="pill1"></span>
+            <span class="pill" data-i18n="pill2"></span>
+            <span class="pill" data-i18n="pill3"></span>
+            <span class="pill" data-i18n="pill4"></span>
+          </div>
+          <div class="cta-row">
+            <a class="btn-main" id="cta" href="https://github.com/felipsarroca/util-apps/raw/main/Pas-a-pas/PasAPas-Chrome.zip">
+              <span class="ic" aria-hidden="true" id="cta-ic"></span>
+              <span class="txt"><span id="cta-t"></span><small id="cta-s"></small></span>
+            </a>
+            <a class="btn-secondary" href="https://github.com/felipsarroca/util-apps/tree/main/Pas-a-pas" target="_blank" rel="noopener noreferrer" data-i18n="source"></a>
+          </div>
+          <p class="soon" id="soon" data-i18n="soon"></p>
+          <details class="manual">
+            <summary id="manual-sum"></summary>
+            <ol class="steps">
+              <li><span class="num">1</span><div data-i18n-html="step1"></div></li>
+              <li><span class="num">2</span><div data-i18n-html="step2"></div></li>
+              <li><span class="num">3</span><div data-i18n-html="step3"></div></li>
+              <li><span class="num">4</span><div data-i18n-html="step4"></div></li>
+            </ol>
+          </details>
+        </section>
+        <section class="card gallery" aria-labelledby="gallery-title">
+          <h2 id="gallery-title" data-i18n="galleryTitle"></h2>
+          <div class="shot-main" id="shot-main"></div>
+          <p class="shot-cap" id="shot-cap"></p>
+          <ul class="thumbs" id="thumbs"></ul>
+          <p class="note" data-i18n-html="privacy"></p>
+        </section>
+        <section class="card" aria-labelledby="how-title">
+          <h2 id="how-title" data-i18n="howTitle"></h2>
+          <ol class="how">
+            <li><span class="n">1</span><strong data-i18n="h1"></strong><span data-i18n-html="h1d"></span></li>
+            <li><span class="n">2</span><strong data-i18n="h2"></strong><span data-i18n="h2d"></span></li>
+            <li><span class="n">3</span><strong data-i18n="h3"></strong><span data-i18n="h3d"></span></li>
+          </ol>
+        </section>
+      </div>
+      <aside class="card" aria-labelledby="feats-title">
+        <h2 id="feats-title" data-i18n="featsTitle"></h2>
+        <ul class="feats">
+          <li><span class="mi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/></svg></span><div><strong data-i18n="f1"></strong><span data-i18n="f1d"></span></div></li>
+          <li><span class="mi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg></span><div><strong data-i18n="f2"></strong><span data-i18n="f2d"></span></div></li>
+          <li><span class="mi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span><div><strong data-i18n="f3"></strong><span data-i18n="f3d"></span></div></li>
+          <li><span class="mi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 21h8M12 16v5"/><path d="M10.5 8l3.5 2-3.5 2z" fill="currentColor"/></svg></span><div><strong data-i18n="f4"></strong><span data-i18n="f4d"></span></div></li>
+          <li><span class="mi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5z"/><path d="M14 2.5v5h5"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg></span><div><strong data-i18n="f5"></strong><span data-i18n="f5d"></span></div></li>
+          <li><span class="mi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div><strong data-i18n="f6"></strong><span data-i18n="f6d"></span></div></li>
+        </ul>
+        <p class="sub-h" data-i18n="langsTitle"></p>
+        <div class="flags"><span>Català</span><span>Castellano</span><span>Euskara</span><span>Galego</span><span>English</span><span>Français</span><span>Italiano</span><span>Português</span></div>
+      </aside>
+    </main>
+    <footer class="felip-app-footer">
+      <a class="felip-license-image-link" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca" target="_blank" rel="noopener noreferrer" aria-label="Llicència Creative Commons BY-NC-SA 4.0">
+        <img class="felip-license-image" src="./img/CC_BY-NC-SA.png" alt="Creative Commons BY-NC-SA" />
+      </a>
+      <div class="felip-footer-text">
+        <p>
+          <span data-i18n="by">Extensió de</span>
+          <a href="https://ja.cat/felipsarroca" target="_blank" rel="noopener noreferrer">Felip Sarroca</a>
+          · <a href="https://github.com/felipsarroca/util-apps/issues/new?template=pas-a-pas.yml" target="_blank" rel="noopener noreferrer" data-i18n="bugs">Errors i suggeriments</a>
+        </p>
+        <p>
+          <span data-i18n="code">Codi:</span>
+          <a href="https://github.com/felipsarroca/util-apps/blob/main/Pas-a-pas/LICENSE" target="_blank" rel="noopener noreferrer">AGPLv3</a>
+          · <span data-i18n="content">Continguts:</span>
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>
+        </p>
+      </div>
+    </footer>
+    <script>
+      // Quan la botiga aprovi l'extensió, poseu-ne aquí l'identificador: el botó principal hi portarà
+      const STORE_ID = '';
+      // Vídeo de presentació a YouTube (ocult). Buit: no es mostra
+      const VIDEO_ID = '';
+      // Nombre de captures a img/captura-N.webp (i -petita.webp), fetes amb scripts/captures.py. 0: es mostra la guia de mostra
+      const SHOTS = 0;
+      const ZIP = 'https://github.com/felipsarroca/util-apps/raw/main/Pas-a-pas/PasAPas-Chrome.zip';
+      const T = {
+        ca: {
+          title: "Pas a pas — Tutorials automàtics", langLabel: "Idioma", subtitle: "Tutorials automàtics, una captura per cada clic",
+          lead: "Fes una tasca una vegada al navegador i Pas a pas en crea el tutorial: una captura i una instrucció clara per a cada clic, com «Fes clic al botó «Crea».». Després la retoques, la projectes a classe o l'exportes en PDF, Word o pàgina web, o l'enganxes directament a Classroom.",
+          pill1: "Instruccions automàtiques", pill2: "Vuit idiomes", pill3: "Sense compte ni anuncis", pill4: "Tot en local",
+          cta: "Descarrega l'extensió", ctaSub: "Gratuïta · fitxer .zip", ctaStore: "Afegeix-la a Chrome", ctaStoreSub: "Gratuïta · Chrome Web Store", source: "Codi font a GitHub",
+          soon: "Aviat també a Chrome Web Store, amb actualitzacions automàtiques.", stepsTitle: "Instal·lació a Google Chrome en 4 passos", manual: "Instal·lació manual, sense la botiga (.zip)",
+          step1: "Descarrega <strong>PasAPas-Chrome.zip</strong> i descomprimeix-lo en una carpeta que no esborraràs.",
+          step2: "Obre <code>chrome://extensions</code> i activa el <strong>Mode de desenvolupador</strong> (a dalt a la dreta).",
+          step3: "Prem <strong>Carrega l'extensió desempaquetada</strong> i tria la carpeta.",
+          step4: "Fixa la icona de Pas a pas a la barra (peça del trencaclosques) i comença amb <kbd>Alt</kbd> + <kbd>Maj</kbd> + <kbd>P</kbd>.",
+          galleryTitle: "Com és", video: "Vídeo", videoLabel: "Vídeo de presentació de Pas a pas", shots: ["Cada clic, un pas", "L'editor", "Presenta a classe", "PDF a punt per compartir", "Les meves guies"],
+          mockKicker: "Guia pas a pas", mockTitle: "Com crear una tasca a Classroom", mockMeta: "4 passos", mockS1: "Fes clic al botó «Crea».", mockS2: "Escriu al camp «Títol».", mockDone: "Ja ho tens!", mockCap: "Així queda una guia: portada, passos numerats amb la seva captura i un final.",
+          privacy: "<strong>Privadesa:</strong> les guies es fan i es desen al teu ordinador. Pas a pas no té servidor, no demana cap compte i, per defecte, no desa el que escrius; mai les contrasenyes. <a href=\"./privadesa.html\">Més detalls</a>",
+          howTitle: "Com funciona", h1: "Comença", h1d: "Clica la icona i tria «Comença a enregistrar», o prem <kbd>Alt</kbd>+<kbd>Maj</kbd>+<kbd>P</kbd>.", h2: "Fes la tasca", h2d: "Treballa com sempre. Una barra petita et deixa fer una pausa o acabar, i no surt a les captures.", h3: "Revisa i comparteix", h3d: "En acabar, la guia s'obre a l'editor, a punt per retocar, presentar o exportar.",
+          featsTitle: "Què fa",
+          f1: "Un pas per cada acció", f1d: "Clics, camps, llistes, caselles, enllaços i canvis de pestanya. Segueix la tasca d'una pàgina a l'altra.",
+          f2: "Instruccions automàtiques", f2d: "Frases clares amb el nom de cada botó o camp, sense IA. Pots canviar l'idioma de la guia després.",
+          f3: "Editor senzill", f3d: "Retoca textos, afegeix consells i avisos, canvia l'ordre, enquadra les imatges i amaga noms o correus.",
+          f4: "Presenta a classe", f4d: "La guia a pantalla completa, un pas cada vegada, per projectar-la.",
+          f5: "Exporta i comparteix", f5d: "PDF DIN A4, Word editable, pàgina web, Markdown, o copia-la per enganxar-la a Classroom o Docs.",
+          f6: "Privada de debò", f6d: "Sense servidors ni comptes. El que escrius no es desa per defecte, i les contrasenyes, mai.",
+          langsTitle: "En vuit idiomes, també les instruccions",
+          by: "Extensió de", bugs: "Errors i suggeriments", code: "Codi:", content: "Continguts:"
+        },
+        es: {
+          title: "Pas a pas — Tutoriales automáticos", langLabel: "Idioma", subtitle: "Tutoriales automáticos, una captura por cada clic",
+          lead: "Haz una tarea una vez en el navegador y Pas a pas crea el tutorial: una captura y una instrucción clara para cada clic, como «Haz clic en el botón «Crear».». Después la retocas, la proyectas en clase o la exportas en PDF, Word o página web, o la pegas directamente en Classroom.",
+          pill1: "Instrucciones automáticas", pill2: "Ocho idiomas", pill3: "Sin cuenta ni anuncios", pill4: "Todo en local",
+          cta: "Descarga la extensión", ctaSub: "Gratuita · archivo .zip", ctaStore: "Añádela a Chrome", ctaStoreSub: "Gratuita · Chrome Web Store", source: "Código fuente en GitHub",
+          soon: "Pronto también en Chrome Web Store, con actualizaciones automáticas.", stepsTitle: "Instalación en Google Chrome en 4 pasos", manual: "Instalación manual, sin la tienda (.zip)",
+          step1: "Descarga <strong>PasAPas-Chrome.zip</strong> y descomprímelo en una carpeta que no vayas a borrar.",
+          step2: "Abre <code>chrome://extensions</code> y activa el <strong>Modo de desarrollador</strong> (arriba a la derecha).",
+          step3: "Pulsa <strong>Cargar extensión sin empaquetar</strong> y elige la carpeta.",
+          step4: "Fija el icono de Pas a pas en la barra (pieza de puzle) y empieza con <kbd>Alt</kbd> + <kbd>Mayús</kbd> + <kbd>P</kbd>.",
+          galleryTitle: "Cómo es", video: "Vídeo", videoLabel: "Vídeo de presentación de Pas a pas", shots: ["Cada clic, un paso", "El editor", "Presenta en clase", "PDF listo para compartir", "Mis guías"],
+          mockKicker: "Guía paso a paso", mockTitle: "Cómo crear una tarea en Classroom", mockMeta: "4 pasos", mockS1: "Haz clic en el botón «Crear».", mockS2: "Escribe en el campo «Título».", mockDone: "¡Ya lo tienes!", mockCap: "Así queda una guía: portada, pasos numerados con su captura y un final.",
+          privacy: "<strong>Privacidad:</strong> las guías se hacen y se guardan en tu ordenador. Pas a pas no tiene servidor, no pide ninguna cuenta y, por defecto, no guarda lo que escribes; nunca las contraseñas. <a href=\"./privadesa.html\">Más detalles</a>",
+          howTitle: "Cómo funciona", h1: "Empieza", h1d: "Pulsa el icono y elige «Empezar a grabar», o pulsa <kbd>Alt</kbd>+<kbd>Mayús</kbd>+<kbd>P</kbd>.", h2: "Haz la tarea", h2d: "Trabaja como siempre. Una barra pequeña te deja pausar o terminar, y no sale en las capturas.", h3: "Revisa y comparte", h3d: "Al terminar, la guía se abre en el editor, lista para retocar, presentar o exportar.",
+          featsTitle: "Qué hace",
+          f1: "Un paso por cada acción", f1d: "Clics, campos, listas, casillas, enlaces y cambios de pestaña. Sigue la tarea de una página a otra.",
+          f2: "Instrucciones automáticas", f2d: "Frases claras con el nombre de cada botón o campo, sin IA. Puedes cambiar el idioma de la guía después.",
+          f3: "Editor sencillo", f3d: "Retoca textos, añade consejos y avisos, cambia el orden, encuadra las imágenes y oculta nombres o correos.",
+          f4: "Presenta en clase", f4d: "La guía a pantalla completa, un paso cada vez, para proyectarla.",
+          f5: "Exporta y comparte", f5d: "PDF A4, Word editable, página web, Markdown, o cópiala para pegarla en Classroom o Docs.",
+          f6: "Privada de verdad", f6d: "Sin servidores ni cuentas. Lo que escribes no se guarda por defecto, y las contraseñas, nunca.",
+          langsTitle: "En ocho idiomas, también las instrucciones",
+          by: "Extensión de", bugs: "Errores y sugerencias", code: "Código:", content: "Contenidos:"
+        },
+        eu: {
+          title: "Pas a pas — Tutorial automatikoak", langLabel: "Hizkuntza", subtitle: "Tutorial automatikoak, klik bakoitzeko pantaila-argazki bat",
+          lead: "Egin zeregin bat behin nabigatzailean eta Pas a pas-ek tutoriala sortzen du: pantaila-argazki bat eta argibide argi bat klik bakoitzeko, adibidez «Egin klik «Sortu» botoian.». Gero zuzendu, ikasgelan proiektatu edo PDF, Word edo web-orri gisa esportatu dezakezu, edo zuzenean Classroom-en itsatsi.",
+          pill1: "Argibide automatikoak", pill2: "Zortzi hizkuntza", pill3: "Konturik eta iragarkirik gabe", pill4: "Dena lokalean",
+          cta: "Deskargatu luzapena", ctaSub: "Doakoa · .zip fitxategia", ctaStore: "Gehitu Chrome-ra", ctaStoreSub: "Doakoa · Chrome Web Store", source: "Iturburu-kodea GitHub-en",
+          soon: "Laster Chrome Web Store-n ere, eguneratze automatikoekin.", stepsTitle: "Google Chrome-n instalatzea 4 urratsetan", manual: "Eskuzko instalazioa, dendarik gabe (.zip)",
+          step1: "Deskargatu <strong>PasAPas-Chrome.zip</strong> eta deskonprimatu ezabatuko ez duzun karpeta batean.",
+          step2: "Ireki <code>chrome://extensions</code> eta aktibatu <strong>Garatzaile modua</strong> (goian eskuinean).",
+          step3: "Sakatu <strong>Kargatu paketatu gabea</strong> eta aukeratu karpeta.",
+          step4: "Finkatu Pas a pas-en ikonoa barran (puzzle-pieza) eta hasi <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> sakatuta.",
+          galleryTitle: "Nolakoa den", video: "Bideoa", videoLabel: "Pas a pas-en aurkezpen-bideoa", shots: ["Klik bakoitza, urrats bat", "Editorea", "Aurkeztu ikasgelan", "PDFa partekatzeko prest", "Nire gidak"],
+          mockKicker: "Urratsez urratseko gida", mockTitle: "Nola sortu zeregin bat Classroom-en", mockMeta: "4 urrats", mockS1: "Egin klik «Sortu» botoian.", mockS2: "Idatzi «Izenburua» eremuan.", mockDone: "Egina!", mockCap: "Horrela geratzen da gida bat: azala, urrats zenbakituak beren irudiarekin eta amaiera.",
+          privacy: "<strong>Pribatutasuna:</strong> gidak zure ordenagailuan egiten eta gordetzen dira. Pas a pas-ek ez du zerbitzaririk, ez du konturik eskatzen eta, berez, ez du gordetzen idazten duzuna; pasahitzak, inoiz ez. <a href=\"./privadesa.html\">Xehetasun gehiago</a>",
+          howTitle: "Nola dabilen", h1: "Hasi", h1d: "Sakatu ikonoa eta aukeratu «Hasi grabatzen», edo sakatu <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>.", h2: "Egin zeregina", h2d: "Lan egin beti bezala. Barra txiki batek pausatzen edo amaitzen uzten dizu, eta ez da argazkietan ateratzen.", h3: "Berrikusi eta partekatu", h3d: "Amaitzean, gida editorean irekitzen da, zuzentzeko, aurkezteko edo esportatzeko prest.",
+          featsTitle: "Zer egiten duen",
+          f1: "Urrats bat ekintza bakoitzeko", f1d: "Klikak, eremuak, zerrendak, kontrol-laukiak, estekak eta fitxa-aldaketak. Zeregina orrialde batetik bestera jarraitzen du.",
+          f2: "Argibide automatikoak", f2d: "Esaldi argiak botoi edo eremu bakoitzaren izenarekin, IArik gabe. Gidaren hizkuntza gero alda dezakezu.",
+          f3: "Editore erraza", f3d: "Zuzendu testuak, gehitu aholkuak eta oharrak, aldatu ordena, moztu irudiak eta ezkutatu izenak edo helbideak.",
+          f4: "Aurkeztu ikasgelan", f4d: "Gida pantaila osoan, urrats bat aldi bakoitzean, proiektatzeko.",
+          f5: "Esportatu eta partekatu", f5d: "PDF A4, Word editagarria, web-orria, Markdown, edo kopiatu Classroom-en edo Docs-en itsasteko.",
+          f6: "Benetan pribatua", f6d: "Zerbitzaririk eta konturik gabe. Idazten duzuna ez da berez gordetzen, eta pasahitzak, inoiz ez.",
+          langsTitle: "Zortzi hizkuntzatan, argibideak ere bai",
+          by: "Egilea:", bugs: "Akatsak eta iradokizunak", code: "Kodea:", content: "Edukiak:"
+        },
+        gl: {
+          title: "Pas a pas — Titoriais automáticos", langLabel: "Idioma", subtitle: "Titoriais automáticos, unha captura por cada clic",
+          lead: "Fai unha tarefa unha vez no navegador e Pas a pas crea o titorial: unha captura e unha instrución clara para cada clic, como «Fai clic no botón «Crear».». Despois retócala, proxéctala na aula ou expórtala en PDF, Word ou páxina web, ou pégala directamente en Classroom.",
+          pill1: "Instrucións automáticas", pill2: "Oito idiomas", pill3: "Sen conta nin anuncios", pill4: "Todo en local",
+          cta: "Descarga a extensión", ctaSub: "Gratuíta · ficheiro .zip", ctaStore: "Engádea a Chrome", ctaStoreSub: "Gratuíta · Chrome Web Store", source: "Código fonte en GitHub",
+          soon: "Pronto tamén na Chrome Web Store, con actualizacións automáticas.", stepsTitle: "Instalación en Google Chrome en 4 pasos", manual: "Instalación manual, sen a tenda (.zip)",
+          step1: "Descarga <strong>PasAPas-Chrome.zip</strong> e descomprímeo nun cartafol que non vaias borrar.",
+          step2: "Abre <code>chrome://extensions</code> e activa o <strong>Modo de programador</strong> (arriba á dereita).",
+          step3: "Preme <strong>Cargar extensión descomprimida</strong> e escolle o cartafol.",
+          step4: "Fixa a icona de Pas a pas na barra (peza de crebacabezas) e comeza con <kbd>Alt</kbd> + <kbd>Maiús</kbd> + <kbd>P</kbd>.",
+          galleryTitle: "Como é", video: "Vídeo", videoLabel: "Vídeo de presentación de Pas a pas", shots: ["Cada clic, un paso", "O editor", "Presenta na aula", "PDF listo para compartir", "As miñas guías"],
+          mockKicker: "Guía paso a paso", mockTitle: "Como crear unha tarefa en Classroom", mockMeta: "4 pasos", mockS1: "Fai clic no botón «Crear».", mockS2: "Escribe no campo «Título».", mockDone: "Xa o tes!", mockCap: "Así queda unha guía: portada, pasos numerados coa súa captura e un final.",
+          privacy: "<strong>Privacidade:</strong> as guías fanse e gárdanse no teu ordenador. Pas a pas non ten servidor, non pide ningunha conta e, por defecto, non garda o que escribes; nunca os contrasinais. <a href=\"./privadesa.html\">Máis detalles</a>",
+          howTitle: "Como funciona", h1: "Comeza", h1d: "Preme a icona e escolle «Comezar a gravar», ou preme <kbd>Alt</kbd>+<kbd>Maiús</kbd>+<kbd>P</kbd>.", h2: "Fai a tarefa", h2d: "Traballa coma sempre. Unha barra pequena permíteche pausar ou rematar, e non sae nas capturas.", h3: "Revisa e comparte", h3d: "Ao rematar, a guía ábrese no editor, lista para retocar, presentar ou exportar.",
+          featsTitle: "Que fai",
+          f1: "Un paso por cada acción", f1d: "Clics, campos, listas, caixas, ligazóns e cambios de lapela. Segue a tarefa dunha páxina a outra.",
+          f2: "Instrucións automáticas", f2d: "Frases claras co nome de cada botón ou campo, sen IA. Podes cambiar o idioma da guía despois.",
+          f3: "Editor sinxelo", f3d: "Retoca textos, engade consellos e avisos, cambia a orde, encadra as imaxes e agocha nomes ou correos.",
+          f4: "Presenta na aula", f4d: "A guía a pantalla completa, un paso cada vez, para proxectala.",
+          f5: "Exporta e comparte", f5d: "PDF A4, Word editable, páxina web, Markdown, ou cópiaa para pegala en Classroom ou Docs.",
+          f6: "Privada de verdade", f6d: "Sen servidores nin contas. O que escribes non se garda por defecto, e os contrasinais, nunca.",
+          langsTitle: "En oito idiomas, tamén as instrucións",
+          by: "Extensión de", bugs: "Erros e suxestións", code: "Código:", content: "Contidos:"
+        },
+        en: {
+          title: "Pas a pas — Automatic tutorials", langLabel: "Language", subtitle: "Automatic tutorials, one screenshot per click",
+          lead: "Do a task once in your browser and Pas a pas builds the tutorial: a screenshot and a clear instruction for every click, such as “Click the “Create” button.”. Then polish it, show it in class, export it as PDF, Word or a web page, or paste it straight into Classroom.",
+          pill1: "Automatic instructions", pill2: "Eight languages", pill3: "No account, no ads", pill4: "Everything stays local",
+          cta: "Download the extension", ctaSub: "Free · .zip file", ctaStore: "Add to Chrome", ctaStoreSub: "Free · Chrome Web Store", source: "Source code on GitHub",
+          soon: "Coming soon to the Chrome Web Store, with automatic updates.", stepsTitle: "Install in Google Chrome in 4 steps", manual: "Manual install, without the store (.zip)",
+          step1: "Download <strong>PasAPas-Chrome.zip</strong> and unzip it into a folder you will keep.",
+          step2: "Open <code>chrome://extensions</code> and turn on <strong>Developer mode</strong> (top right).",
+          step3: "Click <strong>Load unpacked</strong> and choose the folder.",
+          step4: "Pin the Pas a pas icon to the toolbar (puzzle piece) and start with <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd>.",
+          galleryTitle: "A closer look", video: "Video", videoLabel: "Pas a pas introduction video", shots: ["Every click, a step", "The editor", "Present in class", "A PDF ready to share", "My guides"],
+          mockKicker: "Step-by-step guide", mockTitle: "How to create an assignment in Classroom", mockMeta: "4 steps", mockS1: "Click the “Create” button.", mockS2: "Type in the “Title” field.", mockDone: "All done!", mockCap: "This is what a guide looks like: a cover, numbered steps with their screenshots and an ending.",
+          privacy: "<strong>Privacy:</strong> guides are made and stored on your computer. Pas a pas has no server, needs no account and, by default, does not save what you type; never passwords. <a href=\"./privadesa.html\">More details</a>",
+          howTitle: "How it works", h1: "Start", h1d: "Click the icon and choose “Start recording”, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>.", h2: "Do the task", h2d: "Work as usual. A small bar lets you pause or finish, and it never appears in the screenshots.", h3: "Review and share", h3d: "When you finish, the guide opens in the editor, ready to polish, present or export.",
+          featsTitle: "What it does",
+          f1: "One step per action", f1d: "Clicks, fields, lists, checkboxes, links and tab changes. It follows the task from page to page.",
+          f2: "Automatic instructions", f2d: "Clear sentences with the name of each button or field, no AI. You can change the guide's language later.",
+          f3: "A simple editor", f3d: "Edit the text, add tips and warnings, reorder steps, crop images and hide names or emails.",
+          f4: "Present in class", f4d: "The guide in full screen, one step at a time, ready to project.",
+          f5: "Export and share", f5d: "A4 PDF, editable Word, web page, Markdown, or copy it to paste into Classroom or Docs.",
+          f6: "Truly private", f6d: "No servers, no accounts. What you type is not saved by default, and passwords never are.",
+          langsTitle: "In eight languages, instructions included",
+          by: "Extension by", bugs: "Bugs and suggestions", code: "Code:", content: "Content:"
+        },
+        fr: {
+          title: "Pas a pas — Tutoriels automatiques", langLabel: "Langue", subtitle: "Tutoriels automatiques, une capture par clic",
+          lead: "Faites une tâche une fois dans le navigateur et Pas a pas en crée le tutoriel : une capture et une consigne claire pour chaque clic, comme « Cliquez sur le bouton « Créer ». ». Ensuite, retouchez-le, projetez-le en classe, exportez-le en PDF, Word ou page web, ou collez-le directement dans Classroom.",
+          pill1: "Consignes automatiques", pill2: "Huit langues", pill3: "Sans compte ni publicité", pill4: "Tout en local",
+          cta: "Télécharger l'extension", ctaSub: "Gratuite · fichier .zip", ctaStore: "Ajouter à Chrome", ctaStoreSub: "Gratuite · Chrome Web Store", source: "Code source sur GitHub",
+          soon: "Bientôt aussi sur le Chrome Web Store, avec mises à jour automatiques.", stepsTitle: "Installation dans Google Chrome en 4 étapes", manual: "Installation manuelle, sans la boutique (.zip)",
+          step1: "Téléchargez <strong>PasAPas-Chrome.zip</strong> et décompressez-le dans un dossier que vous garderez.",
+          step2: "Ouvrez <code>chrome://extensions</code> et activez le <strong>Mode développeur</strong> (en haut à droite).",
+          step3: "Cliquez sur <strong>Charger l'extension non empaquetée</strong> et choisissez le dossier.",
+          step4: "Épinglez l'icône de Pas a pas dans la barre (pièce de puzzle) et commencez avec <kbd>Alt</kbd> + <kbd>Maj</kbd> + <kbd>P</kbd>.",
+          galleryTitle: "En images", video: "Vidéo", videoLabel: "Vidéo de présentation de Pas a pas", shots: ["Chaque clic, une étape", "L'éditeur", "Présenter en classe", "Un PDF prêt à partager", "Mes guides"],
+          mockKicker: "Guide pas à pas", mockTitle: "Créer un devoir dans Classroom", mockMeta: "4 étapes", mockS1: "Cliquez sur le bouton « Créer ».", mockS2: "Écrivez dans le champ « Titre ».", mockDone: "C'est fait !", mockCap: "Voici un guide : une couverture, des étapes numérotées avec leur capture et une fin.",
+          privacy: "<strong>Confidentialité :</strong> les guides sont créés et enregistrés sur votre ordinateur. Pas a pas n'a pas de serveur, ne demande aucun compte et, par défaut, n'enregistre pas ce que vous tapez ; jamais les mots de passe. <a href=\"./privadesa.html\">Plus de détails</a>",
+          howTitle: "Comment ça marche", h1: "Commencez", h1d: "Cliquez sur l'icône et choisissez « Commencer l'enregistrement », ou appuyez sur <kbd>Alt</kbd>+<kbd>Maj</kbd>+<kbd>P</kbd>.", h2: "Faites la tâche", h2d: "Travaillez comme d'habitude. Une petite barre permet de mettre en pause ou de terminer ; elle n'apparaît pas sur les captures.", h3: "Relisez et partagez", h3d: "À la fin, le guide s'ouvre dans l'éditeur, prêt à être retouché, présenté ou exporté.",
+          featsTitle: "Ce qu'elle fait",
+          f1: "Une étape par action", f1d: "Clics, champs, listes, cases, liens et changements d'onglet. Elle suit la tâche d'une page à l'autre.",
+          f2: "Consignes automatiques", f2d: "Des phrases claires avec le nom de chaque bouton ou champ, sans IA. La langue du guide peut changer ensuite.",
+          f3: "Un éditeur simple", f3d: "Retouchez les textes, ajoutez conseils et avertissements, changez l'ordre, recadrez et masquez noms ou e-mails.",
+          f4: "Présenter en classe", f4d: "Le guide en plein écran, une étape à la fois, pour le projeter.",
+          f5: "Exporter et partager", f5d: "PDF A4, Word modifiable, page web, Markdown, ou copiez-le pour le coller dans Classroom ou Docs.",
+          f6: "Vraiment privée", f6d: "Ni serveur ni compte. Ce que vous tapez n'est pas enregistré par défaut, et les mots de passe jamais.",
+          langsTitle: "En huit langues, consignes comprises",
+          by: "Extension de", bugs: "Bugs et suggestions", code: "Code :", content: "Contenus :"
+        },
+        it: {
+          title: "Pas a pas — Tutorial automatici", langLabel: "Lingua", subtitle: "Tutorial automatici, una schermata per ogni clic",
+          lead: "Fai un'attività una volta nel browser e Pas a pas ne crea il tutorial: una schermata e un'istruzione chiara per ogni clic, come «Fai clic sul pulsante «Crea».». Poi la ritocchi, la proietti in classe, la esporti in PDF, Word o pagina web, o la incolli direttamente in Classroom.",
+          pill1: "Istruzioni automatiche", pill2: "Otto lingue", pill3: "Senza account né pubblicità", pill4: "Tutto in locale",
+          cta: "Scarica l'estensione", ctaSub: "Gratuita · file .zip", ctaStore: "Aggiungila a Chrome", ctaStoreSub: "Gratuita · Chrome Web Store", source: "Codice sorgente su GitHub",
+          soon: "Presto anche sul Chrome Web Store, con aggiornamenti automatici.", stepsTitle: "Installazione in Google Chrome in 4 passaggi", manual: "Installazione manuale, senza lo store (.zip)",
+          step1: "Scarica <strong>PasAPas-Chrome.zip</strong> ed estrailo in una cartella che non cancellerai.",
+          step2: "Apri <code>chrome://extensions</code> e attiva la <strong>Modalità sviluppatore</strong> (in alto a destra).",
+          step3: "Premi <strong>Carica estensione non pacchettizzata</strong> e scegli la cartella.",
+          step4: "Fissa l'icona di Pas a pas nella barra (pezzo di puzzle) e inizia con <kbd>Alt</kbd> + <kbd>Maiusc</kbd> + <kbd>P</kbd>.",
+          galleryTitle: "Com'è", video: "Video", videoLabel: "Video di presentazione di Pas a pas", shots: ["Ogni clic, un passaggio", "L'editor", "Presenta in classe", "PDF pronto da condividere", "Le mie guide"],
+          mockKicker: "Guida passo passo", mockTitle: "Come creare un compito in Classroom", mockMeta: "4 passaggi", mockS1: "Fai clic sul pulsante «Crea».", mockS2: "Scrivi nel campo «Titolo».", mockDone: "Fatto!", mockCap: "Ecco una guida: copertina, passaggi numerati con la loro schermata e una conclusione.",
+          privacy: "<strong>Privacy:</strong> le guide si creano e si salvano sul tuo computer. Pas a pas non ha server, non chiede alcun account e, di base, non salva ciò che scrivi; mai le password. <a href=\"./privadesa.html\">Più dettagli</a>",
+          howTitle: "Come funziona", h1: "Inizia", h1d: "Fai clic sull'icona e scegli «Inizia a registrare», o premi <kbd>Alt</kbd>+<kbd>Maiusc</kbd>+<kbd>P</kbd>.", h2: "Fai l'attività", h2d: "Lavora come sempre. Una piccola barra ti permette di mettere in pausa o terminare, e non compare nelle schermate.", h3: "Rivedi e condividi", h3d: "Alla fine la guida si apre nell'editor, pronta da ritoccare, presentare o esportare.",
+          featsTitle: "Cosa fa",
+          f1: "Un passaggio per ogni azione", f1d: "Clic, campi, elenchi, caselle, link e cambi di scheda. Segue l'attività da una pagina all'altra.",
+          f2: "Istruzioni automatiche", f2d: "Frasi chiare con il nome di ogni pulsante o campo, senza IA. Puoi cambiare la lingua della guida dopo.",
+          f3: "Editor semplice", f3d: "Ritocca i testi, aggiungi consigli e avvisi, cambia l'ordine, ritaglia le immagini e nascondi nomi o e-mail.",
+          f4: "Presenta in classe", f4d: "La guida a schermo intero, un passaggio alla volta, da proiettare.",
+          f5: "Esporta e condividi", f5d: "PDF A4, Word modificabile, pagina web, Markdown, o copiala per incollarla in Classroom o Docs.",
+          f6: "Davvero privata", f6d: "Niente server né account. Ciò che scrivi non si salva di base, e le password mai.",
+          langsTitle: "In otto lingue, istruzioni comprese",
+          by: "Estensione di", bugs: "Errori e suggerimenti", code: "Codice:", content: "Contenuti:"
+        },
+        pt: {
+          title: "Pas a pas — Tutoriais automáticos", langLabel: "Idioma", subtitle: "Tutoriais automáticos, uma captura por cada clique",
+          lead: "Faça uma tarefa uma vez no navegador e o Pas a pas cria o tutorial: uma captura e uma instrução clara para cada clique, como «Clique no botão «Criar».». Depois retoque-o, projete-o na aula, exporte-o em PDF, Word ou página web, ou cole-o diretamente no Classroom.",
+          pill1: "Instruções automáticas", pill2: "Oito idiomas", pill3: "Sem conta nem anúncios", pill4: "Tudo em local",
+          cta: "Descarregar a extensão", ctaSub: "Gratuita · ficheiro .zip", ctaStore: "Adicionar ao Chrome", ctaStoreSub: "Gratuita · Chrome Web Store", source: "Código-fonte no GitHub",
+          soon: "Em breve também na Chrome Web Store, com atualizações automáticas.", stepsTitle: "Instalação no Google Chrome em 4 passos", manual: "Instalação manual, sem a loja (.zip)",
+          step1: "Descarregue <strong>PasAPas-Chrome.zip</strong> e descomprima-o numa pasta que não vá apagar.",
+          step2: "Abra <code>chrome://extensions</code> e ative o <strong>Modo de programador</strong> (canto superior direito).",
+          step3: "Clique em <strong>Carregar expandida</strong> e escolha a pasta.",
+          step4: "Fixe o ícone do Pas a pas na barra (peça de puzzle) e comece com <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd>.",
+          galleryTitle: "Como é", video: "Vídeo", videoLabel: "Vídeo de apresentação do Pas a pas", shots: ["Cada clique, um passo", "O editor", "Apresente na aula", "PDF pronto a partilhar", "Os meus guias"],
+          mockKicker: "Guia passo a passo", mockTitle: "Como criar uma tarefa no Classroom", mockMeta: "4 passos", mockS1: "Clique no botão «Criar».", mockS2: "Escreva no campo «Título».", mockDone: "Já está!", mockCap: "Assim fica um guia: capa, passos numerados com a sua captura e um final.",
+          privacy: "<strong>Privacidade:</strong> os guias são feitos e guardados no seu computador. O Pas a pas não tem servidor, não pede nenhuma conta e, por predefinição, não guarda o que escreve; nunca as palavras-passe. <a href=\"./privadesa.html\">Mais detalhes</a>",
+          howTitle: "Como funciona", h1: "Comece", h1d: "Clique no ícone e escolha «Começar a gravar», ou prima <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>.", h2: "Faça a tarefa", h2d: "Trabalhe como sempre. Uma pequena barra permite pausar ou terminar, e não aparece nas capturas.", h3: "Reveja e partilhe", h3d: "No fim, o guia abre-se no editor, pronto a retocar, apresentar ou exportar.",
+          featsTitle: "O que faz",
+          f1: "Um passo por cada ação", f1d: "Cliques, campos, listas, caixas, ligações e mudanças de separador. Segue a tarefa de uma página para outra.",
+          f2: "Instruções automáticas", f2d: "Frases claras com o nome de cada botão ou campo, sem IA. Pode mudar o idioma do guia depois.",
+          f3: "Editor simples", f3d: "Retoque textos, acrescente dicas e avisos, mude a ordem, recorte as imagens e oculte nomes ou e-mails.",
+          f4: "Apresente na aula", f4d: "O guia em ecrã inteiro, um passo de cada vez, para projetar.",
+          f5: "Exporte e partilhe", f5d: "PDF A4, Word editável, página web, Markdown, ou copie-o para colar no Classroom ou no Docs.",
+          f6: "Privado a sério", f6d: "Sem servidores nem contas. O que escreve não é guardado por predefinição, e as palavras-passe nunca.",
+          langsTitle: "Em oito idiomas, instruções incluídas",
+          by: "Extensão de", bugs: "Erros e sugestões", code: "Código:", content: "Conteúdos:"
+        }
+      };
+      const ICON_ZIP = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
+      const ICON_STORE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5 10.5a2 2 0 0 1-2 1.5h-11a2 2 0 0 1-2-1.5z"/><path d="M8 9V7a4 4 0 0 1 8 0v2"/><path d="M12 12.5v5M9.5 15h5"/></svg>';
+      const STAIRS = '<svg viewBox="0 0 300 160" aria-hidden="true"><path d="M0 160V132h60V104h60V76h60V48h120v112z" fill="#fff" fill-opacity=".1"/><path d="M30 130 90 102 150 74 210 46" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.5" stroke-dasharray="0.1 9" stroke-linecap="round"/><g fill="#fff" fill-opacity=".75"><circle cx="30" cy="130" r="5"/><circle cx="90" cy="102" r="5"/><circle cx="150" cy="74" r="5"/><circle cx="210" cy="46" r="5"/></g><path d="M262 48V8" stroke="#fff" stroke-width="3"/><path d="M263.5 9.5l25 8.5-25 8.5z" fill="#fff"/></svg>';
+      function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+      function detectLang() {
+        const q = new URLSearchParams(location.search).get('lang');
+        if (q && T[q]) return q;
+        try { const saved = localStorage.getItem('pasapas_page_lang'); if (saved && T[saved]) return saved; } catch (e) {}
+        const tags = [...(navigator.languages || []), navigator.language].filter(Boolean);
+        for (const tag of tags) { const base = tag.toLowerCase().split(/[-_]/)[0]; if (T[base]) return base; }
+        return tags.length ? 'en' : 'ca';
+      }
+      let lang = detectLang();
+      let shot = 0;
+      // Element 0: el vídeo (si n'hi ha) o la guia de mostra; 1…SHOTS: les captures
+      function showShot(i, play) {
+        shot = i;
+        const d = T[lang];
+        const box = document.getElementById('shot-main');
+        box.classList.toggle('is-video', i === 0 && !!VIDEO_ID);
+        box.classList.toggle('mock', i === 0 && !VIDEO_ID);
+        if (i === 0 && !VIDEO_ID) {
+          box.innerHTML = '<div class="mock-cover"><small>' + esc(d.mockKicker) + '</small><b>' + esc(d.mockTitle) + '</b><i>' + esc(d.mockMeta) + '</i>' + STAIRS + '</div>'
+            + '<div class="mock-body"><div class="mock-step"><span class="b">1</span><div><p>' + esc(d.mockS1) + '</p><div class="mock-win"><div class="bar"><span></span><span></span><span></span></div><div class="pg"></div></div></div></div>'
+            + '<div class="mock-step"><span class="b">2</span><div><p>' + esc(d.mockS2) + '</p></div></div>'
+            + '<div class="mock-step"><span class="b done">✓</span><div><p class="mock-done">' + esc(d.mockDone) + '</p></div></div></div>';
+          document.getElementById('shot-cap').textContent = d.mockCap;
+        } else if (i === 0) {
+          box.innerHTML = play
+            ? '<iframe src="https://www.youtube-nocookie.com/embed/' + VIDEO_ID + '?autoplay=1&rel=0&hl=' + lang + '" title="' + d.videoLabel + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'
+            : '<img src="./img/video-miniatura.webp" width="1280" height="720" alt="" /><button type="button" class="play" aria-label="' + d.videoLabel + '"></button>';
+          if (!play) box.querySelector('.play').addEventListener('click', () => showShot(0, true));
+          document.getElementById('shot-cap').textContent = d.videoLabel;
+        } else {
+          const src = './img/captura-' + i + '.webp';
+          box.innerHTML = '<a href="' + src + '" target="_blank" rel="noopener"><img src="' + src + '" width="1280" height="800" alt="' + d.shots[i - 1] + '" /></a>';
+          document.getElementById('shot-cap').textContent = d.shots[i - 1];
+        }
+        document.querySelectorAll('#thumbs button').forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
+      }
+      function buildThumbs() {
+        const d = T[lang];
+        const ul = document.getElementById('thumbs');
+        ul.hidden = !SHOTS;
+        if (SHOTS) {
+          const first = VIDEO_ID
+            ? '<li><button type="button" aria-label="' + d.videoLabel + '"><img src="./img/video-miniatura-petita.webp" width="320" height="200" alt="" /></button></li>'
+            : '<li><button type="button" aria-label="' + esc(d.mockTitle) + '"><img src="./img/mostra-petita.webp" width="320" height="200" alt="" /></button></li>';
+          ul.innerHTML = first + d.shots.slice(0, SHOTS).map((t, i) => '<li><button type="button" aria-label="' + t + '"><img src="./img/captura-' + (i + 1) + '-petita.webp" width="320" height="200" alt="" loading="lazy" /></button></li>').join('');
+          ul.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => showShot(i, i === 0)));
+        }
+        showShot(Math.min(shot, SHOTS));
+      }
+      function applyLang() {
+        const d = T[lang];
+        document.documentElement.lang = lang;
+        document.title = d.title;
+        document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = d[el.dataset.i18n]; });
+        document.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = d[el.dataset.i18nHtml]; });
+        const sel = document.getElementById('lang-select');
+        sel.value = lang;
+        sel.setAttribute('aria-label', d.langLabel);
+        document.querySelectorAll('a[href^="./privadesa.html"]').forEach((a) => { a.href = './privadesa.html?lang=' + lang; });
+        const cta = document.getElementById('cta');
+        if (STORE_ID) {
+          cta.href = 'https://chromewebstore.google.com/detail/' + STORE_ID + '?hl=' + lang;
+          cta.target = '_blank'; cta.rel = 'noopener noreferrer'; cta.removeAttribute('download');
+          document.getElementById('cta-t').textContent = d.ctaStore;
+          document.getElementById('cta-s').textContent = d.ctaStoreSub;
+          document.getElementById('cta-ic').innerHTML = ICON_STORE;
+          document.getElementById('soon').hidden = true;
+          document.getElementById('manual-sum').textContent = d.manual;
+        } else {
+          cta.href = ZIP; cta.setAttribute('download', '');
+          document.getElementById('cta-t').textContent = d.cta;
+          document.getElementById('cta-s').textContent = d.ctaSub;
+          document.getElementById('cta-ic').innerHTML = ICON_ZIP;
+          document.getElementById('manual-sum').textContent = d.stepsTitle;
+        }
+        document.querySelectorAll('.manual strong').forEach((el) => {
+          if (el.textContent === 'PasAPas-Chrome.zip') el.outerHTML = '<a href="' + ZIP + '" download>PasAPas-Chrome.zip</a>';
+        });
+        buildThumbs();
+      }
+      const vbtn = document.getElementById('btn-video');
+      vbtn.hidden = !VIDEO_ID;
+      vbtn.addEventListener('click', () => {
+        showShot(0, true);
+        document.getElementById('gallery-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      document.getElementById('lang-select').addEventListener('change', (e) => {
+        lang = e.target.value;
+        try { localStorage.setItem('pasapas_page_lang', lang); } catch (err) {}
+        applyLang();
+      });
+      applyLang();
+    </script>
+  </body>
+</html>

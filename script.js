@@ -15,6 +15,13 @@ document.addEventListener('DOMContentLoaded', () => {
             category: 'Aula i avaluació'
         },
         {
+            name: 'Pas a pas',
+            path: 'https://ja.cat/pas-a-pas',
+            icon: 'Pas-a-pas/favicon.svg',
+            description: 'Extensió de Chrome gratuïta que converteix el que fas al navegador en un tutorial: una captura i una instrucció per a cada clic, en vuit idiomes, a punt per exportar en PDF, Word o web, presentar a classe o enganxar a Classroom.',
+            category: 'Aula i avaluació'
+        },
+        {
             name: 'Subhasta',
             path: 'https://ja.cat/subhasta',
             icon: 'Subhasta/assets/favicon.svg',

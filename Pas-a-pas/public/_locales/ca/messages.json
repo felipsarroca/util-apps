@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Pas a pas – Tutorials automàtics"
+  },
+  "extDescription": {
+    "message": "Fes una tasca una vegada i tindràs el tutorial: captures, instruccions i PDF, Word o web. Gratuïta, sense compte i en local."
+  },
+  "actionTitle": {
+    "message": "Pas a pas: crea un tutorial"
+  },
+  "cmdToggle": {
+    "message": "Comença o acaba l'enregistrament"
+  },
+  "cmdCapture": {
+    "message": "Captura la pantalla durant l'enregistrament"
+  }
+}

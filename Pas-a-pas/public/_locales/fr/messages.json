@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Pas a pas – Tutoriels automatiques"
+  },
+  "extDescription": {
+    "message": "Faites une tâche une fois et obtenez le tutoriel : captures, consignes et PDF, Word ou web. Gratuit, sans compte, en local."
+  },
+  "actionTitle": {
+    "message": "Pas a pas : créer un tutoriel"
+  },
+  "cmdToggle": {
+    "message": "Commencer ou terminer l'enregistrement"
+  },
+  "cmdCapture": {
+    "message": "Capturer l'écran pendant l'enregistrement"
+  }
+}

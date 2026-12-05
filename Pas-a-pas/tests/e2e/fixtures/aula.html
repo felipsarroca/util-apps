@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<title>Aula virtual · Ciències socials 3r</title>
+<style>
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: #f6f7fb; color: #1f2937; }
+  header { display: flex; align-items: center; gap: 18px; padding: 0 24px; height: 60px; background: #fff; border-bottom: 1px solid #e5e7eb; }
+  header strong { font-size: 18px; color: #166534; }
+  nav { display: flex; gap: 4px; margin-left: 20px; }
+  nav a { padding: 8px 14px; border-radius: 8px; color: #374151; text-decoration: none; }
+  nav a.on { background: #dcfce7; color: #166534; font-weight: 600; }
+  main { max-width: 920px; margin: 26px auto; padding: 0 20px; }
+  .card { background: #fff; border-radius: 12px; padding: 22px 26px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 18px; }
+  .row { display: flex; gap: 16px; align-items: center; margin: 12px 0; }
+  label.l { width: 140px; color: #4b5563; }
+  input[type=text], input[type=password], textarea, select { flex: 1; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
+  textarea { min-height: 70px; }
+  button { font: inherit; padding: 9px 18px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; }
+  button.primary { background: #16a34a; border-color: #16a34a; color: #fff; font-weight: 600; }
+  .icon-btn { display: inline-flex; align-items: center; gap: 8px; }
+  .material-icons { font-family: monospace; font-size: 12px; color: #16a34a; }
+  #created { display: none; color: #166534; font-weight: 600; }
+  .filler { height: 120px; background: repeating-linear-gradient(0deg, #f3f4f6 0 22px, #fff 22px 44px); border-radius: 8px; }
+</style>
+</head>
+<body>
+<header><strong>Aula virtual</strong>
+  <nav><a class="on" href="#">Tauler</a><a href="#">Treball de classe</a><a href="pagina2.html" id="veure">Veure les tasques</a></nav>
+</header>
+<main>
+  <div class="card">
+    <h2>Treball de classe</h2>
+    <button id="crea" class="primary icon-btn"><span class="material-icons" aria-hidden="true">add</span>Crea</button>
+  </div>
+  <div class="card" id="form">
+    <h3>Nova tasca</h3>
+    <div class="row"><label class="l" for="titol">Títol</label><input type="text" id="titol" /></div>
+    <div class="row"><label class="l" for="instr">Instruccions</label><textarea id="instr"></textarea></div>
+    <div class="row"><label class="l" for="grup">Grup</label><select id="grup"><option>3r A</option><option>3r B</option><option>3r C</option></select></div>
+    <div class="row"><label class="l" for="clau">Contrasenya de la tasca</label><input type="password" id="clau" /></div>
+    <div class="row"><label><input type="checkbox" id="avisa" /> Avisa l'alumnat per correu</label></div>
+    <div class="row"><button id="desa" class="primary">Desa la tasca</button><span id="created">Tasca creada!</span></div>
+    <div class="row"><div role="button" tabindex="0" aria-label="Més opcions" id="mes" style="width:36px;height:36px;border-radius:50%;background:#e5e7eb;display:grid;place-items:center">⋮</div></div>
+  </div>
+  <div class="card"><div class="filler"></div></div>
+</main>
+<script>
+  document.getElementById('desa').addEventListener('click', () => (document.getElementById('created').style.display = 'inline'));
+</script>
+</body>
+</html>

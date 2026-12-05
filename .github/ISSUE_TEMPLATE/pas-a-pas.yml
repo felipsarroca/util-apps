@@ -1,0 +1,58 @@
+name: Pas a pas
+description: Comunica un error o proposa una millora per a l'extensió de Chrome Pas a pas.
+title: "[Pas a pas] "
+labels: ["Pas a pas"]
+body:
+  - type: dropdown
+    id: tipus
+    attributes:
+      label: Tipus
+      options:
+        - Error
+        - Suggeriment
+        - Dubte
+    validations:
+      required: true
+  - type: textarea
+    id: descripcio
+    attributes:
+      label: Descripció
+      description: Explica què passa o què t'agradaria millorar.
+      placeholder: Escriu aquí el detall...
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Què feies
+      options:
+        - Enregistrar (la barra, els clics, el text escrit)
+        - Les instruccions automàtiques
+        - L'editor (textos, ordre, consells)
+        - L'editor d'imatges (enquadrar, amagar, marcar)
+        - Presentar
+        - Exportar en PDF
+        - Exportar en Word, web o Markdown
+        - Copiar per enganxar a Docs o Classroom
+        - Les meves guies (cercar, obrir un fitxer)
+        - Altres
+  - type: input
+    id: web
+    attributes:
+      label: Pàgina web on passa
+      description: Només si és pública i no conté dades personals.
+      placeholder: https://...
+  - type: textarea
+    id: passos
+    attributes:
+      label: Passos per reproduir-ho
+      description: Omple-ho només si es tracta d'un error.
+      placeholder: |
+        1. Obro la pàgina...
+        2. Clico la icona de Pas a pas i començo a enregistrar...
+        3. Veig...
+  - type: input
+    id: dispositiu
+    attributes:
+      label: Dispositiu i versió de Chrome
+      placeholder: Portàtil o Chromebook amb Google Chrome...

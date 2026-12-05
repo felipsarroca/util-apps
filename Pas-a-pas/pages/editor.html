@@ -1,0 +1,105 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pas a pas</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="logo" href="library.html" data-i18n-title="ed_library"><img src="./favicon.svg" alt="" width="30" height="30" /><span>Pas a pas</span></a>
+      <span id="status" class="status" aria-live="polite"></span>
+      <div class="tb-actions">
+        <button id="undo" class="btn ghost icon-only" type="button" data-i18n-title="ed_undo" disabled><span data-icon="undo"></span></button>
+        <button id="redo" class="btn ghost icon-only" type="button" data-i18n-title="ed_redo" disabled><span data-icon="redo"></span></button>
+        <span class="tb-sep"></span>
+        <label class="guide-lang" data-i18n-title="ed_guideLang"><span data-icon="globe"></span><span class="lbl" data-i18n="ed_guideLang">Idioma de la guia</span><select id="guideLang" data-i18n-aria="ed_guideLang"></select></label>
+        <button id="lookBtn" class="btn ghost" type="button" aria-expanded="false" aria-controls="look"><span data-icon="palette"></span><span class="lbl" data-i18n="ed_look">Aparença</span></button>
+        <button id="presentBtn" class="btn" type="button" data-i18n-title="ed_presentHint"><span data-icon="present"></span><span class="lbl" data-i18n="ed_present">Presenta</span></button>
+        <div class="split">
+          <button id="exportMain" class="btn primary" type="button"><span data-icon="download"></span><span id="exportMainLabel">PDF</span></button>
+          <button id="exportMenuBtn" class="btn primary icon-only" type="button" data-i18n-title="ed_exportMore" aria-haspopup="menu" aria-expanded="false"><span data-icon="chevron"></span></button>
+          <div id="exportMenu" class="menu" role="menu" hidden></div>
+        </div>
+        <span class="lang-slot"></span>
+      </div>
+    </header>
+
+    <div id="look" class="look" hidden>
+      <div class="field"><span data-i18n="look_images">Imatges</span>
+        <div class="seg" id="modeSeg" role="group"><button type="button" data-v="zoom"><span data-icon="shrink"></span><span data-i18n="look_zoom">Apropades</span></button><button type="button" data-v="full"><span data-icon="expand"></span><span data-i18n="look_full">Senceres</span></button></div>
+      </div>
+      <label class="check"><input type="checkbox" id="showMark" /><span data-i18n="look_mark">Marca on es fa clic</span></label>
+      <div class="field"><span data-i18n="look_color">Color</span><div id="swatches" class="swatches" role="radiogroup"></div></div>
+      <label class="stack"><span data-i18n="look_author">Autor o centre</span><input id="author" type="text" maxlength="80" data-i18n-placeholder="look_authorPh" /></label>
+      <button id="deleteGuide" class="btn ghost danger" type="button"><span data-icon="trash"></span><span data-i18n="ed_deleteGuide">Esborra la guia</span></button>
+    </div>
+
+    <main class="desk">
+      <p id="loading" class="loading" data-i18n="ed_loading">Preparant la guia…</p>
+      <article id="sheet" class="sheet" hidden>
+        <header class="cover">
+          <span id="coverArt" class="cover-art-slot"></span>
+          <p class="kicker"><span data-icon="steps"></span><span id="kicker"></span></p>
+          <div id="titleBox" class="title" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-multiline="false"></div>
+          <p id="meta" class="meta"></p>
+        </header>
+        <div class="sheet-body">
+          <div id="intro" class="intro" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-multiline="true"></div>
+          <ol id="steps" class="steps"></ol>
+          <div id="finish" class="finish"><span class="finish-badge"><span data-icon="flag"></span></span><div class="finish-text"><strong id="doneTitle"></strong><span id="doneText"></span></div></div>
+          <div class="add-end">
+            <button id="addText" class="btn" type="button"><span data-icon="plus"></span><span data-i18n="ed_addText">Un pas de text</span></button>
+            <button id="addImage" class="btn" type="button"><span data-icon="upload"></span><span data-i18n="ed_addImage">Una imatge de l'ordinador</span></button>
+            <p class="hint" data-i18n="ed_addHint">També pots enganxar una imatge (Ctrl+V) en un pas.</p>
+          </div>
+        </div>
+      </article>
+      <footer class="cc-foot ed-foot"></footer>
+    </main>
+
+    <input id="fileInput" type="file" accept="image/*" hidden />
+
+    <dialog id="imgDlg" class="modal img-modal">
+      <div class="img-head">
+        <h2 id="imgTitle"></h2>
+        <div class="seg" id="imgTools" role="group">
+          <button type="button" data-tool="crop"><span data-icon="crop"></span><span data-i18n="img_crop">Enquadra</span></button>
+          <button type="button" data-tool="hide"><span data-icon="hide"></span><span data-i18n="img_hide">Amaga</span></button>
+          <button type="button" data-tool="mark"><span data-icon="mark"></span><span data-i18n="img_mark">Marca</span></button>
+        </div>
+        <label class="check"><input type="checkbox" id="imgNoMark" /><span data-i18n="img_noMark">Sense marca</span></label>
+      </div>
+      <p id="imgHint" class="img-hint"></p>
+      <div id="imgStage" class="img-stage"><div id="imgFrame" class="img-frame"><img id="imgRaw" alt="" draggable="false" /><div id="imgOverlay" class="img-overlay"></div></div></div>
+      <div class="img-foot">
+        <button id="imgReset" class="btn ghost" type="button"><span data-icon="reset"></span><span data-i18n="img_reset">Restableix</span></button>
+        <span class="grow"></span>
+        <button id="imgCancel" class="btn" type="button" data-i18n="img_cancel">Cancel·la</button>
+        <button id="imgDone" class="btn primary" type="button"><span data-icon="check"></span><span data-i18n="img_done">Fet</span></button>
+      </div>
+    </dialog>
+
+    <dialog id="confirmDlg" class="modal confirm">
+      <div class="modal-body">
+        <p id="confirmText"></p>
+        <div class="confirm-actions"><button id="confirmNo" class="btn" type="button" data-i18n="cancel">Cancel·la</button><button id="confirmYes" class="btn primary danger-fill" type="button" data-i18n="yes_delete">Sí, esborra-la</button></div>
+      </div>
+    </dialog>
+
+    <section id="presenter" class="presenter" hidden tabindex="-1">
+      <div class="pr-progress"><div id="prBar"></div></div>
+      <button id="prClose" class="pr-close" type="button" data-i18n-title="pr_close"><span data-icon="close"></span></button>
+      <div class="pr-stage"><img id="prImg" alt="" /></div>
+      <div class="pr-caption">
+        <button id="prPrev" class="pr-nav" type="button" data-i18n-title="pr_prev"><span data-icon="left"></span></button>
+        <div class="pr-text"><span id="prNum" class="pr-num"></span><div><p id="prText"></p><p id="prNote" class="pr-note" hidden></p></div></div>
+        <button id="prNext" class="pr-nav" type="button" data-i18n-title="pr_next"><span data-icon="right"></span></button>
+      </div>
+      <span id="prCount" class="pr-count"></span>
+    </section>
+    <script type="module" src="../src/editor/editor.ts"></script>
+  </body>
+</html>

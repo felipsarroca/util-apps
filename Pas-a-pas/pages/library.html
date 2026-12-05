@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pas a pas</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="topbar">
+      <span class="logo"><img src="./favicon.svg" alt="" width="30" height="30" /><span>Pas a pas</span></span>
+      <h1 data-i18n="lib_title">Les meves guies</h1>
+      <label class="search"><span data-icon="search"></span><input id="search" type="search" data-i18n-placeholder="lib_search" data-i18n-aria="lib_search" /></label>
+      <button id="import" class="btn" type="button"><span data-icon="upload"></span><span data-i18n="lib_import">Obre un fitxer</span></button>
+      <span class="lang-slot"></span>
+      <input id="importFile" type="file" accept=".pasapas,application/json" hidden />
+    </header>
+    <main class="wrap">
+      <div id="grid" class="grid"></div>
+      <div id="empty" class="empty" hidden>
+        <span class="empty-ico"><span data-icon="steps"></span></span>
+        <strong data-i18n="lib_empty">Encara no tens cap guia.</strong>
+        <p data-i18n="lib_emptyHint"></p>
+      </div>
+      <p id="noResults" class="no-results" hidden data-i18n="lib_noResults"></p>
+      <p class="privacy"><span data-icon="shield"></span><span data-i18n="privacy_local"></span></p>
+      <footer class="cc-foot lib-foot"></footer>
+    </main>
+    <dialog id="confirmDlg" class="modal confirm">
+      <div class="modal-body">
+        <p id="confirmText"></p>
+        <div class="confirm-actions"><button id="confirmNo" class="btn" type="button" data-i18n="cancel">Cancel·la</button><button id="confirmYes" class="btn primary danger-fill" type="button" data-i18n="yes_delete">Sí, esborra-la</button></div>
+      </div>
+    </dialog>
+    <script type="module" src="../src/library/library.ts"></script>
+  </body>
+</html>

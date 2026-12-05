@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Pas a pas – Automatic Tutorials"
+  },
+  "extDescription": {
+    "message": "Do a task once and get the tutorial: screenshots, instructions and PDF, Word or web. Free, no account, fully local."
+  },
+  "actionTitle": {
+    "message": "Pas a pas: create a tutorial"
+  },
+  "cmdToggle": {
+    "message": "Start or finish recording"
+  },
+  "cmdCapture": {
+    "message": "Capture the screen while recording"
+  }
+}

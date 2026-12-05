@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Pas a pas – Tutorial automatikoak"
+  },
+  "extDescription": {
+    "message": "Egin zeregin bat behin eta lortu tutoriala: argazkiak, argibideak eta PDF, Word edo weba. Doakoa, konturik gabe eta lokalean."
+  },
+  "actionTitle": {
+    "message": "Pas a pas: sortu tutorial bat"
+  },
+  "cmdToggle": {
+    "message": "Hasi edo amaitu grabazioa"
+  },
+  "cmdCapture": {
+    "message": "Atera pantaila-argazkia grabatzean"
+  }
+}

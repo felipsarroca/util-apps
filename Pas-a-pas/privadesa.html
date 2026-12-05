@@ -1,0 +1,91 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privadesa · Pas a pas</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <style>
+      body { margin: 0; background: #f6f4fb; color: #1b1034; font: 16px/1.55 Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+      main { max-width: 780px; margin: 0 auto; padding: 22px 20px 48px; }
+      .card { background: #fff; border: 1px solid #e4def3; border-radius: 14px; padding: 22px 26px; box-shadow: 0 2px 8px rgba(76, 29, 149, 0.05); }
+      .card + .card { margin-top: 16px; }
+      header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+      header img { width: 42px; height: 42px; }
+      header a { margin-left: auto; color: #6d28d9; font-weight: 600; text-decoration: none; font-size: 0.92rem; }
+      h1 { font-size: 1.4rem; margin: 0; }
+      h2 { font-size: 1.05rem; margin: 20px 0 6px; }
+      h2:first-child { margin-top: 0; }
+      p, li { text-align: justify; color: #3b3552; font-size: 0.95rem; }
+      ul { padding-left: 20px; }
+      a { color: #6d28d9; }
+      table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+      th, td { border: 1px solid #e4def3; padding: 7px 10px; text-align: left; vertical-align: top; }
+      th { background: #f6f4fb; }
+      small { color: #6b6580; }
+      code { background: #f3f0fa; padding: 1px 5px; border-radius: 4px; font-size: 0.88em; }
+      @media (max-width: 560px) { .card { padding: 16px; } p, li { text-align: left; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="./favicon.svg" alt="" />
+        <h1>Privadesa de Pas a pas</h1>
+        <a href="./index.html">← Pas a pas</a>
+      </header>
+      <section class="card">
+        <h2>En una frase</h2>
+        <p>Pas a pas enregistra els passos, fa les captures i crea les guies dins del teu navegador, i les desa només al teu ordinador. No té servidor, no demana cap compte, no fa estadístiques d'ús i no envia cap dada a ningú, tampoc a l'autor.</p>
+
+        <h2>Què fa mentre enregistres</h2>
+        <ul>
+          <li>Només actua quan tu comences un enregistrament, i s'atura quan l'acabes o el descartes.</li>
+          <li>Per a cada acció (un clic, triar en una llista, marcar una casella, canviar de pestanya) fa una captura de la part visible de la pestanya i en llegeix el nom del botó o del camp per escriure la instrucció.</li>
+          <li><strong>Per defecte no desa el text que escrius</strong>: la guia diu «Escriu al camp «Títol».», però no què hi has escrit. Si actives l'opció de desar-lo, igualment <strong>mai</strong> no es desen contrasenyes, correus, telèfons, números de targeta ni camps marcats com a dades personals.</li>
+          <li>La captura d'un camp es fa abans d'escriure-hi, perquè el text no surti a la imatge.</li>
+          <li>La barra d'enregistrament no surt a les captures.</li>
+        </ul>
+
+        <h2>Permisos</h2>
+        <table>
+          <tr><th>Permís</th><th>Per a què</th></tr>
+          <tr><td><code>activeTab</code>, <code>scripting</code></td><td>Mostrar la barra i detectar les accions a la pestanya on enregistres, només mentre enregistres.</td></tr>
+          <tr><td>Accés a les pàgines (opcional)</td><td>Es demana el primer cop que enregistres i el pots rebutjar. Serveix perquè l'enregistrament continuï quan la tasca passa a una altra pàgina o pestanya.</td></tr>
+          <tr><td><code>storage</code>, <code>unlimitedStorage</code></td><td>Desar les guies, les captures i les preferències al teu ordinador.</td></tr>
+        </table>
+
+        <h2>Què desa i on</h2>
+        <table>
+          <tr><th>Dada</th><th>On es desa</th><th>Quant de temps</th></tr>
+          <tr><td>Guies: títols, instruccions, consells i captures</td><td>Al navegador, en aquest ordinador (IndexedDB de l'extensió)</td><td>Fins que les esborres a «Les meves guies» o desinstal·les l'extensió</td></tr>
+          <tr><td>Preferències (idioma, color, autor, format d'exportació)</td><td>Al navegador (<code>chrome.storage</code>)</td><td>Fins que les canviïs o desinstal·lis l'extensió</td></tr>
+          <tr><td>Estat d'un enregistrament en curs</td><td>A la memòria de la sessió del navegador</td><td>S'esborra en acabar o en tancar el navegador</td></tr>
+          <tr><td>PDF, Word, webs i fitxers que exportes</td><td>A la carpeta de baixades o al porta-retalls</td><td>Són teus: els gestiones tu</td></tr>
+        </table>
+
+        <h2>Què no fa</h2>
+        <ul>
+          <li>No envia les guies, les captures ni les adreces visitades a cap servidor.</li>
+          <li>No fa servir intel·ligència artificial externa: les instruccions surten de plantilles, dins del navegador.</li>
+          <li>No fa servir analítica, galetes de seguiment ni publicitat.</li>
+          <li>No llegeix cap pàgina pel seu compte ni en segon pla.</li>
+          <li>No ven ni cedeix dades, perquè no en recull.</li>
+        </ul>
+
+        <h2>Dades personals de tercers</h2>
+        <p>Si enregistres pantalles amb dades d'altres persones (per exemple, la llista de l'alumnat), fes servir l'eina <strong>Amaga</strong> de l'editor d'imatges: la zona es pixela de debò abans d'exportar. Revisa sempre la guia abans que surti del teu ordinador.</p>
+
+        <h2>Codi obert</h2>
+        <p>El codi és públic a <a href="https://github.com/felipsarroca/util-apps/tree/main/Pas-a-pas">GitHub</a> (llicència AGPLv3), de manera que qualsevol persona pot comprovar tot el que diu aquesta pàgina. Dubtes o errors: <a href="https://github.com/felipsarroca/util-apps/issues/new?template=pas-a-pas.yml">formulari d'errors i suggeriments</a>.</p>
+        <p><small>Última actualització: 5 de desembre de 2026.</small></p>
+      </section>
+
+      <section class="card" lang="en">
+        <h2>Privacy in English</h2>
+        <p>Pas a pas records your steps, takes the screenshots and builds the guides inside your browser, and stores them only on your computer. It has no server, needs no account, collects no usage statistics and sends no data to anyone, including the author. It only acts while you are recording. By default it does not save what you type, and it never saves passwords, emails, phone numbers, card numbers or fields marked as personal data. The optional access to web pages is requested the first time you record, so that recording can continue when the task moves to another page; you can decline it. Guides, screenshots and preferences stay in the extension's local storage until you delete them or uninstall the extension. No external AI, analytics, tracking cookies or ads. The source code is public on <a href="https://github.com/felipsarroca/util-apps/tree/main/Pas-a-pas">GitHub</a> (AGPLv3).</p>
+      </section>
+    </main>
+  </body>
+</html>

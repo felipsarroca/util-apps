@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "Pas a pas – Titoriais automáticos"
+  },
+  "extDescription": {
+    "message": "Fai unha tarefa unha vez e terás o titorial: capturas, instrucións e PDF, Word ou web. De balde, sen conta e en local."
+  },
+  "actionTitle": {
+    "message": "Pas a pas: crea un titorial"
+  },
+  "cmdToggle": {
+    "message": "Comeza ou remata a gravación"
+  },
+  "cmdCapture": {
+    "message": "Captura a pantalla durante a gravación"
+  }
+}

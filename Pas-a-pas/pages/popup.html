@@ -1,0 +1,85 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pas a pas</title>
+  </head>
+  <body>
+    <header class="head">
+      <img src="./favicon.svg" alt="" width="28" height="28" />
+      <div class="brand"><strong>Pas a pas</strong><small data-i18n="appTagline">Tutorials automàtics</small></div>
+      <span class="lang-slot"></span>
+      <button id="gear" class="btn ghost icon-only" type="button" data-i18n-title="pop_settings"><span data-icon="gear"></span></button>
+    </header>
+
+    <main id="idle" class="view idle">
+      <button id="start" class="start" type="button">
+        <span class="rec-dot"></span>
+        <span class="st"><strong data-i18n="pop_start">Comença a enregistrar</strong><small data-i18n="pop_startHint">Fes la tasca com sempre. Cada clic serà un pas.</small></span>
+      </button>
+      <div class="row-links">
+        <button id="library" class="btn ghost" type="button"><span data-icon="library"></span><span data-i18n="pop_library">Les meves guies</span></button>
+        <span class="kbd-hint" id="kbdWrap" data-i18n-title="pop_keyHint"><kbd id="kbd"></kbd></span>
+      </div>
+      <section id="recent" class="recent" hidden>
+        <div class="recent-head"><span data-i18n="pop_recent">Guies recents</span><button id="all" class="link-btn" type="button" data-i18n="pop_all">Totes</button></div>
+        <div id="recentList" class="recent-list"></div>
+      </section>
+    </main>
+
+    <main id="recording" class="view recording" hidden>
+      <div class="rec-head">
+        <span class="rec-dot live" id="recDot"></span>
+        <strong id="recState" data-i18n="pop_recording">Enregistrant</strong>
+        <span class="rec-time" id="recTime">0:00</span>
+      </div>
+      <div class="rec-count"><span id="recCount">0</span><small id="recCountLabel"></small></div>
+      <div class="rec-actions">
+        <button id="pause" class="btn" type="button"><span data-icon="pause"></span><span data-i18n="pop_pause">Pausa</span></button>
+        <button id="capture" class="btn" type="button"><span data-icon="camera"></span><span data-i18n="pop_capture">Captura la pantalla</span></button>
+      </div>
+      <button id="finish" class="btn primary big" type="button"><span data-icon="check"></span><span data-i18n="pop_finish">Finalitza i revisa</span></button>
+      <button id="discard" class="btn ghost danger small" type="button"><span data-icon="trash"></span><span data-i18n="pop_discard">Descarta</span></button>
+      <div id="discardAsk" class="ask" hidden>
+        <p data-i18n="pop_discardAsk">Segur que vols descartar aquesta guia?</p>
+        <div><button id="discardNo" class="btn" type="button" data-i18n="cancel">Cancel·la</button><button id="discardYes" class="btn primary danger-fill" type="button" data-i18n="pop_discard">Descarta</button></div>
+      </div>
+    </main>
+
+    <main id="permission" class="view message" hidden>
+      <span class="msg-ico"><span data-icon="shield"></span></span>
+      <strong data-i18n="perm_title">Un permís per començar</strong>
+      <p data-i18n="perm_text"></p>
+      <button id="grant" class="btn primary big" type="button" data-i18n="perm_grant">Dona permís i comença</button>
+      <button id="permBack" class="btn ghost small" type="button" data-i18n="cancel">Cancel·la</button>
+    </main>
+
+    <main id="error" class="view message" hidden>
+      <span class="msg-ico warn"><span data-icon="warn"></span></span>
+      <p id="errorText"></p>
+      <button id="errorOk" class="btn" type="button" data-i18n="pop_back">Tornar</button>
+    </main>
+
+    <main id="settings" class="view settings" hidden>
+      <button id="settingsBack" class="btn ghost back" type="button"><span data-icon="back"></span><span data-i18n="pop_back">Tornar</span></button>
+      <div class="field stack"><span data-i18n="settings_lang">Idioma</span><select id="lang"></select></div>
+      <div class="field stack"><span data-i18n="settings_guideLang">Idioma de les guies noves</span><select id="guideLang"></select></div>
+      <div class="field"><span data-i18n="settings_images">Imatges dels passos</span>
+        <div class="seg" id="imageSeg" role="group"><button type="button" data-v="zoom" data-i18n="look_zoom">Apropades</button><button type="button" data-v="full" data-i18n="look_full">Senceres</button></div>
+      </div>
+      <label class="check"><input type="checkbox" id="typing" /><span data-i18n="settings_typing"></span></label>
+      <label class="stack"><span data-i18n="settings_author">Autor o centre</span><input id="author" type="text" maxlength="80" data-i18n-placeholder="look_authorPh" /></label>
+      <div class="links">
+        <button id="shortcuts" class="link-btn" type="button" data-i18n="settings_shortcuts">Canviar les dreceres de teclat</button>
+        <a id="feedback" class="link-btn" target="_blank" rel="noopener" data-i18n="settings_feedback">Comunicar un error o una idea</a>
+      </div>
+    </main>
+
+    <footer class="pop-foot">
+      <p class="privacy"><span data-icon="shield"></span><span data-i18n="privacy_local"></span></p>
+      <div class="cc-foot"></div>
+    </footer>
+    <script type="module" src="../src/popup/popup.ts"></script>
+  </body>
+</html>
