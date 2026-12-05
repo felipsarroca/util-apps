@@ -1,0 +1,88 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <title>Captura</title>
+    <script type="module" crossorigin src="./assets/popup-PLgzXsl8.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/lang-D7t-vx8M.js">
+    <link rel="modulepreload" crossorigin href="./assets/ui-B1L1kAPE.js">
+    <link rel="modulepreload" crossorigin href="./assets/db-CyTmhUjz.js">
+    <link rel="stylesheet" crossorigin href="./assets/ui-CuluL5qA.css">
+    <link rel="stylesheet" crossorigin href="./assets/popup-BtmznrOT.css">
+  </head>
+  <body>
+    <header class="head">
+      <img src="./favicon.svg" alt="" width="28" height="28" />
+      <strong>Captura</strong>
+      <span class="lang-slot"></span>
+      <button id="gear" class="btn ghost icon-only" type="button" data-i18n-title="popup_settings"><span data-icon="gear"></span></button>
+    </header>
+
+    <main id="modes" class="modes">
+      <button class="mode main" data-mode="page" type="button">
+        <span class="mi" data-icon="page"></span>
+        <span class="mt"><strong data-i18n="mode_page">Tota la pàgina</strong><small data-i18n="mode_pageHint">També el que hi ha més avall</small></span>
+        <kbd id="kbdPage"></kbd>
+      </button>
+      <button class="mode" data-mode="panel" type="button">
+        <span class="mi" data-icon="panel"></span>
+        <span class="mt"><strong data-i18n="mode_panel">Un panell</strong><small data-i18n="mode_panelHint">Una conversa, una taula o una llista amb desplaçament propi</small></span>
+      </button>
+      <button class="mode" data-mode="region" type="button">
+        <span class="mi" data-icon="region"></span>
+        <span class="mt"><strong data-i18n="mode_region">Una zona</strong><small data-i18n="mode_regionHint">Arrossega per triar-la</small></span>
+      </button>
+      <button class="mode" data-mode="visible" type="button">
+        <span class="mi" data-icon="visible"></span>
+        <span class="mt"><strong data-i18n="mode_visible">El que es veu</strong><small data-i18n="mode_visibleHint">La part visible de la pantalla</small></span>
+      </button>
+      <div class="sep"></div>
+      <button class="mode alt" data-mode="document" type="button">
+        <span class="mi" data-icon="doc"></span>
+        <span class="mt"><strong data-i18n="mode_document">Document per imprimir</strong><small data-i18n="mode_documentHint">Només el text i les imatges, sense menús ni anuncis</small></span>
+      </button>
+      <button class="mode alt" data-mode="tidy" type="button">
+        <span class="mi" data-icon="tidy"></span>
+        <span class="mt"><strong data-i18n="mode_tidy">Neteja i captura</strong><small data-i18n="mode_tidyHint">Treu primer els elements que no vols</small></span>
+      </button>
+      <div class="timer" data-i18n-title="timer_title">
+        <span data-icon="timer"></span>
+        <span class="tl" data-i18n="timer_label">Compte enrere</span>
+        <div class="seg" id="delaySeg" role="group">
+          <button type="button" data-delay="0" data-i18n="timer_off">No</button>
+          <button type="button" data-delay="3">3 s</button>
+          <button type="button" data-delay="10">10 s</button>
+        </div>
+      </div>
+    </main>
+
+    <section id="progress" class="progress" hidden>
+      <div class="ring"><div class="spinner"></div></div>
+      <strong id="progressTitle"></strong>
+      <div class="bar"><div id="progressBar"></div></div>
+      <small id="progressDetail"></small>
+      <button id="cancel" class="btn" type="button" data-i18n="cancel">Cancel·la</button>
+    </section>
+
+    <section id="error" class="error" hidden>
+      <strong id="errorText"></strong>
+      <button id="errorOk" class="btn" type="button" data-i18n="popup_back">D'acord</button>
+    </section>
+
+    <section id="settings" class="settings" hidden>
+      <button id="settingsBack" class="btn ghost back" type="button"><span data-icon="back"></span><span data-i18n="popup_back">Tornar</span></button>
+      <div class="field"><span data-i18n="settings_lang">Idioma</span><select id="lang"></select></div>
+      <label class="check"><input type="checkbox" id="preload" /><span data-i18n="settings_preload">Carregar les imatges abans de capturar</span></label>
+      <label class="check"><input type="checkbox" id="hideFixed" /><span data-i18n="settings_hideFixed">No repetir capçaleres ni bàners fixos</span></label>
+      <label class="check"><input type="checkbox" id="keepHistory" /><span data-i18n="settings_history">Guardar les captures recents en aquest ordinador</span></label>
+      <button id="shortcuts" class="btn ghost link" type="button" data-i18n="settings_shortcuts">Canviar les dreceres de teclat</button>
+    </section>
+
+    <footer id="recent" class="recent">
+      <div class="recent-head"><span data-i18n="popup_recent">Captures recents</span><button id="all" class="link-btn" type="button" data-i18n="popup_all">Totes</button></div>
+      <div id="thumbs" class="thumbs"></div>
+    </footer>
+    <footer class="cc-foot pop-foot"></footer>
+  </body>
+</html>

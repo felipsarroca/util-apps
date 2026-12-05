@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Article llarg de prova — La Revolució Industrial</title>
+<style>
+  body { margin: 0; font: 17px/1.6 Georgia, serif; color: #1f2937; background: #fff; }
+  header.site { position: sticky; top: 0; background: #1e3a8a; color: #fff; padding: 14px 24px; font: 700 18px system-ui; z-index: 5; }
+  nav.side { position: fixed; right: 0; top: 120px; width: 160px; background: #fef3c7; padding: 10px; font: 13px system-ui; }
+  .cookie { position: fixed; left: 0; right: 0; bottom: 0; background: #111827; color: #fff; padding: 14px 24px; font: 14px system-ui; }
+  main { max-width: 720px; margin: 0 auto; padding: 30px 24px 120px; }
+  h1 { font-size: 34px; line-height: 1.2; }
+  h2 { margin-top: 40px; }
+  figure { margin: 24px 0; }
+  .ph { width: 100%; height: 300px; border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border: 1px solid #94a3b8; padding: 6px 10px; }
+  .ad { background: repeating-linear-gradient(45deg, #fee2e2, #fee2e2 10px, #fecaca 10px, #fecaca 20px); padding: 30px; text-align: center; font: 700 16px system-ui; }
+</style>
+</head>
+<body>
+<header class="site">Diari de prova · Capçalera fixa</header>
+<nav class="side">Menú fix lateral</nav>
+<main>
+  <h1>La Revolució Industrial: màquines, fàbriques i ciutats</h1>
+  <p class="byline">Per Redacció · 5 de desembre de 2026</p>
+  <div id="content"></div>
+</main>
+<div class="cookie">Aquest lloc fa servir galetes. <button>D'acord</button></div>
+<script>
+const words = "La Revolució Industrial va començar a la Gran Bretanya durant la segona meitat del segle XVIII i va transformar profundament l'economia, la societat i la manera de viure de milions de persones. Les noves màquines, especialment la màquina de vapor, van permetre produir molt més amb menys temps.".split(' ');
+let html = '';
+for (let s = 1; s <= 9; s++) {
+  html += `<h2>Apartat ${s}: canvis i conseqüències</h2>`;
+  for (let p = 0; p < 4; p++) {
+    let n = 60 + ((s * 7 + p * 13) % 50);
+    let txt = [];
+    for (let i = 0; i < n; i++) txt.push(words[(i + s + p) % words.length]);
+    html += `<p>${txt.join(' ')}.</p>`;
+  }
+  if (s % 3 === 1) html += `<figure><img class="ph" loading="lazy" alt="Il·lustració ${s}" src="data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='720' height='300'><defs><linearGradient id='g' x1='0' x2='1'><stop offset='0' stop-color='hsl(${s*40},70%,55%)'/><stop offset='1' stop-color='hsl(${s*40+60},70%,35%)'/></linearGradient></defs><rect width='720' height='300' fill='url(#g)'/><circle cx='${100+s*50}' cy='150' r='80' fill='white' opacity='.35'/><text x='30' y='270' font-size='40' fill='white' font-family='sans-serif'>Figura ${s}</text></svg>`)}"><figcaption>Figura ${s}. Una fàbrica tèxtil del segle XIX.</figcaption></figure>`;
+  if (s === 5) {
+    html += '<table><thead><tr><th>Any</th><th>Esdeveniment</th></tr></thead><tbody>';
+    for (let r = 0; r < 14; r++) html += `<tr><td>${1760 + r * 10}</td><td>Fet important número ${r + 1} de la industrialització</td></tr>`;
+    html += '</tbody></table>';
+  }
+  if (s === 4) html += '<div class="ad">PUBLICITAT</div>';
+  html += `<p>Més informació a <a href="https://ca.wikipedia.org/wiki/Revoluci%C3%B3_Industrial">la Viquipèdia</a>.</p>`;
+}
+document.getElementById('content').innerHTML = html;
+</script>
+</body>
+</html>

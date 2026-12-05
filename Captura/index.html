@@ -1,0 +1,477 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later AND CC-BY-NC-SA-4.0 -->
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Captura — Pàgines web senceres en PDF i imatge</title>
+    <meta name="description" content="Extensió gratuïta de Chrome per capturar pàgines web senceres, converses d'IA i panells, i convertir-les en PDF DIN A4, imatges o documents nets. Tot en local." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        --bg: #f1f5f4;
+        --surface: #ffffff;
+        --border: #d8e3e1;
+        --text: #0f172a;
+        --muted: #475569;
+        --brand: #0d9488;
+        --brand-hover: #0f766e;
+        --brand-soft: #e6f6f4;
+      }
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        line-height: 1.45;
+      }
+      body { padding-bottom: 60px; }
+      .page-wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 20px 20px 24px;
+        display: grid;
+        grid-template-columns: 1fr 440px;
+        gap: 22px;
+        align-items: start;
+      }
+      @media (max-width: 980px) {
+        .page-wrap { grid-template-columns: 1fr; gap: 16px; }
+        /* En una sola columna: primer què captura i després «També» */
+        .page-wrap > div { display: contents; }
+        .page-wrap .card { margin-top: 0; }
+        .page-wrap aside { order: 2; }
+        .page-wrap .more { order: 3; }
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px 22px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      }
+      .card + .card { margin-top: 16px; }
+      .title-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+      .title-row img { width: 46px; height: 46px; flex-shrink: 0; }
+      h1 { font-size: 1.5rem; margin: 0; line-height: 1.2; }
+      .subtitle { margin: 2px 0 0; font-size: 0.92rem; color: var(--muted); }
+      .lead { margin: 10px 0 16px; font-size: 0.95rem; color: #334155; text-align: justify; }
+      .pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
+      .pill {
+        font-size: 0.8rem; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+        background: var(--brand-soft); border: 1px solid #c4e8e3; color: #115e59;
+      }
+      .cta-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .btn-main {
+        display: inline-flex; align-items: center; gap: 12px; background: var(--brand); color: #fff;
+        text-decoration: none; font-weight: 700; font-size: 1.04rem; padding: 10px 20px 10px 11px; border-radius: 12px;
+        box-shadow: 0 6px 18px rgba(13, 148, 136, 0.3); transition: background 0.15s, transform 0.15s;
+      }
+      .btn-main:hover { background: var(--brand-hover); transform: translateY(-1px); }
+      .btn-main .ic { width: 36px; height: 36px; border-radius: 9px; background: #fff; color: var(--brand); display: grid; place-items: center; }
+      .btn-main .txt { display: flex; flex-direction: column; line-height: 1.15; }
+      .btn-main small { font-size: 0.76rem; font-weight: 500; opacity: 0.9; margin-top: 2px; }
+      .btn-secondary {
+        display: inline-flex; align-items: center; gap: 6px; background: #f8fafc; color: var(--text);
+        border: 1px solid #cbd5e1; text-decoration: none; font-weight: 600; font-size: 0.88rem; padding: 9px 14px; border-radius: 9px;
+      }
+      .btn-secondary:hover { background: #f1f5f9; }
+      .top-tools { margin-left: auto; display: flex; gap: 8px; align-items: center; align-self: flex-start; }
+      .lang-picker {
+        display: inline-flex; align-items: center; gap: 5px; border: 1px solid #cbd5e1; border-radius: 9px;
+        padding: 0 4px 0 9px; background: #f8fafc; color: var(--muted);
+      }
+      .lang-picker select { border: 0; background: transparent; font: inherit; font-size: 0.86rem; font-weight: 600; color: var(--text); padding: 8px 2px; cursor: pointer; }
+      .lang-picker select:focus { outline: none; }
+      .lang-picker:focus-within { outline: 2px solid var(--brand); outline-offset: 1px; }
+      .soon { margin: 12px 0 0; font-size: 0.84rem; color: var(--muted); }
+      h2 { font-size: 1.04rem; margin: 0 0 12px; }
+      .steps { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+      .steps li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 0.9rem; color: #334155; }
+      .num {
+        width: 26px; height: 26px; border-radius: 50%; background: #134e4a; color: #5eead4; font-weight: 700;
+        font-size: 0.82rem; display: inline-flex; align-items: center; justify-content: center;
+      }
+      code { background: #f1f5f9; padding: 2px 6px; border-radius: 5px; font-size: 0.86em; }
+      kbd { background: #fff; border: 1px solid #cbd5e1; border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; font: 600 0.82em system-ui, sans-serif; }
+      .note {
+        margin: 14px 0 0; padding: 9px 12px; background: #f8fafc; border-left: 3px solid var(--brand);
+        border-radius: 6px; font-size: 0.84rem; color: var(--muted); text-align: justify;
+      }
+      .note a { color: var(--brand-hover); font-weight: 600; }
+      .modes { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+      .modes li { display: grid; grid-template-columns: 38px 1fr; gap: 10px; align-items: center; padding: 8px 6px; border-radius: 10px; }
+      .modes li:nth-child(odd) { background: #f8fbfa; }
+      .modes .mi { width: 38px; height: 38px; border-radius: 10px; background: var(--brand-soft); color: var(--brand-hover); display: grid; place-items: center; }
+      .modes strong { display: block; font-size: 0.93rem; }
+      .modes span { display: block; font-size: 0.83rem; color: var(--muted); line-height: 1.3; }
+      .sub-h { margin: 18px 0 8px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.more-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+      .more-grid li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; padding: 8px 6px; border-radius: 10px; }
+      .more-grid li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+      @media (max-width: 640px) { .more-grid { grid-template-columns: 1fr; } }
+      .more-grid .mi { width: 34px; height: 34px; border-radius: 9px; background: var(--brand-soft); color: var(--brand-hover); display: grid; place-items: center; }
+      .more-grid strong { display: block; font-size: 0.92rem; }
+      .more-grid span { display: block; font-size: 0.82rem; color: var(--muted); line-height: 1.3; margin-top: 2px; }
+      .felip-app-footer {
+        position: fixed; right: 0; bottom: 0; left: 0; z-index: 10; display: flex; align-items: center;
+        justify-content: flex-start; gap: 8px; padding: 7px clamp(16px, 3vw, 38px) 8px; border-top: 1px solid #d8e3e1;
+        background: rgba(241, 245, 244, 0.97); backdrop-filter: blur(8px); color: #64748b; font-size: 0.82em;
+        line-height: 1.22; text-align: left;
+      }
+      .felip-license-image-link { display: block; line-height: 0; }
+      .felip-license-image { display: block; width: 78px; height: auto; }
+      .felip-footer-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+      .felip-footer-text p { margin: 0; }
+      .felip-footer-text a { color: inherit; font-weight: 600; text-decoration: none; }
+      .felip-footer-text a:hover { color: var(--brand); }
+      @media (max-width: 560px) {
+        .top-tools { margin-left: 0; width: 100%; }
+        .card { padding: 16px; }
+        .lead, .note { text-align: left; }
+        body { padding-bottom: 80px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page-wrap">
+      <div>
+        <section class="card">
+          <div class="title-row">
+            <img src="./favicon.svg" alt="" />
+            <div>
+              <h1>Captura</h1>
+              <p class="subtitle" data-i18n="subtitle">Pàgines web senceres en PDF, imatge o document net</p>
+            </div>
+            <div class="top-tools">
+              <label class="lang-picker">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <select id="lang-select" aria-label="Idioma">
+                  <option value="ca" lang="ca">Català</option>
+                  <option value="es" lang="es">Castellano</option>
+                  <option value="eu" lang="eu">Euskara</option>
+                  <option value="gl" lang="gl">Galego</option>
+                  <option value="en" lang="en">English</option>
+                  <option value="fr" lang="fr">Français</option>
+                  <option value="it" lang="it">Italiano</option>
+                  <option value="pt" lang="pt">Português</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <p class="lead" data-i18n="lead"></p>
+          <div class="pills">
+            <span class="pill" data-i18n="pill1"></span>
+            <span class="pill" data-i18n="pill2"></span>
+            <span class="pill" data-i18n="pill3"></span>
+            <span class="pill" data-i18n="pill4"></span>
+          </div>
+          <div class="cta-row">
+            <a class="btn-main" href="https://github.com/felipsarroca/util-apps/raw/main/Captura/Captura-Chrome.zip" download>
+              <span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+              <span class="txt"><span data-i18n="cta"></span><small data-i18n="ctaSub"></small></span>
+            </a>
+            <a class="btn-secondary" href="https://github.com/felipsarroca/util-apps/tree/main/Captura" target="_blank" rel="noopener noreferrer" data-i18n="source"></a>
+          </div>
+          <p class="soon" data-i18n="soon"></p>
+        </section>
+        <section class="card">
+          <h2 data-i18n="stepsTitle"></h2>
+          <ol class="steps">
+            <li><span class="num">1</span><div data-i18n-html="step1"></div></li>
+            <li><span class="num">2</span><div data-i18n-html="step2"></div></li>
+            <li><span class="num">3</span><div data-i18n-html="step3"></div></li>
+            <li><span class="num">4</span><div data-i18n-html="step4"></div></li>
+          </ol>
+          <p class="note" data-i18n-html="privacy"></p>
+        </section>
+        <section class="card more" aria-labelledby="more-title">
+          <h2 id="more-title" data-i18n="moreTitle"></h2>
+          <ul class="more-grid">
+            <li><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg></span><div><strong data-i18n="n1"></strong><span data-i18n="n1d"></span></div></li>
+            <li><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2.5M9.5 2.5h5M12 2.5V6"/></svg></span><div><strong data-i18n="n2"></strong><span data-i18n="n2d"></span></div></li>
+            <li><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></span><div><strong data-i18n="n3"></strong><span data-i18n="n3d"></span></div></li>
+            <li><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="11" rx="1.5"/><rect x="13" y="3" width="8" height="11" rx="1.5"/><rect x="3" y="16" width="8" height="5" rx="1.5"/><rect x="13" y="16" width="8" height="5" rx="1.5"/></svg></span><div><strong data-i18n="n4"></strong><span data-i18n="n4d"></span></div></li>
+            <li><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg></span><div><strong data-i18n="n5"></strong><span data-i18n="n5d"></span></div></li>
+          </ul>
+        </section>
+      </div>
+      <aside class="card" aria-labelledby="modes-title">
+        <h2 id="modes-title" data-i18n="modesTitle"></h2>
+        <ul class="modes">
+          <li><span class="mi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8.5 7h7M8.5 10.5h7M8.5 14h5"/><path d="M12 17.5v4M10 19.5l2 2 2-2"/></svg></span><div><strong data-i18n="m1"></strong><span data-i18n="m1d"></span></div></li>
+          <li><span class="mi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2"/><path d="M17 7v10"/><rect x="15.6" y="8" width="2.8" height="4.5" rx="1.4" fill="currentColor" stroke="none"/><path d="M6.5 8h6M6.5 11.5h6M6.5 15h4"/></svg></span><div><strong data-i18n="m2"></strong><span data-i18n="m2d"></span></div></li>
+          <li><span class="mi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5z"/><path d="M14 2.5v5h5"/><path d="M8.5 12h7M8.5 15.5h7M8.5 19h4"/></svg></span><div><strong data-i18n="m3"></strong><span data-i18n="m3d"></span></div></li>
+          <li><span class="mi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8.5" y="8.5" width="7" height="7" rx="1" stroke-dasharray="2 2"/></svg></span><div><strong data-i18n="m4"></strong><span data-i18n="m4d"></span></div></li>
+        </ul>
+        <p class="sub-h" data-i18n="afterTitle"></p>
+        <ul class="modes">
+          <li><span class="mi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2.5" width="11" height="14" rx="1.5"/><path d="M9 21.5h9.5a1.5 1.5 0 0 0 1.5-1.5V8"/></svg></span><div><strong data-i18n="a1"></strong><span data-i18n="a1d"></span></div></li>
+          <li><span class="mi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="1.5" fill="currentColor" stroke="none" opacity=".85"/><path d="M3 7h18v10H3z"/></svg></span><div><strong data-i18n="a2"></strong><span data-i18n="a2d"></span></div></li>
+          <li><span class="mi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19L19 5"/><path d="M10 5h9v9"/></svg></span><div><strong data-i18n="a3"></strong><span data-i18n="a3d"></span></div></li>
+          <li><span class="mi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg></span><div><strong data-i18n="a4"></strong><span data-i18n="a4d"></span></div></li>
+        </ul>
+      </aside>
+    </main>
+    <footer class="felip-app-footer">
+      <a class="felip-license-image-link" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca" target="_blank" rel="noopener noreferrer" aria-label="Llicència Creative Commons BY-NC-SA 4.0">
+        <img class="felip-license-image" src="./img/CC_BY-NC-SA.png" alt="Creative Commons BY-NC-SA" />
+      </a>
+      <div class="felip-footer-text">
+        <p>
+          <span data-i18n="by">Extensió de</span>
+          <a href="https://ja.cat/felipsarroca" target="_blank" rel="noopener noreferrer">Felip Sarroca</a>
+          · <a href="https://github.com/felipsarroca/util-apps/issues/new?template=captura.yml" target="_blank" rel="noopener noreferrer" data-i18n="bugs">Errors i suggeriments</a>
+        </p>
+        <p>
+          <span data-i18n="code">Codi:</span>
+          <a href="https://github.com/felipsarroca/util-apps/blob/main/Captura/LICENSE" target="_blank" rel="noopener noreferrer">AGPLv3</a>
+          · <span data-i18n="content">Continguts:</span>
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>
+        </p>
+      </div>
+    </footer>
+    <script>
+      const T = {
+        ca: {
+          title: 'Captura — Pàgines web senceres en PDF i imatge', langLabel: 'Idioma',
+          subtitle: 'Pàgines web senceres en PDF, imatge o document net',
+          lead: "Un clic captura tota la pàgina, també el que hi ha més avall i les converses d'IA amb desplaçament propi. Després pots retallar-la, tapar dades personals, marcar-hi fletxes i desar-la en un PDF DIN A4 que no talla les línies ni les imatges, amb el text cercable i els enllaços actius.",
+          pill1: 'PDF DIN A4 sense talls', pill2: "Converses d'IA senceres", pill3: 'Sense compte ni anuncis', pill4: 'Tot en local',
+          cta: "Descarrega l'extensió", ctaSub: 'Gratuïta · fitxer .zip', source: 'Codi font a GitHub',
+          soon: 'Aviat també a Chrome Web Store, amb actualitzacions automàtiques.',
+          stepsTitle: 'Instal·lació a Google Chrome en 4 passos',
+          step1: "Descarrega <strong>Captura-Chrome.zip</strong> i descomprimeix-lo en una carpeta que no esborraràs.",
+          step2: 'Obre <code>chrome://extensions</code> i activa el <strong>Mode de desenvolupador</strong> (a dalt a la dreta).',
+          step3: "Prem <strong>Carrega l'extensió desempaquetada</strong> i tria la carpeta.",
+          step4: 'Fixa la icona de Captura a la barra (peça del trencaclosques) i prova-la amb <kbd>Alt</kbd> + <kbd>Maj</kbd> + <kbd>C</kbd>.',
+          privacy: "<strong>Privadesa:</strong> les captures es fan i es desen al teu ordinador. Captura no té servidor, no demana cap compte i no envia res enlloc. <a href=\"./privadesa.html\">Més detalls</a>",
+          modesTitle: 'Què pot capturar',
+          m1: 'Tota la pàgina', m1d: 'De dalt a baix, sense repetir capçaleres. Al correu, amb la llista sencera i els menús.',
+          m2: 'Converses i panells', m2d: 'Marca’n un o més: una conversa d’IA, la llista del correu, el menú o la capçalera.',
+          m3: 'Un document per imprimir', m3d: 'Només el text i les imatges, sense menús ni anuncis. També en Markdown.',
+          m4: 'Una zona o el que es veu', m4d: 'Arrossega per triar exactament el que vols.',
+          afterTitle: 'I després',
+          a1: 'PDF DIN A4, A3, A5 o continu', a1d: 'Salts de pàgina intel·ligents, que pots moure a mà.',
+          a2: 'Tapar dades', a2d: "Noms, correus o notes s'esborren de debò de la imatge i del text.",
+          a3: 'Fletxes, requadres i textos', a3d: 'Per explicar un pas a pas o fer una fitxa.',
+          a4: 'Copiar i enganxar', a4d: 'Directament a Classroom, Docs, un correu o un xat.',
+          moreTitle: "També", n1: "Retall exacte i repetible", n1d: "Mides en píxels, proporcions fixes i «Repeteix l'últim retall», perquè totes les captures quedin iguals.", n2: "Compte enrere", n2d: "3 o 10 segons per capturar menús desplegables i avisos.", n3: "Estalvi de tinta", n3d: "Les pàgines fosques surten al PDF amb fons blanc; les fotos no es toquen.", n4: "Una imatge per full", n4d: "Tallades com els fulls del PDF, per a presentacions o Classroom.", n5: "Les meves captures", n5d: "Cerca-les, canvia'ls el nom, esborra les antigues o uneix-les en un PDF.",
+          by: 'Extensió de', bugs: 'Errors i suggeriments', code: 'Codi:', content: 'Continguts:'
+        },
+        es: {
+          title: 'Captura — Páginas web enteras en PDF e imagen', langLabel: 'Idioma',
+          subtitle: 'Páginas web enteras en PDF, imagen o documento limpio',
+          lead: 'Un clic captura toda la página, también lo que hay más abajo y las conversaciones de IA con desplazamiento propio. Después puedes recortarla, tapar datos personales, añadir flechas y guardarla en un PDF A4 que no corta las líneas ni las imágenes, con el texto buscable y los enlaces activos.',
+          pill1: 'PDF A4 sin cortes', pill2: 'Chats de IA enteros', pill3: 'Sin cuenta ni anuncios', pill4: 'Todo en local',
+          cta: 'Descarga la extensión', ctaSub: 'Gratuita · archivo .zip', source: 'Código fuente en GitHub',
+          soon: 'Pronto también en Chrome Web Store, con actualizaciones automáticas.',
+          stepsTitle: 'Instalación en Google Chrome en 4 pasos',
+          step1: 'Descarga <strong>Captura-Chrome.zip</strong> y descomprímelo en una carpeta que no vayas a borrar.',
+          step2: 'Abre <code>chrome://extensions</code> y activa el <strong>Modo de desarrollador</strong> (arriba a la derecha).',
+          step3: 'Pulsa <strong>Cargar extensión sin empaquetar</strong> y elige la carpeta.',
+          step4: 'Fija el icono de Captura en la barra (pieza de puzle) y pruébala con <kbd>Alt</kbd> + <kbd>Mayús</kbd> + <kbd>C</kbd>.',
+          privacy: '<strong>Privacidad:</strong> las capturas se hacen y se guardan en tu ordenador. Captura no tiene servidor, no pide ninguna cuenta y no envía nada a ninguna parte. <a href="./privadesa.html">Más detalles</a>',
+          modesTitle: 'Qué puede capturar',
+          m1: 'Toda la página', m1d: 'De arriba abajo, sin repetir cabeceras. En el correo, con la lista entera y los menús.',
+          m2: 'Chats y paneles', m2d: 'Marca uno o más: un chat de IA, la lista del correo, el menú o la cabecera.',
+          m3: 'Un documento para imprimir', m3d: 'Solo el texto y las imágenes, sin menús ni anuncios. También en Markdown.',
+          m4: 'Una zona o lo que se ve', m4d: 'Arrastra para elegir exactamente lo que quieres.',
+          afterTitle: 'Y después',
+          a1: 'PDF A4, A3, A5 o continuo', a1d: 'Saltos de página inteligentes, que puedes mover a mano.',
+          a2: 'Tapar datos', a2d: 'Nombres, correos o notas se borran de verdad de la imagen y del texto.',
+          a3: 'Flechas, recuadros y textos', a3d: 'Para explicar un paso a paso o hacer una ficha.',
+          a4: 'Copiar y pegar', a4d: 'Directamente en Classroom, Docs, un correo o un chat.',
+          moreTitle: "También", n1: "Recorte exacto y repetible", n1d: "Medidas en píxeles, proporciones fijas y «Repetir el último recorte», para que todas las capturas queden iguales.", n2: "Cuenta atrás", n2d: "3 o 10 segundos para capturar menús desplegables y avisos.", n3: "Ahorro de tinta", n3d: "Las páginas oscuras salen en el PDF con fondo blanco; las fotos no se tocan.", n4: "Una imagen por hoja", n4d: "Cortadas como las hojas del PDF, para presentaciones o Classroom.", n5: "Mis capturas", n5d: "Búscalas, cámbiales el nombre, borra las antiguas o únelas en un PDF.",
+          by: 'Extensión de', bugs: 'Errores y sugerencias', code: 'Código:', content: 'Contenidos:'
+        },
+        eu: {
+          title: 'Captura — Web-orri osoak PDF eta irudi gisa', langLabel: 'Hizkuntza',
+          subtitle: 'Web-orri osoak PDF, irudi edo dokumentu garbi gisa',
+          lead: 'Klik batek orri osoa atzematen du, beherago dagoena eta bere korritzea duten AA elkarrizketak ere bai. Gero moztu dezakezu, datu pertsonalak estali, geziak gehitu eta lerroak eta irudiak mozten ez dituen A4 PDF batean gorde, testu bilagarriarekin eta esteka aktiboekin.',
+          pill1: 'A4 PDF mozketarik gabe', pill2: 'AA elkarrizketa osoak', pill3: 'Konturik eta iragarkirik gabe', pill4: 'Dena lokalean',
+          cta: 'Deskargatu luzapena', ctaSub: 'Doakoa · .zip fitxategia', source: 'Iturburu-kodea GitHub-en',
+          soon: 'Laster Chrome Web Store-n ere, eguneratze automatikoekin.',
+          stepsTitle: 'Google Chrome-n instalatzea 4 urratsetan',
+          step1: 'Deskargatu <strong>Captura-Chrome.zip</strong> eta deskonprimatu ezabatuko ez duzun karpeta batean.',
+          step2: 'Ireki <code>chrome://extensions</code> eta aktibatu <strong>Garatzaile modua</strong> (goian eskuinean).',
+          step3: 'Sakatu <strong>Kargatu paketatu gabea</strong> eta aukeratu karpeta.',
+          step4: 'Ainguratu Capturaren ikonoa barran (puzzle-pieza) eta probatu <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> sakatuta.',
+          privacy: '<strong>Pribatutasuna:</strong> atzemateak zure ordenagailuan egiten eta gordetzen dira. Capturak ez du zerbitzaririk, ez du konturik eskatzen eta ez du ezer inora bidaltzen. <a href="./privadesa.html">Xehetasun gehiago</a>',
+          modesTitle: 'Zer atzeman dezakeen',
+          m1: 'Orri osoa', m1d: 'Goitik behera, goiburuak errepikatu gabe. Posta elektronikoan, zerrenda osoarekin eta menuekin.',
+          m2: 'Elkarrizketak eta panelak', m2d: 'Markatu bat edo gehiago: AA elkarrizketa bat, postaren zerrenda, menua edo goiburua.',
+          m3: 'Inprimatzeko dokumentua', m3d: 'Testua eta irudiak bakarrik, menurik eta iragarkirik gabe. Markdown-en ere bai.',
+          m4: 'Eremu bat edo ikusten dena', m4d: 'Arrastatu nahi duzuna zehatz aukeratzeko.',
+          afterTitle: 'Eta gero',
+          a1: 'A4, A3, A5 edo PDF jarraitua', a1d: 'Orri-jauzi adimendunak, eskuz mugi ditzakezunak.',
+          a2: 'Datuak estali', a2d: 'Izenak, helbideak edo notak benetan ezabatzen dira irudi eta testutik.',
+          a3: 'Geziak, laukiak eta testuak', a3d: 'Urratsez urrats azaltzeko edo fitxa bat egiteko.',
+          a4: 'Kopiatu eta itsatsi', a4d: 'Zuzenean Classroomen, Docsen, mezu batean edo txat batean.',
+          moreTitle: "Baita ere", n1: "Moztea zehatza eta errepikagarria", n1d: "Neurriak pixeletan, proportzio finkoak eta «Errepikatu azken moztea», atzemate guztiak berdin gera daitezen.", n2: "Atzerako kontaketa", n2d: "3 edo 10 segundo menu zabalgarriak eta abisuak atzemateko.", n3: "Tinta aurreztea", n3d: "Orri ilunak atzeko plano zuriarekin ateratzen dira PDFan; argazkiak ez dira ukitzen.", n4: "Irudi bat orri bakoitzeko", n4d: "PDFko orriak bezala moztuta, aurkezpenetarako edo Classroomerako.", n5: "Nire atzemateak", n5d: "Bilatu, aldatu izena, ezabatu zaharrak edo batu PDF batean.",
+          by: 'Luzapenaren egilea:', bugs: 'Erroreak eta iradokizunak', code: 'Kodea:', content: 'Edukiak:'
+        },
+        gl: {
+          title: 'Captura — Páxinas web enteiras en PDF e imaxe', langLabel: 'Idioma',
+          subtitle: 'Páxinas web enteiras en PDF, imaxe ou documento limpo',
+          lead: 'Un clic captura toda a páxina, tamén o que hai máis abaixo e as conversas de IA con desprazamento propio. Despois podes recortala, tapar datos persoais, engadir frechas e gardala nun PDF A4 que non corta as liñas nin as imaxes, co texto buscable e as ligazóns activas.',
+          pill1: 'PDF A4 sen cortes', pill2: 'Conversas de IA enteiras', pill3: 'Sen conta nin anuncios', pill4: 'Todo en local',
+          cta: 'Descarga a extensión', ctaSub: 'Gratuíta · ficheiro .zip', source: 'Código fonte en GitHub',
+          soon: 'Axiña tamén na Chrome Web Store, con actualizacións automáticas.',
+          stepsTitle: 'Instalación en Google Chrome en 4 pasos',
+          step1: 'Descarga <strong>Captura-Chrome.zip</strong> e descomprímeo nun cartafol que non vaias borrar.',
+          step2: 'Abre <code>chrome://extensions</code> e activa o <strong>Modo de programador</strong> (arriba á dereita).',
+          step3: 'Preme <strong>Cargar extensión descomprimida</strong> e escolle o cartafol.',
+          step4: 'Fixa a icona de Captura na barra (peza de crebacabezas) e próbaa con <kbd>Alt</kbd> + <kbd>Maiús</kbd> + <kbd>C</kbd>.',
+          privacy: '<strong>Privacidade:</strong> as capturas fanse e gárdanse no teu ordenador. Captura non ten servidor, non pide ningunha conta e non envía nada a ningures. <a href="./privadesa.html">Máis detalles</a>',
+          modesTitle: 'Que pode capturar',
+          m1: 'Toda a páxina', m1d: 'De arriba abaixo, sen repetir cabeceiras. No correo, coa lista enteira e os menús.',
+          m2: 'Conversas e paneis', m2d: 'Marca un ou máis: unha conversa de IA, a lista do correo, o menú ou a cabeceira.',
+          m3: 'Un documento para imprimir', m3d: 'Só o texto e as imaxes, sen menús nin anuncios. Tamén en Markdown.',
+          m4: 'Unha zona ou o que se ve', m4d: 'Arrastra para escoller exactamente o que queres.',
+          afterTitle: 'E despois',
+          a1: 'PDF A4, A3, A5 ou continuo', a1d: 'Saltos de páxina intelixentes, que podes mover a man.',
+          a2: 'Tapar datos', a2d: 'Nomes, correos ou notas bórranse de verdade da imaxe e do texto.',
+          a3: 'Frechas, recadros e textos', a3d: 'Para explicar un paso a paso ou facer unha ficha.',
+          a4: 'Copiar e pegar', a4d: 'Directamente en Classroom, Docs, un correo ou unha conversa.',
+          moreTitle: "Tamén", n1: "Recorte exacto e repetible", n1d: "Medidas en píxeles, proporcións fixas e «Repetir o último recorte», para que todas as capturas queden iguais.", n2: "Conta atrás", n2d: "3 ou 10 segundos para capturar menús despregables e avisos.", n3: "Aforro de tinta", n3d: "As páxinas escuras saen no PDF con fondo branco; as fotos non se tocan.", n4: "Unha imaxe por folla", n4d: "Cortadas como as follas do PDF, para presentacións ou Classroom.", n5: "As miñas capturas", n5d: "Búscaas, cámbialles o nome, borra as antigas ou úneas nun PDF.",
+          by: 'Extensión de', bugs: 'Erros e suxestións', code: 'Código:', content: 'Contidos:'
+        },
+        en: {
+          title: 'Captura — Full web pages as PDF and image', langLabel: 'Language',
+          subtitle: 'Full web pages as a PDF, an image or a clean document',
+          lead: 'One click captures the whole page, including everything further down and AI chats with their own scroll bar. Then you can crop it, cover personal data, add arrows and save it as an A4 PDF that never cuts through lines or images, with searchable text and working links.',
+          pill1: 'A4 PDF without cuts', pill2: 'Whole AI chats', pill3: 'No account, no ads', pill4: 'Everything stays local',
+          cta: 'Download the extension', ctaSub: 'Free · .zip file', source: 'Source code on GitHub',
+          soon: 'Coming soon to the Chrome Web Store, with automatic updates.',
+          stepsTitle: 'Install it in Google Chrome in 4 steps',
+          step1: 'Download <strong>Captura-Chrome.zip</strong> and unzip it into a folder you will keep.',
+          step2: 'Open <code>chrome://extensions</code> and turn on <strong>Developer mode</strong> (top right).',
+          step3: 'Click <strong>Load unpacked</strong> and choose the folder.',
+          step4: 'Pin the Captura icon to the toolbar (puzzle piece) and try it with <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd>.',
+          privacy: '<strong>Privacy:</strong> captures are made and stored on your computer. Captura has no server, asks for no account and sends nothing anywhere. <a href="./privadesa.html">More details</a>',
+          modesTitle: 'What it can capture',
+          m1: 'The whole page', m1d: 'Top to bottom, without repeating headers. In your inbox, with the whole list and the menus.',
+          m2: 'Chats and panels', m2d: 'Tick one or more: an AI chat, the inbox list, the menu or the header.',
+          m3: 'A printable document', m3d: 'Just the text and images, without menus or ads. Also as Markdown.',
+          m4: 'An area or what you see', m4d: 'Drag to pick exactly what you want.',
+          afterTitle: 'And then',
+          a1: 'A4, A3, A5 or continuous PDF', a1d: 'Smart page breaks that you can move by hand.',
+          a2: 'Cover data', a2d: 'Names, emails or grades are truly erased from the image and the text.',
+          a3: 'Arrows, boxes and text', a3d: 'To explain a step-by-step or build a worksheet.',
+          a4: 'Copy and paste', a4d: 'Straight into Classroom, Docs, an email or a chat.',
+          moreTitle: "Also", n1: "Exact, repeatable crop", n1d: "Sizes in pixels, fixed proportions and “Repeat last crop”, so every capture comes out the same.", n2: "Countdown", n2d: "3 or 10 seconds to capture drop-down menus and pop-up messages.", n3: "Ink saver", n3d: "Dark pages come out with a white background in the PDF; photos are left as they are.", n4: "One image per sheet", n4d: "Cut like the PDF sheets, for slides or Classroom.", n5: "My captures", n5d: "Search them, rename them, delete old ones or merge them into a PDF.",
+          by: 'Extension by', bugs: 'Bugs and suggestions', code: 'Code:', content: 'Content:'
+        },
+        fr: {
+          title: 'Captura — Pages web entières en PDF et image', langLabel: 'Langue',
+          subtitle: 'Pages web entières en PDF, image ou document épuré',
+          lead: "Un clic capture toute la page, y compris ce qui se trouve plus bas et les conversations d'IA qui ont leur propre défilement. Ensuite, vous pouvez la recadrer, masquer des données personnelles, ajouter des flèches et l'enregistrer dans un PDF A4 qui ne coupe ni les lignes ni les images, avec un texte consultable et des liens actifs.",
+          pill1: 'PDF A4 sans coupures', pill2: "Conversations d'IA entières", pill3: 'Sans compte ni publicité', pill4: 'Tout en local',
+          cta: "Télécharger l'extension", ctaSub: 'Gratuite · fichier .zip', source: 'Code source sur GitHub',
+          soon: 'Bientôt aussi sur le Chrome Web Store, avec des mises à jour automatiques.',
+          stepsTitle: 'Installation dans Google Chrome en 4 étapes',
+          step1: 'Téléchargez <strong>Captura-Chrome.zip</strong> et décompressez-le dans un dossier que vous garderez.',
+          step2: 'Ouvrez <code>chrome://extensions</code> et activez le <strong>Mode développeur</strong> (en haut à droite).',
+          step3: "Cliquez sur <strong>Charger l'extension non empaquetée</strong> et choisissez le dossier.",
+          step4: "Épinglez l'icône de Captura dans la barre (pièce de puzzle) et essayez-la avec <kbd>Alt</kbd> + <kbd>Maj</kbd> + <kbd>C</kbd>.",
+          privacy: "<strong>Confidentialité :</strong> les captures sont faites et gardées sur votre ordinateur. Captura n'a pas de serveur, ne demande aucun compte et n'envoie rien nulle part. <a href=\"./privadesa.html\">Plus de détails</a>",
+          modesTitle: 'Ce qu’elle peut capturer',
+          m1: 'Toute la page', m1d: 'De haut en bas, sans répéter les en-têtes. Dans la messagerie, avec toute la liste et les menus.',
+          m2: 'Conversations et panneaux', m2d: 'Cochez-en un ou plusieurs : une conversation d’IA, la liste des e-mails, le menu ou l’en-tête.',
+          m3: 'Un document à imprimer', m3d: 'Seulement le texte et les images, sans menus ni publicités. Aussi en Markdown.',
+          m4: 'Une zone ou ce qui est visible', m4d: 'Faites glisser pour choisir exactement ce que vous voulez.',
+          afterTitle: 'Et ensuite',
+          a1: 'PDF A4, A3, A5 ou continu', a1d: 'Sauts de page intelligents, que vous pouvez déplacer à la main.',
+          a2: 'Masquer des données', a2d: "Noms, courriels ou notes sont réellement effacés de l'image et du texte.",
+          a3: 'Flèches, cadres et textes', a3d: 'Pour expliquer une démarche pas à pas ou créer une fiche.',
+          a4: 'Copier et coller', a4d: 'Directement dans Classroom, Docs, un courriel ou une discussion.',
+          moreTitle: "Aussi", n1: "Recadrage exact et répétable", n1d: "Dimensions en pixels, proportions fixes et « Répéter le dernier recadrage », pour que toutes les captures soient identiques.", n2: "Compte à rebours", n2d: "3 ou 10 secondes pour capturer les menus déroulants et les messages.", n3: "Économie d’encre", n3d: "Les pages sombres sortent dans le PDF sur fond blanc ; les photos ne sont pas modifiées.", n4: "Une image par feuille", n4d: "Découpées comme les feuilles du PDF, pour des présentations ou Classroom.", n5: "Mes captures", n5d: "Recherchez-les, renommez-les, supprimez les anciennes ou réunissez-les dans un PDF.",
+          by: 'Extension de', bugs: 'Bugs et suggestions', code: 'Code :', content: 'Contenus :'
+        },
+        it: {
+          title: 'Captura — Pagine web intere in PDF e immagine', langLabel: 'Lingua',
+          subtitle: 'Pagine web intere in PDF, immagine o documento pulito',
+          lead: "Un clic cattura tutta la pagina, anche quello che c'è più in basso e le chat con l'IA che hanno uno scorrimento proprio. Poi puoi ritagliarla, coprire i dati personali, aggiungere frecce e salvarla in un PDF A4 che non taglia righe né immagini, con il testo ricercabile e i link attivi.",
+          pill1: 'PDF A4 senza tagli', pill2: "Chat con l'IA intere", pill3: 'Senza account né pubblicità', pill4: 'Tutto in locale',
+          cta: "Scarica l'estensione", ctaSub: 'Gratuita · file .zip', source: 'Codice sorgente su GitHub',
+          soon: 'Presto anche sul Chrome Web Store, con aggiornamenti automatici.',
+          stepsTitle: 'Installazione su Google Chrome in 4 passaggi',
+          step1: 'Scarica <strong>Captura-Chrome.zip</strong> ed estrailo in una cartella che non cancellerai.',
+          step2: 'Apri <code>chrome://extensions</code> e attiva la <strong>Modalità sviluppatore</strong> (in alto a destra).',
+          step3: "Premi <strong>Carica estensione non pacchettizzata</strong> e scegli la cartella.",
+          step4: "Fissa l'icona di Captura nella barra (pezzo di puzzle) e provala con <kbd>Alt</kbd> + <kbd>Maiusc</kbd> + <kbd>C</kbd>.",
+          privacy: '<strong>Privacy:</strong> le catture si fanno e si salvano sul tuo computer. Captura non ha server, non chiede nessun account e non invia niente da nessuna parte. <a href="./privadesa.html">Più dettagli</a>',
+          modesTitle: 'Cosa può catturare',
+          m1: 'Tutta la pagina', m1d: 'Dall’alto in basso, senza ripetere le intestazioni. Nella posta, con tutto l’elenco e i menu.',
+          m2: 'Chat e pannelli', m2d: 'Selezionane uno o più: una chat di IA, l’elenco della posta, il menu o l’intestazione.',
+          m3: 'Un documento da stampare', m3d: 'Solo il testo e le immagini, senza menu né pubblicità. Anche in Markdown.',
+          m4: 'Una zona o ciò che si vede', m4d: 'Trascina per scegliere esattamente ciò che vuoi.',
+          afterTitle: 'E poi',
+          a1: 'PDF A4, A3, A5 o continuo', a1d: 'Interruzioni di pagina intelligenti, che puoi spostare a mano.',
+          a2: 'Coprire i dati', a2d: "Nomi, email o voti vengono cancellati davvero dall'immagine e dal testo.",
+          a3: 'Frecce, riquadri e testi', a3d: 'Per spiegare un passo dopo passo o creare una scheda.',
+          a4: 'Copia e incolla', a4d: 'Direttamente in Classroom, Docs, un’email o una chat.',
+          moreTitle: "Inoltre", n1: "Ritaglio esatto e ripetibile", n1d: "Misure in pixel, proporzioni fisse e «Ripeti l’ultimo ritaglio», perché tutte le catture vengano uguali.", n2: "Conto alla rovescia", n2d: "3 o 10 secondi per catturare menu a tendina e avvisi.", n3: "Risparmio d’inchiostro", n3d: "Le pagine scure escono nel PDF con sfondo bianco; le foto non si toccano.", n4: "Un’immagine per foglio", n4d: "Tagliate come i fogli del PDF, per presentazioni o Classroom.", n5: "Le mie catture", n5d: "Cercale, rinominale, elimina le vecchie o uniscile in un PDF.",
+          by: 'Estensione di', bugs: 'Errori e suggerimenti', code: 'Codice:', content: 'Contenuti:'
+        },
+        pt: {
+          title: 'Captura — Páginas web inteiras em PDF e imagem', langLabel: 'Idioma',
+          subtitle: 'Páginas web inteiras em PDF, imagem ou documento limpo',
+          lead: 'Um clique captura a página inteira, também o que está mais abaixo e as conversas de IA com deslocamento próprio. Depois pode recortá-la, tapar dados pessoais, acrescentar setas e guardá-la num PDF A4 que não corta linhas nem imagens, com texto pesquisável e ligações ativas.',
+          pill1: 'PDF A4 sem cortes', pill2: 'Conversas de IA inteiras', pill3: 'Sem conta nem anúncios', pill4: 'Tudo em local',
+          cta: 'Descarregar a extensão', ctaSub: 'Gratuita · ficheiro .zip', source: 'Código-fonte no GitHub',
+          soon: 'Em breve também na Chrome Web Store, com atualizações automáticas.',
+          stepsTitle: 'Instalação no Google Chrome em 4 passos',
+          step1: 'Descarregue <strong>Captura-Chrome.zip</strong> e descomprima-o numa pasta que não vá apagar.',
+          step2: 'Abra <code>chrome://extensions</code> e ative o <strong>Modo de programador</strong> (canto superior direito).',
+          step3: 'Clique em <strong>Carregar expandida</strong> e escolha a pasta.',
+          step4: 'Fixe o ícone do Captura na barra (peça de puzzle) e experimente com <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd>.',
+          privacy: '<strong>Privacidade:</strong> as capturas são feitas e guardadas no seu computador. O Captura não tem servidor, não pede nenhuma conta e não envia nada para lado nenhum. <a href="./privadesa.html">Mais detalhes</a>',
+          modesTitle: 'O que pode capturar',
+          m1: 'A página inteira', m1d: 'De cima a baixo, sem repetir cabeçalhos. No e-mail, com a lista inteira e os menus.',
+          m2: 'Conversas e painéis', m2d: 'Marque um ou mais: uma conversa de IA, a lista do e-mail, o menu ou o cabeçalho.',
+          m3: 'Um documento para imprimir', m3d: 'Só o texto e as imagens, sem menus nem anúncios. Também em Markdown.',
+          m4: 'Uma área ou o que se vê', m4d: 'Arraste para escolher exatamente o que quer.',
+          afterTitle: 'E depois',
+          a1: 'PDF A4, A3, A5 ou contínuo', a1d: 'Quebras de página inteligentes, que pode mover à mão.',
+          a2: 'Tapar dados', a2d: 'Nomes, e-mails ou notas são apagados de verdade da imagem e do texto.',
+          a3: 'Setas, molduras e textos', a3d: 'Para explicar um passo a passo ou fazer uma ficha.',
+          a4: 'Copiar e colar', a4d: 'Diretamente no Classroom, no Docs, num e-mail ou numa conversa.',
+          moreTitle: "Também", n1: "Recorte exato e repetível", n1d: "Medidas em píxeis, proporções fixas e «Repetir o último recorte», para que todas as capturas fiquem iguais.", n2: "Contagem decrescente", n2d: "3 ou 10 segundos para capturar menus pendentes e avisos.", n3: "Poupança de tinta", n3d: "As páginas escuras saem no PDF com fundo branco; as fotos não são alteradas.", n4: "Uma imagem por folha", n4d: "Cortadas como as folhas do PDF, para apresentações ou Classroom.", n5: "As minhas capturas", n5d: "Pesquise-as, mude-lhes o nome, apague as antigas ou junte-as num PDF.",
+          by: 'Extensão de', bugs: 'Erros e sugestões', code: 'Código:', content: 'Conteúdos:'
+        }
+      };
+      // Idioma: ?lang= > triat abans > navegador (anglès si no en parla cap)
+      function detectLang() {
+        const q = new URLSearchParams(location.search).get('lang');
+        if (q && T[q]) return q;
+        try { const saved = localStorage.getItem('captura_page_lang'); if (saved && T[saved]) return saved; } catch (e) {}
+        const tags = [...(navigator.languages || []), navigator.language].filter(Boolean);
+        if (!tags.length) return 'ca';
+        for (const tag of tags) { const base = tag.toLowerCase().split(/[-_]/)[0]; if (T[base]) return base; }
+        return 'en';
+      }
+      let lang = detectLang();
+      function applyLang() {
+        const d = T[lang];
+        document.documentElement.lang = lang;
+        document.title = d.title;
+        document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = d[el.dataset.i18n]; });
+        document.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = d[el.dataset.i18nHtml]; });
+        const sel = document.getElementById('lang-select');
+        sel.value = lang;
+        sel.setAttribute('aria-label', d.langLabel);
+        document.querySelectorAll('a[href^="./privadesa.html"]').forEach((a) => { a.href = './privadesa.html?lang=' + lang; });
+      }
+      document.getElementById('lang-select').addEventListener('change', (e) => {
+        lang = e.target.value;
+        try { localStorage.setItem('captura_page_lang', lang); } catch (err) {}
+        applyLang();
+      });
+      applyLang();
+    </script>
+  </body>
+</html>

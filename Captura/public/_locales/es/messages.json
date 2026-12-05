@@ -1,0 +1,26 @@
+{
+  "extName": {
+    "message": "Captura — Páginas web enteras en PDF e imagen",
+    "description": "Nom de l'extensió"
+  },
+  "extDescription": {
+    "message": "Captura páginas web enteras, chats de IA y paneles con desplazamiento y los convierte en PDF A4, imágenes o documentos limpios.",
+    "description": "Descripció breu (màxim 132 caràcters)"
+  },
+  "actionTitle": {
+    "message": "Captura",
+    "description": "Text de la icona"
+  },
+  "cmdPage": {
+    "message": "Capturar toda la página"
+  },
+  "cmdRegion": {
+    "message": "Capturar una zona"
+  },
+  "cmdVisible": {
+    "message": "Capturar lo que se ve"
+  },
+  "cmdDocument": {
+    "message": "Documento para imprimir"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extName__",
+  "short_name": "Captura",
+  "version": "0.1.0",
+  "description": "__MSG_extDescription__",
+  "default_locale": "ca",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "__MSG_actionTitle__",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": ["activeTab", "scripting", "storage", "unlimitedStorage"],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+A" }
+    },
+    "capture-page": {
+      "suggested_key": { "default": "Alt+Shift+C" },
+      "description": "__MSG_cmdPage__"
+    },
+    "capture-region": {
+      "description": "__MSG_cmdRegion__"
+    },
+    "capture-visible": {
+      "description": "__MSG_cmdVisible__"
+    },
+    "clean-document": {
+      "description": "__MSG_cmdDocument__"
+    }
+  }
+}

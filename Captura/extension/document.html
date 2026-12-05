@@ -1,0 +1,101 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Captura</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <style id="pageStyle"></style>
+    <script type="module" crossorigin src="./assets/document-BZoopQdx.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/lang-D7t-vx8M.js">
+    <link rel="modulepreload" crossorigin href="./assets/ui-B1L1kAPE.js">
+    <link rel="modulepreload" crossorigin href="./assets/db-CyTmhUjz.js">
+    <link rel="modulepreload" crossorigin href="./assets/exporter-Bq6rQ73M.js">
+    <link rel="stylesheet" crossorigin href="./assets/ui-CuluL5qA.css">
+    <link rel="stylesheet" crossorigin href="./assets/document-DG_NkdxL.css">
+  </head>
+  <body>
+    <header class="top no-print">
+      <img class="logo" src="./favicon.svg" alt="" width="30" height="30" />
+      <div class="title-box">
+        <strong data-i18n="doc_heading">Document per imprimir</strong>
+        <span id="source" class="info"></span>
+      </div>
+      <div class="top-actions">
+        <span class="lang-slot"></span>
+        <a class="btn ghost" href="./library.html" target="_blank"><span data-icon="library"></span><span data-i18n="editor_library">Les meves captures</span></a>
+      </div>
+    </header>
+
+    <div class="body">
+      <main class="stage">
+        <div class="paper" id="paper">
+          <div class="loading" id="loading"><div class="spinner"></div></div>
+          <header class="doc-head" id="docHead" hidden>
+            <h1 id="docTitle"></h1>
+            <p class="doc-meta" id="docMeta"></p>
+          </header>
+          <article id="content" class="content" hidden></article>
+        </div>
+      </main>
+
+      <aside class="side no-print">
+        <section class="card save">
+          <button id="print" class="btn primary big" type="button"><span data-icon="pdf"></span><span class="txt"><strong data-i18n="doc_pdf">Desa en PDF o imprimeix</strong><small id="paperSummary"></small></span></button>
+          <div class="save-row three">
+            <button id="copy" class="btn" type="button" data-i18n-title="doc_copyTitle"><span data-icon="copy"></span><span data-i18n="save_copy">Copia</span></button>
+            <button id="saveHtml" class="btn" type="button" data-i18n-title="doc_htmlTitle"><span data-icon="html"></span>HTML</button>
+            <button id="saveMd" class="btn" type="button" data-i18n-title="doc_mdTitle"><span data-icon="markdown"></span>Markdown</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3 data-i18n="doc_fix">Ajusta el contingut</h3>
+          <div class="tool-row">
+            <button id="removeMode" class="btn" type="button" aria-pressed="false"><span data-icon="remove"></span><span data-i18n="doc_remove">Treu parts</span></button>
+            <button id="editMode" class="btn" type="button" aria-pressed="false"><span data-icon="edit"></span><span data-i18n="doc_edit">Edita el text</span></button>
+          </div>
+          <div class="tool-row">
+            <button id="undo" class="btn ghost" type="button" disabled><span data-icon="undo"></span><span data-i18n="tool_undo">Desfés</span></button>
+            <button id="pick" class="btn ghost" type="button"><span data-icon="pick"></span><span data-i18n="doc_pick">Tria una altra part</span></button>
+          </div>
+          <p class="hint" id="modeHint" hidden></p>
+        </section>
+
+        <section class="card opts">
+          <h3 data-i18n="doc_look">Aspecte</h3>
+          <div class="field"><span data-i18n="doc_size">Mida del text</span>
+            <div class="seg" id="sizeSeg"><button type="button" data-size="s">A</button><button type="button" data-size="m">A</button><button type="button" data-size="l">A</button></div>
+          </div>
+          <div class="field"><span data-i18n="doc_font">Lletra</span>
+            <div class="seg" id="fontSeg"><button type="button" data-font="sans" data-i18n="font_sans">Sense gràcia</button><button type="button" data-font="serif" data-i18n="font_serif">Amb gràcia</button></div>
+          </div>
+          <label class="check"><input type="checkbox" id="images" checked /><span data-i18n="doc_images">Imatges</span></label>
+          <label class="check"><input type="checkbox" id="links" /><span data-i18n="doc_links">Mostrar l'adreça dels enllaços en imprimir</span></label>
+          <label class="check"><input type="checkbox" id="showHead" checked /><span data-i18n="doc_header">Títol, origen i data</span></label>
+          <div class="field"><span data-i18n="pdf_paper">Paper</span>
+            <select id="paper">
+              <option value="a4">DIN A4</option>
+              <option value="a3">DIN A3</option>
+              <option value="a5">DIN A5</option>
+              <option value="letter" data-i18n="paper_letter">Carta (EUA)</option>
+            </select>
+          </div>
+          <div class="field"><span data-i18n="pdf_orientation">Orientació</span>
+            <div class="seg" id="orientSeg"><button type="button" data-orient="portrait" data-i18n="orient_portrait">Vertical</button><button type="button" data-orient="landscape" data-i18n="orient_landscape">Horitzontal</button></div>
+          </div>
+          <div class="field"><span data-i18n="pdf_margins">Marges</span>
+            <select id="margins">
+              <option value="narrow" data-i18n="margins_narrow">Estrets</option>
+              <option value="normal" data-i18n="margins_normal">Normals</option>
+              <option value="wide" data-i18n="margins_wide">Amplis</option>
+            </select>
+          </div>
+        </section>
+        <p class="privacy"><span data-icon="check"></span><span data-i18n="doc_printTip">Al quadre d'impressió, tria «Desa com a PDF» com a destinació.</span></p>
+        <footer class="cc-foot side-foot"></footer>
+      </aside>
+    </div>
+  </body>
+</html>

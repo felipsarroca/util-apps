@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Captura</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="hero">
+        <img src="./favicon.svg" alt="" width="64" height="64" />
+        <div class="hero-text">
+          <h1 data-i18n="welcome_title">Captura ja és al teu Chrome</h1>
+          <p data-i18n="welcome_lead">Captura pàgines senceres i converteix-les en un PDF ben paginat, una imatge o un document per imprimir.</p>
+        </div>
+        <span class="lang-slot"></span>
+      </header>
+
+      <ol class="steps">
+        <li class="step">
+          <span class="num">1</span>
+          <div class="pic"><span class="chip"><span data-icon="puzzle"></span></span><span class="arrow"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="chip on"><span data-icon="pin"></span></span></div>
+          <h2 data-i18n="welcome_pin">Fixa la icona</h2>
+          <p data-i18n="welcome_pinText">Fes clic a la peça del trencaclosques de la barra de Chrome i després a la xinxeta de Captura.</p>
+        </li>
+        <li class="step">
+          <span class="num">2</span>
+          <div class="pic"><kbd id="key">Alt + Maj + C</kbd><span class="chip" id="keyIcon" hidden><span data-icon="keyboard"></span></span></div>
+          <h2 data-i18n="welcome_shortcut">Captura amb el teclat</h2>
+          <p data-i18n="welcome_shortcutText">Aquesta drecera captura tota la pàgina sense obrir el menú.</p>
+          <button id="shortcuts" class="link-btn" type="button" data-i18n="settings_shortcuts">Canviar les dreceres de teclat</button>
+        </li>
+        <li class="step">
+          <span class="num">3</span>
+          <div class="pic"><span class="chip"><span data-icon="download"></span></span><span class="chip"><span data-icon="library"></span></span></div>
+          <h2 data-i18n="welcome_where">On queden les captures</h2>
+          <p data-i18n="welcome_whereText">Els PDF i les imatges es desen a la carpeta de baixades. Les últimes captures també queden a «Les meves captures».</p>
+        </li>
+      </ol>
+
+      <footer class="foot">
+        <p class="privacy"><span data-icon="shield"></span><span data-i18n="privacy_local">Tot es fa al teu ordinador. No s'envia res enlloc.</span></p>
+        <div class="actions">
+          <a class="btn ghost" id="web" href="https://ja.cat/captures" target="_blank" rel="noopener" data-i18n="help_web">Web de Captura</a>
+          <button id="library" class="btn primary" type="button"><span data-icon="library"></span><span data-i18n="editor_library">Les meves captures</span></button>
+        </div>
+      </footer>
+      <footer class="cc-foot"></footer>
+    </main>
+    <script type="module" src="../src/welcome/welcome.ts"></script>
+  </body>
+</html>

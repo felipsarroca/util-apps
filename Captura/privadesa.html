@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privadesa · Captura</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <style>
+      body { margin: 0; background: #f1f5f4; color: #0f172a; font: 16px/1.55 Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+      main { max-width: 780px; margin: 0 auto; padding: 22px 20px 48px; }
+      .card { background: #fff; border: 1px solid #d8e3e1; border-radius: 14px; padding: 22px 26px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+      .card + .card { margin-top: 16px; }
+      header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+      header img { width: 40px; height: 40px; }
+      header a { margin-left: auto; color: #0f766e; font-weight: 600; text-decoration: none; font-size: 0.92rem; }
+      h1 { font-size: 1.4rem; margin: 0; }
+      h2 { font-size: 1.05rem; margin: 20px 0 6px; }
+      h2:first-child { margin-top: 0; }
+      p, li { text-align: justify; color: #334155; font-size: 0.95rem; }
+      ul { padding-left: 20px; }
+      table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+      th, td { border: 1px solid #d8e3e1; padding: 7px 10px; text-align: left; vertical-align: top; }
+      th { background: #f1f5f4; }
+      small { color: #64748b; }
+      code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: 0.88em; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="./favicon.svg" alt="" />
+        <h1>Privadesa de Captura</h1>
+        <a href="./index.html">← Captura</a>
+      </header>
+      <section class="card">
+        <h2>En una frase</h2>
+        <p>Captura fa les captures, els PDF i els documents dins del teu navegador i els desa només al teu ordinador. No té servidor, no demana cap compte, no fa estadístiques d'ús i no envia cap dada a ningú, tampoc a l'autor.</p>
+
+        <h2>Què fa amb les pàgines</h2>
+        <ul>
+          <li>Només actua a la pestanya on tu fas clic a la icona o prems la drecera, i només en aquell moment (permís <code>activeTab</code>).</li>
+          <li>Per capturar una pàgina sencera, la desplaça, en fa fotografies i les uneix. Després deixa la pàgina com estava.</li>
+          <li>Llegeix el text visible i els enllaços de la pàgina per fer el PDF cercable, amb els enllaços actius, i per no tallar línies entre fulls.</li>
+          <li>Per al document per imprimir, en copia el text i les imatges principals.</li>
+        </ul>
+
+        <h2>Què desa i on</h2>
+        <table>
+          <tr><th>Dada</th><th>On es desa</th><th>Quant de temps</th></tr>
+          <tr><td>Captures recents i els canvis que hi fas (retalls, fletxes, parts tapades)</td><td>Al navegador, en aquest ordinador (IndexedDB de l'extensió)</td><td>Les 30 últimes (configurable). Les pots esborrar quan vulguis a «Les meves captures», i també s'esborren si desinstal·les l'extensió. Si desactives l'historial, només es guarda l'última.</td></tr>
+          <tr><td>Documents per imprimir</td><td>Al navegador, en aquest ordinador</td><td>Els 10 últims</td></tr>
+          <tr><td>Preferències (idioma, paper, marges...)</td><td>Al navegador (<code>chrome.storage</code>)</td><td>Fins que les canviïs o desinstal·lis l'extensió</td></tr>
+          <tr><td>PDF, imatges i fitxers que descarregues</td><td>A la carpeta de baixades</td><td>Són teus: els gestiones tu</td></tr>
+        </table>
+
+        <h2>Què no fa</h2>
+        <ul>
+          <li>No envia les captures, el text ni les adreces visitades a cap servidor.</li>
+          <li>No fa servir analítica, galetes de seguiment ni publicitat.</li>
+          <li>No llegeix cap pàgina pel seu compte ni en segon pla.</li>
+          <li>No ven ni cedeix dades, perquè no en recull.</li>
+        </ul>
+
+        <h2>Dades personals de tercers</h2>
+        <p>Si captures pàgines amb dades d'altres persones (per exemple, l'alumnat), l'eina <strong>Amaga</strong> les esborra de debò de la imatge i del text del PDF abans de compartir-lo. Fes-la servir sempre que una captura hagi de sortir del teu ordinador.</p>
+
+        <h2>Codi obert</h2>
+        <p>El codi és públic a <a href="https://github.com/felipsarroca/util-apps/tree/main/Captura">GitHub</a> (llicència AGPLv3), de manera que qualsevol persona pot comprovar tot el que diu aquesta pàgina. Dubtes o errors: <a href="https://github.com/felipsarroca/util-apps/issues/new?template=captura.yml">formulari d'errors i suggeriments</a>.</p>
+        <p><small>Última actualització: 5 de desembre de 2026.</small></p>
+      </section>
+
+      <section class="card" lang="en">
+        <h2>Privacy in English</h2>
+        <p>Captura creates screenshots, PDFs and clean documents inside your browser and stores them only on your computer. It has no server, needs no account, collects no usage statistics and sends no data to anyone, including the author. It only acts on the tab where you click its icon or press its shortcut (<code>activeTab</code>). Recent captures, your edits and your preferences are kept in the extension's local storage until you delete them or uninstall the extension. No analytics, tracking cookies or ads. The source code is public on <a href="https://github.com/felipsarroca/util-apps/tree/main/Captura">GitHub</a> (AGPLv3).</p>
+      </section>
+    </main>
+  </body>
+</html>

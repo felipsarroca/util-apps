@@ -1,0 +1,26 @@
+{
+  "extName": {
+    "message": "Captura — Web-orri osoak PDF eta irudi gisa",
+    "description": "Nom de l'extensió"
+  },
+  "extDescription": {
+    "message": "Web-orri osoak, AA elkarrizketak eta korritze-panelak atzematen ditu, eta A4 PDF, irudi edo dokumentu garbi bihurtzen ditu.",
+    "description": "Descripció breu (màxim 132 caràcters)"
+  },
+  "actionTitle": {
+    "message": "Captura",
+    "description": "Text de la icona"
+  },
+  "cmdPage": {
+    "message": "Atzeman orri osoa"
+  },
+  "cmdRegion": {
+    "message": "Atzeman eremu bat"
+  },
+  "cmdVisible": {
+    "message": "Atzeman ikusten dena"
+  },
+  "cmdDocument": {
+    "message": "Inprimatzeko dokumentua"
+  }
+}

@@ -1,0 +1,129 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Captura</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script type="module" crossorigin src="./assets/editor-BNVplOWM.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/lang-D7t-vx8M.js">
+    <link rel="modulepreload" crossorigin href="./assets/ui-B1L1kAPE.js">
+    <link rel="modulepreload" crossorigin href="./assets/compose-DVtJ4Z-M.js">
+    <link rel="modulepreload" crossorigin href="./assets/exporter-Bq6rQ73M.js">
+    <link rel="modulepreload" crossorigin href="./assets/db-CyTmhUjz.js">
+    <link rel="stylesheet" crossorigin href="./assets/ui-CuluL5qA.css">
+    <link rel="stylesheet" crossorigin href="./assets/editor-BxyKZS0d.css">
+  </head>
+  <body>
+    <header class="top">
+      <img class="logo" src="./favicon.svg" alt="" width="30" height="30" />
+      <div class="title-box">
+        <input id="title" class="title-input" type="text" spellcheck="false" data-i18n-aria="editor_titleAria" />
+        <span id="info" class="info"></span>
+      </div>
+      <div class="top-actions">
+        <span class="lang-slot"></span>
+        <a id="lib" class="btn ghost" href="./library.html" target="_blank"><span data-icon="library"></span><span data-i18n="editor_library">Les meves captures</span></a>
+        <button id="help" class="btn ghost icon-only" type="button" data-i18n-title="help_title"><span data-icon="help"></span></button>
+      </div>
+    </header>
+
+    <div class="body">
+      <nav class="tools" id="tools" role="toolbar" aria-orientation="vertical"></nav>
+
+      <main class="stage">
+        <div class="viewbar">
+          <div class="seg" id="viewSeg" role="group">
+            <button type="button" data-view="image" aria-pressed="true"><span data-icon="image"></span><span data-i18n="view_image">Imatge</span></button>
+            <button type="button" data-view="pages" aria-pressed="false"><span data-icon="pages"></span><span id="pagesLabel" data-i18n="view_pages">Fulls</span></button>
+          </div>
+          <div id="toolOptions" class="tool-options"></div>
+          <div class="viewbar-right">
+            <button id="uncrop" type="button" class="btn ghost" hidden><span data-icon="crop"></span><span data-i18n="editor_uncrop">Treu el retall</span></button>
+            <button id="resetBreaks" type="button" class="btn ghost" hidden><span data-i18n="editor_resetBreaks">Salts automàtics</span></button>
+            <label class="zoom"><span data-icon="zoom"></span>
+              <select id="zoom" data-i18n-aria="editor_zoom">
+                <option value="fit" data-i18n="zoom_fit">Ajusta</option>
+                <option value="0.5">50 %</option>
+                <option value="0.75">75 %</option>
+                <option value="1">100 %</option>
+                <option value="1.5">150 %</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div id="notice" class="notice" hidden></div>
+        <div class="scroll" id="scroll">
+          <div class="loading" id="loading"><div class="spinner"></div><span data-i18n="editor_loading">Preparant la captura…</span></div>
+          <div class="sheet" id="sheet" hidden>
+            <div class="inner" id="inner">
+              <div class="tiles" id="tiles"></div>
+              <svg class="overlay" id="overlay" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+            <div class="breaks" id="breaks"></div>
+          </div>
+        </div>
+      </main>
+
+      <aside class="side">
+        <section class="card save">
+          <h2 data-i18n="save_title">Desa o comparteix</h2>
+          <button id="savePdf" class="btn primary big" type="button"><span data-icon="pdf"></span><span class="txt"><strong data-i18n="save_pdf">PDF</strong><small id="pdfSummary"></small></span></button>
+          <div class="save-row">
+            <button id="saveImg" class="btn big2" type="button"><span data-icon="image"></span><span class="txt"><strong data-i18n="save_image">Imatge</strong><small id="imgSummary">PNG</small></span></button>
+            <button id="copy" class="btn big2" type="button"><span data-icon="copy"></span><span class="txt"><strong data-i18n="save_copy">Copia</strong><small data-i18n="save_copyHint">per enganxar</small></span></button>
+          </div>
+        </section>
+
+        <section class="card opts">
+          <h3 data-i18n="pdf_options">Opcions del PDF</h3>
+          <div class="field"><span data-i18n="pdf_paper">Paper</span>
+            <select id="paper">
+              <option value="a4">DIN A4</option>
+              <option value="a3">DIN A3</option>
+              <option value="a5">DIN A5</option>
+              <option value="letter" data-i18n="paper_letter">Carta (EUA)</option>
+              <option value="continuous" data-i18n="paper_continuous">Continu (sense fulls)</option>
+            </select>
+          </div>
+          <div class="field" id="orientRow"><span data-i18n="pdf_orientation">Orientació</span>
+            <div class="seg" id="orientSeg" role="group">
+              <button type="button" data-orient="portrait" data-i18n="orient_portrait">Vertical</button>
+              <button type="button" data-orient="landscape" data-i18n="orient_landscape">Horitzontal</button>
+            </div>
+          </div>
+          <div class="field" id="marginRow"><span data-i18n="pdf_margins">Marges</span>
+            <select id="margins">
+              <option value="none" data-i18n="margins_none">Sense marges</option>
+              <option value="narrow" data-i18n="margins_narrow">Estrets</option>
+              <option value="normal" data-i18n="margins_normal">Normals</option>
+            </select>
+          </div>
+          <label class="check" id="smartRow"><input type="checkbox" id="smart" /><span data-i18n="pdf_smart">No tallar textos ni imatges</span></label>
+          <label class="check" id="headerRow"><input type="checkbox" id="header" /><span data-i18n="pdf_header">Títol, adreça i data</span></label>
+          <label class="check" id="numbersRow"><input type="checkbox" id="numbers" /><span data-i18n="pdf_numbers">Números de pàgina</span></label>
+          <label class="check"><input type="checkbox" id="textLayer" /><span data-i18n="pdf_text">Text seleccionable i cercable</span></label>
+          <label class="check"><input type="checkbox" id="lossless" /><span data-i18n="pdf_lossless">Màxima qualitat (fitxer més gran)</span></label>
+          <label class="check" data-i18n-title="pdf_inkTitle"><input type="checkbox" id="inkSaver" /><span data-i18n="pdf_ink">Estalvi de tinta (fons blanc)</span></label>
+          <p class="tip" id="cropTip" data-i18n="tip_crop">Consell: retalla els laterals perquè el text es vegi més gran al paper.</p>
+        </section>
+
+        <section class="card opts">
+          <h3 data-i18n="img_options">Format de la imatge</h3>
+          <div class="seg wide" id="formatSeg" role="group">
+            <button type="button" data-format="png">PNG</button>
+            <button type="button" data-format="jpeg">JPG</button>
+            <button type="button" data-format="webp">WebP</button>
+          </div>
+          <label class="check"><input type="checkbox" id="imgSplit" /><span data-i18n="img_split">Un fitxer per full, com al PDF</span></label>
+        </section>
+
+        <p class="privacy"><span data-icon="check"></span><span data-i18n="privacy_local">Tot es fa al teu ordinador. No s'envia res enlloc.</span></p>
+        <footer class="cc-foot side-foot"></footer>
+      </aside>
+    </div>
+
+    <dialog id="helpDialog" class="modal"></dialog>
+  </body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Captura</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="top">
+      <img class="logo" src="./favicon.svg" alt="" width="30" height="30" />
+      <div class="title-box">
+        <strong data-i18n="lib_title">Les meves captures</strong>
+        <span class="info" data-i18n="lib_subtitle">Guardades només en aquest ordinador</span>
+      </div>
+      <span class="lang-slot"></span>
+    </header>
+    <div class="bar">
+      <div class="bar-left">
+        <label class="search"><span data-icon="search"></span><input id="search" type="search" data-i18n-placeholder="lib_search" data-i18n-aria="lib_search" placeholder="Cerca per títol o web" /></label>
+        <select id="pickSel" data-i18n-aria="lib_select">
+          <option value="" data-i18n="lib_pick">Selecciona…</option>
+          <option value="all" data-i18n="lib_pickAll">Totes les que es veuen</option>
+          <option value="week" data-i18n="lib_pickWeek">Les de fa més d'una setmana</option>
+          <option value="month" data-i18n="lib_pickMonth">Les de fa més d'un mes</option>
+          <option value="none" data-i18n="lib_pickNone">Cap</option>
+        </select>
+        <span id="count" class="count"></span>
+      </div>
+      <div class="bar-actions">
+        <button id="merge" class="btn primary" type="button" disabled><span data-icon="merge"></span><span data-i18n="lib_merge">Uneix en un PDF</span></button>
+        <button id="delSel" class="btn danger" type="button" disabled><span data-icon="trash"></span><span data-i18n="lib_delete">Esborra</span></button>
+      </div>
+    </div>
+    <main class="grid" id="grid"></main>
+    <p class="empty" id="noResults" hidden data-i18n="lib_noResults">Cap captura coincideix amb la cerca.</p>
+    <p class="empty" id="empty" hidden data-i18n="lib_empty">Encara no hi ha cap captura. Obre una pàgina web i fes clic a la icona de Captura.</p>
+    <footer class="cc-foot page-foot"></footer>
+    <script type="module" src="../src/library/library.ts"></script>
+  </body>
+</html>
