@@ -44,9 +44,9 @@ Extensió de Chrome (Manifest V3) per capturar pàgines web senceres, converses 
      - targeta al menú d'util-apps;
      - commit i push.
    - Chrome Web Store: Felip ha creat l'element (ID `gcibaniaodijfoioaifhiclmjbldgeln`) i l'omple i l'envia a revisió ell mateix, perquè Chrome no deixa que cap extensió automatitzi la consola de la botiga.
-   - Quan la botiga l'aprovi:
-     - posar l'ID a `STORE_ID` d'`index.html`: el botó principal passa a ser «Afegeix-la a Chrome» i el .zip queda com a instal·lació manual;
-     - posar l'enllaç de la botiga al README.
+   - La web ja apunta a la botiga (`STORE_ID` a `index.html`, per decisió de Felip, abans de l'aprovació): el botó principal és «Afegeix-la a Chrome» i el .zip queda com a instal·lació manual. Si la botiga el rebutgés, buideu `STORE_ID` i el botó torna a ser el .zip.
+   - La galeria de la web comença pel vídeo (portada `img/video-miniatura.webp`, YouTube sense galetes en clicar).
+   - La botiga només admet l'enllaç llarg de YouTube (`youtube.com/watch?v=`), no `youtu.be`.
 1. Que Felip la provi al seu Chrome amb ChatGPT, Gemini, Claude, NotebookLM i Classroom reals. Els selectors de converses d'IA (`src/content/reader.ts`, `chatTurns`) no s'han pogut provar amb comptes reals.
 2. Nom: es manté «Captura».
 3. Vídeo:

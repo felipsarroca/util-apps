@@ -1,7 +1,8 @@
 # Captura — Pàgines web senceres en PDF i imatge
 
 - **Pàgina web:** <https://ja.cat/captures>
-- **Vídeo de presentació (55 s):** <https://youtu.be/55_4jXmxHN0> (també a [store/captura-promocional.mp4](store/captura-promocional.mp4))
+- **Chrome Web Store:** <https://chromewebstore.google.com/detail/gcibaniaodijfoioaifhiclmjbldgeln>
+- **Vídeo de presentació (55 s):** <https://www.youtube.com/watch?v=55_4jXmxHN0> (també a [store/captura-promocional.mp4](store/captura-promocional.mp4))
 - **Privadesa:** <https://felipsarroca.github.io/util-apps/Captura/privadesa.html>
 - **Errors i suggeriments:** [formulari](https://github.com/felipsarroca/util-apps/issues/new?template=captura.yml)
 
@@ -57,7 +58,7 @@
 
 ## Com instal·lar-la
 
-Fins que sigui a Chrome Web Store:
+La manera normal és des de [Chrome Web Store](https://chromewebstore.google.com/detail/gcibaniaodijfoioaifhiclmjbldgeln). Instal·lació manual, sense la botiga:
 
 1. Descarregueu [Captura-Chrome.zip](https://github.com/felipsarroca/util-apps/raw/main/Captura/Captura-Chrome.zip) i descomprimiu-lo en una carpeta que no esborrareu.
 2. Obriu `chrome://extensions` i activeu el **Mode de desenvolupador**.
