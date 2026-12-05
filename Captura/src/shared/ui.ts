@@ -66,7 +66,7 @@ export function mountChrome(): void {
 
 export const FEEDBACK_URL = 'https://github.com/felipsarroca/util-apps/issues/new?template=captura.yml';
 /** Enllaç curt de la web de Captura. */
-export const HOME_URL = 'https://ja.cat/captures';
+export const HOME_URL = 'https://ja.cat/captura';
 export const SITE_URL = 'https://felipsarroca.github.io/util-apps/Captura/';
 export const AUTHOR_URL = 'https://ja.cat/felipsarroca';
 export const LICENSE_URL = 'https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca';

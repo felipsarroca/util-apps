@@ -7,7 +7,7 @@ Copieu cada bloc al camp corresponent de la consola de desenvolupador (<https://
 - Icona de la botiga: `public/icons/icon128.png`.
 - Captures de 1280 × 800: `store/captura-1.png` … `store/captura-5.png`, en aquest ordre.
 - Mosaic petit de 440 × 280: `store/mosaic-440x280.png`.
-- Vídeo promocional, a «Recursos localitzats» i a «Recursos globals»: `https://www.youtube.com/watch?v=55_4jXmxHN0` (la botiga no admet els enllaços curts `youtu.be`). Les captures i el mosaic també van a tots dos llocs.
+- Vídeo promocional, a «Recursos localitzats» i a «Recursos globals»: `https://www.youtube.com/watch?v=GrsznLVEFE0` (la botiga no admet els enllaços curts `youtu.be`). Les captures i el mosaic també van a tots dos llocs.
 
 ## Fitxa de la botiga (Store listing)
 

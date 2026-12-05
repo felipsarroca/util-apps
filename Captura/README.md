@@ -1,8 +1,8 @@
 # Captura — Pàgines web senceres en PDF i imatge
 
-- **Pàgina web:** <https://ja.cat/captures>
+- **Pàgina web:** <https://ja.cat/captura>
 - **Chrome Web Store:** <https://chromewebstore.google.com/detail/gcibaniaodijfoioaifhiclmjbldgeln>
-- **Vídeo de presentació (55 s):** <https://www.youtube.com/watch?v=55_4jXmxHN0> (també a [store/captura-promocional.mp4](store/captura-promocional.mp4))
+- **Vídeo de presentació (52 s):** <https://www.youtube.com/watch?v=GrsznLVEFE0> (també a [store/captura-promocional.mp4](store/captura-promocional.mp4))
 - **Privadesa:** <https://felipsarroca.github.io/util-apps/Captura/privadesa.html>
 - **Errors i suggeriments:** [formulari](https://github.com/felipsarroca/util-apps/issues/new?template=captura.yml)
 
@@ -109,7 +109,7 @@ Estructura:
 - `src/i18n/` idiomes: un fitxer per llengua a `messages/` (el català és la referència; `tests/i18n.test.ts` comprova que totes tinguin les mateixes claus i paràmetres). Els textos que es mostren dins de la pàgina són a `src/content/uiText.ts` i els del manifest, a `public/_locales/`.
 - `scripts/generate-icons.py` genera les icones.
 - `scripts/captures.py` fa les captures de la botiga i de la web (`store/captura-1…5.png`, `store/mosaic-440x280.png`; peces en brut a `store/brut/`).
-- `video/` vídeo de presentació: `animacio.html` (escenes que es dibuixen segons el temps), `mescla.py` (música pròpia, efectes i veu Matxa de `video/sortida/veu/`) i `renderitza.py` (`proves 3 12` per veure fotogrames; `video` per fer `store/captura-promocional.mp4`).
+- `video/` vídeo de presentació: `animacio.html` (escenes que es dibuixen segons el temps), `mescla.py` (música pròpia, efectes i veu Àlex d'ElevenLabs de `video/sortida/veu/`, generada amb `veu_elevenlabs.py`) i `renderitza.py` (`proves 3 12` per veure fotogrames; `video` per fer `store/captura-promocional.mp4`).
 
 ## Autoria i llicència
 

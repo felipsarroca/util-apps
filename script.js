@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         {
             name: 'Captura',
-            path: 'https://ja.cat/captures',
+            path: 'https://ja.cat/captura',
             icon: 'Captura/favicon.svg',
             description: 'Extensió de Chrome gratuïta que desa pàgines web senceres, correus i converses d’IA en un PDF DIN A4 que no talla les línies, en imatge o en un document net per imprimir.',
             category: 'Aula i avaluació'

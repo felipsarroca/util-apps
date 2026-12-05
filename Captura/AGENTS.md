@@ -37,9 +37,9 @@ Extensió de Chrome (Manifest V3) per capturar pàgines web senceres, converses 
    - Fet:
      - icona de càmera;
      - selector d'idioma i peu CC;
-     - ja.cat/captures;
+     - ja.cat/captura (ja.cat/captures es manté perquè també hi porta);
      - captures de la botiga (`scripts/captures.py`);
-     - vídeo de 55 s (`video/`), ocult a YouTube: <https://youtu.be/55_4jXmxHN0>;
+     - vídeo de 52 s (`video/`), ocult a YouTube: <https://www.youtube.com/watch?v=GrsznLVEFE0>;
      - web amb galeria, vídeo i instal·lació manual plegada;
      - targeta al menú d'util-apps;
      - commit i push.
@@ -51,7 +51,7 @@ Extensió de Chrome (Manifest V3) per capturar pàgines web senceres, converses 
 2. Nom: es manté «Captura».
 3. Vídeo:
    - `python video/mescla.py` i després `python video/renderitza.py video` (genera `store/captura-promocional.mp4`);
-   - la veu és a `video/sortida/veu/` (Matxa, Elia, 0,95);
+   - la veu és a `video/sortida/veu/`: ElevenLabs, veu **Àlex** (catalana nativa, semblant a Liam, que és la que vol Felip), model `eleven_v3`, amb `python video/veu_elevenlabs.py` (clau a `ELEVENLABS_API_KEY`; 8 frases ≈ 500 caràcters). Liam directament no pronuncia bé el català. Comproveu cada frase amb Whisper `large-v3` (el `small` s'equivoca amb aquesta veu);
    - YouTube rebutja fitxers de més de 10 MB per l'eina de pujada: es pugen en trossos de 9 MB i s'uneixen a la pàgina.
 4. Possibles millores proposades el 5-12 i no triades (Felip va triar 1, 4, 5, 6, 7, 8 i 10):
    - mida del PDF a triar (Lleuger, Normal, Màxim): ara uns 800 kB per full en JPEG 0,9;

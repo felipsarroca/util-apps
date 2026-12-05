@@ -2,168 +2,168 @@
  "scenes": {
   "s1": [
    0.0,
-   5.437
+   4.63
   ],
   "s2": [
-   5.437,
-   10.17
+   4.63,
+   9.23
   ],
   "s3": [
-   10.17,
-   17.205
+   9.23,
+   16.03
   ],
   "s4": [
-   17.205,
-   24.758
+   16.03,
+   23.23
   ],
   "s5": [
-   24.758,
-   31.805
+   23.23,
+   29.63
   ],
   "s6": [
-   31.805,
-   38.306
+   29.63,
+   35.63
   ],
   "s7": [
-   38.306,
-   46.183
+   35.63,
+   43.23
   ],
   "s8": [
-   46.183,
-   54.961
+   43.23,
+   51.63
   ]
  },
  "lines": [
   [
    0.35,
-   4.437,
+   3.63,
    "Vols guardar una pàgina web sencera, i que quedi bé en paper?"
   ],
   [
-   5.787,
-   8.77,
+   4.98,
+   6.768,
    "Amb Captura, només cal un clic."
   ],
   [
-   10.52,
-   14.805,
+   9.58,
+   13.08,
    "Tota la pàgina, de dalt a baix, sense tallar cap línia."
   ],
   [
-   17.555,
-   22.558,
+   16.38,
+   20.4,
    "També correus, converses i panells: marca els que vulguis."
   ],
   [
-   25.108,
-   30.205,
+   23.58,
+   27.82,
    "Pots retallar, amagar les dades personals i destacar el que és important."
   ],
   [
-   32.155,
-   36.706,
+   29.98,
+   33.31,
    "O la converteixes en un document net, a punt per imprimir."
   ],
   [
-   38.656,
-   44.183,
+   35.98,
+   40.773,
    "Captura és gratuïta, en català i sense compte. Tot es queda al teu ordinador."
   ],
   [
-   46.533,
-   52.361,
-   "Trobaràs Captura a la botiga de Chrome: ja.cat/captures"
+   43.58,
+   48.7,
+   "Trobaràs Captura a la botiga de Chrome: ja.cat/captura"
   ]
  ],
  "events": [
   [
    "whoosh",
-   10.17
+   9.23
   ],
   [
    "whoosh",
-   17.205
+   16.03
   ],
   [
    "whoosh",
-   24.758
+   23.23
   ],
   [
    "whoosh",
-   31.805
+   29.63
   ],
   [
    "whoosh",
-   38.306
+   35.63
   ],
   [
    "whoosh",
-   46.183
+   43.23
   ],
   [
    "click",
-   6.587
+   5.779999999999999
   ],
   [
    "click",
-   8.337
+   7.529999999999999
   ],
   [
    "click",
-   18.154999999999998
+   16.98
   ],
   [
    "click",
-   19.354999999999997
+   18.18
   ],
   [
    "click",
-   20.555
+   19.380000000000003
   ],
   [
    "paper",
-   10.37
+   9.43
   ],
   [
    "paper",
-   10.59
+   9.65
   ],
   [
    "paper",
-   10.809999999999999
+   9.87
   ],
   [
    "paper",
-   11.03
+   10.09
   ],
   [
    "paper",
-   11.25
+   10.31
   ],
   [
    "pop",
-   38.756
+   36.080000000000005
   ],
   [
    "pop",
-   39.306
+   36.63
   ],
   [
    "pop",
-   39.856
+   37.18000000000001
   ],
   [
    "pop",
-   40.406
+   37.730000000000004
   ],
   [
    "pop",
-   40.956
+   38.28000000000001
   ],
   [
    "chime",
-   46.283
+   43.33
   ]
  ],
- "duration": 54.961
+ "duration": 51.63
 }

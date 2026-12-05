@@ -26,7 +26,7 @@ LINES = [
     "Pots retallar, amagar les dades personals i destacar el que és important.",
     "O la converteixes en un document net, a punt per imprimir.",
     "Captura és gratuïta, en català i sense compte. Tot es queda al teu ordinador.",
-    "Trobaràs Captura a la botiga de Chrome: ja.cat/captures",
+    "Trobaràs Captura a la botiga de Chrome: ja.cat/captura",
 ]
 # Temps mínim de cada escena i marge després de la veu
 MIN = [4.6, 4.6, 6.8, 7.2, 6.4, 6.0, 7.6, 8.4]
