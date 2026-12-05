@@ -13,7 +13,7 @@ Copieu cada bloc al camp corresponent de la consola de desenvolupador (<https://
 
 **Nom** (surt de `_locales`): Captura — Pàgines web senceres en PDF i imatge
 
-**Categoria:** Eines (Tools) · **Idioma principal:** Català
+**Categoria:** Eines (Tools) · **Idioma principal:** Català (els altres set idiomes, a [FITXA-IDIOMES.md](./FITXA-IDIOMES.md))
 
 **Descripció:**
 

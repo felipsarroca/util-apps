@@ -47,6 +47,7 @@ Extensió de Chrome (Manifest V3) per capturar pàgines web senceres, converses 
    - La web ja apunta a la botiga (`STORE_ID` a `index.html`, per decisió de Felip, abans de l'aprovació): el botó principal és «Afegeix-la a Chrome» i el .zip queda com a instal·lació manual. Si la botiga el rebutgés, buideu `STORE_ID` i el botó torna a ser el .zip.
    - La galeria de la web comença pel vídeo (portada `img/video-miniatura.webp`, YouTube sense galetes en clicar).
    - La botiga només admet l'enllaç llarg de YouTube (`youtube.com/watch?v=`), no `youtu.be`.
+   - Mentre és pendent de revisió, la consola no deixa editar la fitxa. **Quan estigui publicada:** canviar el vídeo pel nou (`https://www.youtube.com/watch?v=GrsznLVEFE0`) a «Recursos localitzats» i «Recursos globals», i posar la descripció dels altres set idiomes (`store/FITXA-IDIOMES.md`), com a Traces.
 1. Que Felip la provi al seu Chrome amb ChatGPT, Gemini, Claude, NotebookLM i Classroom reals. Els selectors de converses d'IA (`src/content/reader.ts`, `chatTurns`) no s'han pogut provar amb comptes reals.
 2. Nom: es manté «Captura».
 3. Vídeo:
