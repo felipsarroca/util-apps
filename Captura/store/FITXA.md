@@ -1,6 +1,13 @@
 # Textos per a la fitxa de Chrome Web Store
 
-Copieu cada bloc al camp corresponent de la consola de desenvolupador (<https://chrome.google.com/webstore/devconsole>). Les captures de 1280 × 800, el mosaic de 440 × 280 i el vídeo es faran quan l'extensió estigui acabada.
+Copieu cada bloc al camp corresponent de la consola de desenvolupador (<https://chrome.google.com/webstore/devconsole>).
+
+**Imatges** (fetes amb `scripts/captures.py`):
+
+- Icona de la botiga: `public/icons/icon128.png`.
+- Captures de 1280 × 800: `store/captura-1.png` … `store/captura-5.png`, en aquest ordre.
+- Mosaic petit de 440 × 280: `store/mosaic-440x280.png`.
+- Vídeo promocional: <https://youtu.be/55_4jXmxHN0> (ocult a YouTube; original a `store/captura-promocional.mp4`).
 
 ## Fitxa de la botiga (Store listing)
 

@@ -1,12 +1,17 @@
 # Captura — Pàgines web senceres en PDF i imatge
 
-- **Pàgina web:** <https://felipsarroca.github.io/util-apps/Captura/>
+- **Pàgina web:** <https://ja.cat/captures>
+- **Vídeo de presentació (55 s):** <https://youtu.be/55_4jXmxHN0> (també a [store/captura-promocional.mp4](store/captura-promocional.mp4))
 - **Privadesa:** <https://felipsarroca.github.io/util-apps/Captura/privadesa.html>
 - **Errors i suggeriments:** [formulari](https://github.com/felipsarroca/util-apps/issues/new?template=captura.yml)
 
 **Captura** és una extensió de Google Chrome gratuïta, de codi obert i sense compte. Captura pàgines web senceres, converses d'IA i panells amb desplaçament propi, i les converteix en un PDF DIN A4 que no talla les línies ni les imatges, en una imatge o en un document net per imprimir. Tot es fa al navegador: no s'envia res a cap servidor.
 
-<!-- Captures de pantalla i vídeo: pendents fins que l'extensió estigui acabada. -->
+| | |
+|---|---|
+| ![Un clic i tens la pàgina sencera](store/captura-1.png) | ![PDF DIN A4 que no talla les línies](store/captura-2.png) |
+| ![Correus, xats i panells, sencers](store/captura-3.png) | ![Retalla, amaga i anota](store/captura-4.png) |
+| ![Només el text, llest per imprimir](store/captura-5.png) | |
 
 ---
 
@@ -102,6 +107,8 @@ Estructura:
 - `src/editor/`, `src/popup/`, `src/document/`, `src/library/`, `src/welcome/` les pantalles.
 - `src/i18n/` idiomes: un fitxer per llengua a `messages/` (el català és la referència; `tests/i18n.test.ts` comprova que totes tinguin les mateixes claus i paràmetres). Els textos que es mostren dins de la pàgina són a `src/content/uiText.ts` i els del manifest, a `public/_locales/`.
 - `scripts/generate-icons.py` genera les icones.
+- `scripts/captures.py` fa les captures de la botiga i de la web (`store/captura-1…5.png`, `store/mosaic-440x280.png`; peces en brut a `store/brut/`).
+- `video/` vídeo de presentació: `animacio.html` (escenes que es dibuixen segons el temps), `mescla.py` (música pròpia, efectes i veu Matxa de `video/sortida/veu/`) i `renderitza.py` (`proves 3 12` per veure fotogrames; `video` per fer `store/captura-promocional.mp4`).
 
 ## Autoria i llicència
 

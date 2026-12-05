@@ -33,29 +33,26 @@ Extensió de Chrome (Manifest V3) per capturar pàgines web senceres, converses 
 
 **Pendent**
 
-0. En curs (5-12, tarda), per aquest ordre:
-   1. Fet:
-      - icona nova (càmera, `scripts/generate-icons.py`);
-      - selector d'idioma a les capçaleres (`mountChrome` a `src/shared/ui.ts`);
-      - peu CC de dues línies;
-      - l'ajuda porta a `https://ja.cat/captures` (enllaç ja creat, apunta a la web de GitHub Pages).
-   2. Captures per a la botiga i la web (1280 × 800 i mosaic de 440 × 280):
-      - correu realista fet a `scripts/captures/correu.html`;
-      - falta el guió `scripts/captures.py`: Viquipèdia en català + editor en vista Fulls, emergent sobre la pàgina, panells al correu, anotacions i document per imprimir.
-   3. Pla i producció del vídeo (càlid, gratuït i en català; veu Matxa local o ElevenLabs, a consultar a Felip).
-   4. Web:
-      - posar-hi les captures i el vídeo (MP4 propi);
-      - substituir els 4 passos del .zip per un botó de Chrome Web Store, amb el .zip com a instal·lació manual fins que hi hagi l'ID de la botiga.
-
+0. Publicació (5-12, vespre):
+   - Fet:
+     - icona de càmera;
+     - selector d'idioma i peu CC;
+     - ja.cat/captures;
+     - captures de la botiga (`scripts/captures.py`);
+     - vídeo de 55 s (`video/`), ocult a YouTube: <https://youtu.be/55_4jXmxHN0>;
+     - web amb galeria, vídeo i instal·lació manual plegada;
+     - targeta al menú d'util-apps;
+     - commit i push.
+   - Chrome Web Store: Felip ha creat l'element (ID `gcibaniaodijfoioaifhiclmjbldgeln`) i l'omple i l'envia a revisió ell mateix, perquè Chrome no deixa que cap extensió automatitzi la consola de la botiga.
+   - Quan la botiga l'aprovi:
+     - posar l'ID a `STORE_ID` d'`index.html`: el botó principal passa a ser «Afegeix-la a Chrome» i el .zip queda com a instal·lació manual;
+     - posar l'enllaç de la botiga al README.
 1. Que Felip la provi al seu Chrome amb ChatGPT, Gemini, Claude, NotebookLM i Classroom reals. Els selectors de converses d'IA (`src/content/reader.ts`, `chatTurns`) no s'han pogut provar amb comptes reals.
-2. Nom definitiu. Proposta: mantenir «Captura»; alternativa, «Foli».
-3. Quan Felip digui que està acabada, i no abans:
-   - captures de pantalla i vídeo;
-   - README amb les captures;
-   - commit i push;
-   - enllaç de ja.cat;
-   - targeta al menú d'util-apps;
-   - publicació a Chrome Web Store (vegeu `store/FITXA.md`).
+2. Nom: es manté «Captura».
+3. Vídeo:
+   - `python video/mescla.py` i després `python video/renderitza.py video` (genera `store/captura-promocional.mp4`);
+   - la veu és a `video/sortida/veu/` (Matxa, Elia, 0,95);
+   - YouTube rebutja fitxers de més de 10 MB per l'eina de pujada: es pugen en trossos de 9 MB i s'uneixen a la pàgina.
 4. Possibles millores proposades el 5-12 i no triades (Felip va triar 1, 4, 5, 6, 7, 8 i 10):
    - mida del PDF a triar (Lleuger, Normal, Màxim): ara uns 800 kB per full en JPEG 0,9;
    - menú del clic dret (cal el permís `contextMenus`);

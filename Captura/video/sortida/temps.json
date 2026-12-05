@@ -1,0 +1,169 @@
+{
+ "scenes": {
+  "s1": [
+   0.0,
+   5.437
+  ],
+  "s2": [
+   5.437,
+   10.17
+  ],
+  "s3": [
+   10.17,
+   17.205
+  ],
+  "s4": [
+   17.205,
+   24.758
+  ],
+  "s5": [
+   24.758,
+   31.805
+  ],
+  "s6": [
+   31.805,
+   38.306
+  ],
+  "s7": [
+   38.306,
+   46.183
+  ],
+  "s8": [
+   46.183,
+   54.961
+  ]
+ },
+ "lines": [
+  [
+   0.35,
+   4.437,
+   "Vols guardar una pàgina web sencera, i que quedi bé en paper?"
+  ],
+  [
+   5.787,
+   8.77,
+   "Amb Captura, només cal un clic."
+  ],
+  [
+   10.52,
+   14.805,
+   "Tota la pàgina, de dalt a baix, sense tallar cap línia."
+  ],
+  [
+   17.555,
+   22.558,
+   "També correus, converses i panells: marca els que vulguis."
+  ],
+  [
+   25.108,
+   30.205,
+   "Pots retallar, amagar les dades personals i destacar el que és important."
+  ],
+  [
+   32.155,
+   36.706,
+   "O la converteixes en un document net, a punt per imprimir."
+  ],
+  [
+   38.656,
+   44.183,
+   "Captura és gratuïta, en català i sense compte. Tot es queda al teu ordinador."
+  ],
+  [
+   46.533,
+   52.361,
+   "Trobaràs Captura a la botiga de Chrome: ja.cat/captures"
+  ]
+ ],
+ "events": [
+  [
+   "whoosh",
+   10.17
+  ],
+  [
+   "whoosh",
+   17.205
+  ],
+  [
+   "whoosh",
+   24.758
+  ],
+  [
+   "whoosh",
+   31.805
+  ],
+  [
+   "whoosh",
+   38.306
+  ],
+  [
+   "whoosh",
+   46.183
+  ],
+  [
+   "click",
+   6.587
+  ],
+  [
+   "click",
+   8.337
+  ],
+  [
+   "click",
+   18.154999999999998
+  ],
+  [
+   "click",
+   19.354999999999997
+  ],
+  [
+   "click",
+   20.555
+  ],
+  [
+   "paper",
+   10.37
+  ],
+  [
+   "paper",
+   10.59
+  ],
+  [
+   "paper",
+   10.809999999999999
+  ],
+  [
+   "paper",
+   11.03
+  ],
+  [
+   "paper",
+   11.25
+  ],
+  [
+   "pop",
+   38.756
+  ],
+  [
+   "pop",
+   39.306
+  ],
+  [
+   "pop",
+   39.856
+  ],
+  [
+   "pop",
+   40.406
+  ],
+  [
+   "pop",
+   40.956
+  ],
+  [
+   "chime",
+   46.283
+  ]
+ ],
+ "duration": 54.961
+}

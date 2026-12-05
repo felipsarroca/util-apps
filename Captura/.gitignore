@@ -1,2 +1,9 @@
 # Recerca privada inicial, no es publica
 Conversa amb el ChatGPT.txt
+
+# Sortides intermèdies del vídeo (es regeneren amb video/*.py)
+video/_animacio.html
+video/sortida/prova-*.png
+video/sortida/so.wav
+video/sortida/render.log
+store/brut/article.pdf

@@ -115,6 +115,28 @@
       .more-grid .mi { width: 34px; height: 34px; border-radius: 9px; background: var(--brand-soft); color: var(--brand-hover); display: grid; place-items: center; }
       .more-grid strong { display: block; font-size: 0.92rem; }
       .more-grid span { display: block; font-size: 0.82rem; color: var(--muted); line-height: 1.3; margin-top: 2px; }
+      .btn-video { color: var(--brand-hover); border-color: #b5e2dc; background: var(--brand-soft); white-space: nowrap; cursor: pointer; font: inherit; font-weight: 600; font-size: 0.86rem; }
+      .btn-video:hover { background: #d5f0ec; }
+      .btn-video[hidden] { display: none; }
+      #video-dialog { width: min(980px, 92vw); padding: 0; border: 0; border-radius: 14px; background: #0f172a; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35); overflow: visible; }
+      #video-dialog::backdrop { background: rgba(15, 23, 42, 0.72); }
+      .video-box { position: relative; }
+      .video-frame { aspect-ratio: 16 / 9; }
+      .video-frame iframe, .video-frame video { width: 100%; height: 100%; border: 0; border-radius: 14px; display: block; background: #0f172a; }
+      .video-close { position: absolute; top: -14px; right: -14px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #fff; color: var(--text); display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25); }
+      .shot-main { display: block; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); line-height: 0; background: #f8fafc; }
+      .shot-main img { width: 100%; height: auto; aspect-ratio: 16 / 10; display: block; }
+      .shot-cap { margin: 8px 0 10px; font-size: 0.9rem; font-weight: 600; color: #134e4a; }
+      .thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+      .thumbs button { padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; cursor: pointer; background: none; line-height: 0; opacity: 0.72; transition: opacity 0.15s, border-color 0.15s; }
+      .thumbs button:hover { opacity: 1; }
+      .thumbs button[aria-current="true"] { border-color: var(--brand); opacity: 1; }
+      .thumbs img { width: 100%; height: auto; aspect-ratio: 16 / 10; display: block; }
+      .manual { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+      .manual summary { cursor: pointer; font-size: 0.86rem; font-weight: 600; color: var(--muted); }
+      .manual summary:hover { color: var(--text); }
+      .manual[open] summary { margin-bottom: 10px; }
+      .manual a { color: var(--brand-hover); font-weight: 700; }
       .felip-app-footer {
         position: fixed; right: 0; bottom: 0; left: 0; z-index: 10; display: flex; align-items: center;
         justify-content: flex-start; gap: 8px; padding: 7px clamp(16px, 3vw, 38px) 8px; border-top: 1px solid #d8e3e1;
@@ -159,6 +181,10 @@
                   <option value="pt" lang="pt">Português</option>
                 </select>
               </label>
+              <button type="button" class="btn-secondary btn-video" id="btn-video" hidden>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/></svg>
+                <span data-i18n="video"></span>
+              </button>
             </div>
           </div>
           <p class="lead" data-i18n="lead"></p>
@@ -169,22 +195,28 @@
             <span class="pill" data-i18n="pill4"></span>
           </div>
           <div class="cta-row">
-            <a class="btn-main" href="https://github.com/felipsarroca/util-apps/raw/main/Captura/Captura-Chrome.zip" download>
-              <span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
-              <span class="txt"><span data-i18n="cta"></span><small data-i18n="ctaSub"></small></span>
+            <a class="btn-main" id="cta" href="https://github.com/felipsarroca/util-apps/raw/main/Captura/Captura-Chrome.zip">
+              <span class="ic" aria-hidden="true" id="cta-ic"></span>
+              <span class="txt"><span id="cta-t"></span><small id="cta-s"></small></span>
             </a>
             <a class="btn-secondary" href="https://github.com/felipsarroca/util-apps/tree/main/Captura" target="_blank" rel="noopener noreferrer" data-i18n="source"></a>
           </div>
-          <p class="soon" data-i18n="soon"></p>
+          <p class="soon" id="soon" data-i18n="soon"></p>
+          <details class="manual">
+            <summary id="manual-sum"></summary>
+            <ol class="steps">
+              <li><span class="num">1</span><div data-i18n-html="step1"></div></li>
+              <li><span class="num">2</span><div data-i18n-html="step2"></div></li>
+              <li><span class="num">3</span><div data-i18n-html="step3"></div></li>
+              <li><span class="num">4</span><div data-i18n-html="step4"></div></li>
+            </ol>
+          </details>
         </section>
-        <section class="card">
-          <h2 data-i18n="stepsTitle"></h2>
-          <ol class="steps">
-            <li><span class="num">1</span><div data-i18n-html="step1"></div></li>
-            <li><span class="num">2</span><div data-i18n-html="step2"></div></li>
-            <li><span class="num">3</span><div data-i18n-html="step3"></div></li>
-            <li><span class="num">4</span><div data-i18n-html="step4"></div></li>
-          </ol>
+        <section class="card" aria-labelledby="gallery-title">
+          <h2 id="gallery-title" data-i18n="galleryTitle"></h2>
+          <a class="shot-main" id="shot-link" href="./img/captura-1.webp" target="_blank" rel="noopener"><img id="shot-img" src="./img/captura-1.webp" width="1280" height="800" alt="" /></a>
+          <p class="shot-cap" id="shot-cap"></p>
+          <ul class="thumbs" id="thumbs"></ul>
           <p class="note" data-i18n-html="privacy"></p>
         </section>
         <section class="card more" aria-labelledby="more-title">
@@ -233,9 +265,25 @@
         </p>
       </div>
     </footer>
+    <dialog id="video-dialog">
+      <div class="video-box">
+        <button type="button" class="video-close" id="video-close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div class="video-frame" id="video-frame"></div>
+      </div>
+    </dialog>
     <script>
+      // Quan la botiga aprovi l'extensió, poseu-ne aquí l'identificador; el botó principal hi portarà
+      const STORE_ID = '';
+      // Vídeo de presentació a YouTube (ocult); si és buit, es mostra el fitxer MP4 propi
+      const VIDEO_ID = '55_4jXmxHN0';
+      const ZIP = 'https://github.com/felipsarroca/util-apps/raw/main/Captura/Captura-Chrome.zip';
+      const MP4 = './store/captura-promocional.mp4';
       const T = {
         ca: {
+          video: "Vídeo · 55 s", galleryTitle: "Com és", shots: ["Un clic i tens la pàgina sencera", "PDF DIN A4 que no talla les línies", "Correus, xats i panells, sencers", "Retalla, amaga i anota", "Només el text, llest per imprimir"],
+          ctaStore: "Afegeix-la a Chrome", ctaStoreSub: "Gratuïta · Chrome Web Store", manual: "Instal·lació manual, sense la botiga (.zip)", close: "Tanca", videoLabel: "Vídeo de presentació de Captura",
           title: 'Captura — Pàgines web senceres en PDF i imatge', langLabel: 'Idioma',
           subtitle: 'Pàgines web senceres en PDF, imatge o document net',
           lead: "Un clic captura tota la pàgina, també el que hi ha més avall i les converses d'IA amb desplaçament propi. Després pots retallar-la, tapar dades personals, marcar-hi fletxes i desar-la en un PDF DIN A4 que no talla les línies ni les imatges, amb el text cercable i els enllaços actius.",
@@ -262,6 +310,8 @@
           by: 'Extensió de', bugs: 'Errors i suggeriments', code: 'Codi:', content: 'Continguts:'
         },
         es: {
+          video: "Vídeo · 55 s", galleryTitle: "Cómo es", shots: ["Un clic y tienes la página entera", "PDF A4 que no corta las líneas", "Correos, chats y paneles, enteros", "Recorta, oculta y anota", "Solo el texto, listo para imprimir"],
+          ctaStore: "Añádela a Chrome", ctaStoreSub: "Gratuita · Chrome Web Store", manual: "Instalación manual, sin la tienda (.zip)", close: "Cerrar", videoLabel: "Vídeo de presentación de Captura",
           title: 'Captura — Páginas web enteras en PDF e imagen', langLabel: 'Idioma',
           subtitle: 'Páginas web enteras en PDF, imagen o documento limpio',
           lead: 'Un clic captura toda la página, también lo que hay más abajo y las conversaciones de IA con desplazamiento propio. Después puedes recortarla, tapar datos personales, añadir flechas y guardarla en un PDF A4 que no corta las líneas ni las imágenes, con el texto buscable y los enlaces activos.',
@@ -288,6 +338,8 @@
           by: 'Extensión de', bugs: 'Errores y sugerencias', code: 'Código:', content: 'Contenidos:'
         },
         eu: {
+          video: "Bideoa · 55 s", galleryTitle: "Nolakoa den", shots: ["Klik bat eta orri osoa duzu", "Lerroak mozten ez dituen A4 PDFa", "Mezuak, txatak eta panelak, osorik", "Moztu, ezkutatu eta idatzi oharrak", "Testua bakarrik, inprimatzeko prest"],
+          ctaStore: "Gehitu Chrome-ra", ctaStoreSub: "Doakoa · Chrome Web Store", manual: "Eskuzko instalazioa, dendarik gabe (.zip)", close: "Itxi", videoLabel: "Captura-ren aurkezpen-bideoa",
           title: 'Captura — Web-orri osoak PDF eta irudi gisa', langLabel: 'Hizkuntza',
           subtitle: 'Web-orri osoak PDF, irudi edo dokumentu garbi gisa',
           lead: 'Klik batek orri osoa atzematen du, beherago dagoena eta bere korritzea duten AA elkarrizketak ere bai. Gero moztu dezakezu, datu pertsonalak estali, geziak gehitu eta lerroak eta irudiak mozten ez dituen A4 PDF batean gorde, testu bilagarriarekin eta esteka aktiboekin.',
@@ -314,6 +366,8 @@
           by: 'Luzapenaren egilea:', bugs: 'Erroreak eta iradokizunak', code: 'Kodea:', content: 'Edukiak:'
         },
         gl: {
+          video: "Vídeo · 55 s", galleryTitle: "Como é", shots: ["Un clic e tes a páxina enteira", "PDF A4 que non corta as liñas", "Correos, chats e paneis, enteiros", "Recorta, oculta e anota", "Só o texto, listo para imprimir"],
+          ctaStore: "Engádea a Chrome", ctaStoreSub: "Gratuíta · Chrome Web Store", manual: "Instalación manual, sen a tenda (.zip)", close: "Pechar", videoLabel: "Vídeo de presentación de Captura",
           title: 'Captura — Páxinas web enteiras en PDF e imaxe', langLabel: 'Idioma',
           subtitle: 'Páxinas web enteiras en PDF, imaxe ou documento limpo',
           lead: 'Un clic captura toda a páxina, tamén o que hai máis abaixo e as conversas de IA con desprazamento propio. Despois podes recortala, tapar datos persoais, engadir frechas e gardala nun PDF A4 que non corta as liñas nin as imaxes, co texto buscable e as ligazóns activas.',
@@ -340,6 +394,8 @@
           by: 'Extensión de', bugs: 'Erros e suxestións', code: 'Código:', content: 'Contidos:'
         },
         en: {
+          video: "Video · 55 s", galleryTitle: "A quick look", shots: ["One click and you have the whole page", "An A4 PDF that never cuts a line", "Mail, chats and panels, in full", "Crop, hide and annotate", "Just the text, ready to print"],
+          ctaStore: "Add to Chrome", ctaStoreSub: "Free · Chrome Web Store", manual: "Manual install, without the store (.zip)", close: "Close", videoLabel: "Captura introduction video",
           title: 'Captura — Full web pages as PDF and image', langLabel: 'Language',
           subtitle: 'Full web pages as a PDF, an image or a clean document',
           lead: 'One click captures the whole page, including everything further down and AI chats with their own scroll bar. Then you can crop it, cover personal data, add arrows and save it as an A4 PDF that never cuts through lines or images, with searchable text and working links.',
@@ -366,6 +422,8 @@
           by: 'Extension by', bugs: 'Bugs and suggestions', code: 'Code:', content: 'Content:'
         },
         fr: {
+          video: "Vidéo · 55 s", galleryTitle: "En images", shots: ["Un clic et vous avez la page entière", "Un PDF A4 qui ne coupe pas les lignes", "Courriels, chats et panneaux, en entier", "Recadrez, masquez et annotez", "Juste le texte, prêt à imprimer"],
+          ctaStore: "Ajouter à Chrome", ctaStoreSub: "Gratuite · Chrome Web Store", manual: "Installation manuelle, sans la boutique (.zip)", close: "Fermer", videoLabel: "Vidéo de présentation de Captura",
           title: 'Captura — Pages web entières en PDF et image', langLabel: 'Langue',
           subtitle: 'Pages web entières en PDF, image ou document épuré',
           lead: "Un clic capture toute la page, y compris ce qui se trouve plus bas et les conversations d'IA qui ont leur propre défilement. Ensuite, vous pouvez la recadrer, masquer des données personnelles, ajouter des flèches et l'enregistrer dans un PDF A4 qui ne coupe ni les lignes ni les images, avec un texte consultable et des liens actifs.",
@@ -392,6 +450,8 @@
           by: 'Extension de', bugs: 'Bugs et suggestions', code: 'Code :', content: 'Contenus :'
         },
         it: {
+          video: "Video · 55 s", galleryTitle: "Com’è", shots: ["Un clic e hai la pagina intera", "Un PDF A4 che non taglia le righe", "Email, chat e pannelli, interi", "Ritaglia, nascondi e annota", "Solo il testo, pronto da stampare"],
+          ctaStore: "Aggiungi a Chrome", ctaStoreSub: "Gratuita · Chrome Web Store", manual: "Installazione manuale, senza lo store (.zip)", close: "Chiudi", videoLabel: "Video di presentazione di Captura",
           title: 'Captura — Pagine web intere in PDF e immagine', langLabel: 'Lingua',
           subtitle: 'Pagine web intere in PDF, immagine o documento pulito',
           lead: "Un clic cattura tutta la pagina, anche quello che c'è più in basso e le chat con l'IA che hanno uno scorrimento proprio. Poi puoi ritagliarla, coprire i dati personali, aggiungere frecce e salvarla in un PDF A4 che non taglia righe né immagini, con il testo ricercabile e i link attivi.",
@@ -418,6 +478,8 @@
           by: 'Estensione di', bugs: 'Errori e suggerimenti', code: 'Codice:', content: 'Contenuti:'
         },
         pt: {
+          video: "Vídeo · 55 s", galleryTitle: "Como é", shots: ["Um clique e tem a página inteira", "Um PDF A4 que não corta as linhas", "E-mails, chats e painéis, inteiros", "Recorte, oculte e anote", "Só o texto, pronto a imprimir"],
+          ctaStore: "Adicionar ao Chrome", ctaStoreSub: "Gratuita · Chrome Web Store", manual: "Instalação manual, sem a loja (.zip)", close: "Fechar", videoLabel: "Vídeo de apresentação da Captura",
           title: 'Captura — Páginas web inteiras em PDF e imagem', langLabel: 'Idioma',
           subtitle: 'Páginas web inteiras em PDF, imagem ou documento limpo',
           lead: 'Um clique captura a página inteira, também o que está mais abaixo e as conversas de IA com deslocamento próprio. Depois pode recortá-la, tapar dados pessoais, acrescentar setas e guardá-la num PDF A4 que não corta linhas nem imagens, com texto pesquisável e ligações ativas.',
@@ -465,7 +527,64 @@
         sel.value = lang;
         sel.setAttribute('aria-label', d.langLabel);
         document.querySelectorAll('a[href^="./privadesa.html"]').forEach((a) => { a.href = './privadesa.html?lang=' + lang; });
+        // Botó principal: la botiga quan hi sigui; mentrestant, el .zip
+        const cta = document.getElementById('cta');
+        if (STORE_ID) {
+          cta.href = 'https://chromewebstore.google.com/detail/' + STORE_ID + '?hl=' + lang;
+          cta.target = '_blank'; cta.rel = 'noopener noreferrer'; cta.removeAttribute('download');
+          document.getElementById('cta-t').textContent = d.ctaStore;
+          document.getElementById('cta-s').textContent = d.ctaStoreSub;
+          document.getElementById('cta-ic').innerHTML = ICON_STORE;
+          document.getElementById('soon').hidden = true;
+          document.getElementById('manual-sum').textContent = d.manual;
+        } else {
+          cta.href = ZIP; cta.setAttribute('download', '');
+          document.getElementById('cta-t').textContent = d.cta;
+          document.getElementById('cta-s').textContent = d.ctaSub;
+          document.getElementById('cta-ic').innerHTML = ICON_ZIP;
+          document.getElementById('manual-sum').textContent = d.stepsTitle;
+        }
+        document.querySelectorAll('.manual strong').forEach((el) => {
+          if (el.textContent === 'Captura-Chrome.zip') el.outerHTML = '<a href="' + ZIP + '" download>Captura-Chrome.zip</a>';
+        });
+        document.getElementById('video-close').setAttribute('aria-label', d.close);
+        document.getElementById('video-dialog').setAttribute('aria-label', d.videoLabel);
+        buildThumbs();
       }
+      const ICON_ZIP = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
+      const ICON_STORE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5 10.5a2 2 0 0 1-2 1.5h-11a2 2 0 0 1-2-1.5z"/><path d="M8 9V7a4 4 0 0 1 8 0v2"/><path d="M12 12.5v5M9.5 15h5"/></svg>';
+      // Galeria de captures
+      let shot = 0;
+      function showShot(i) {
+        shot = i;
+        const d = T[lang];
+        const img = document.getElementById('shot-img');
+        img.src = './img/captura-' + (i + 1) + '.webp';
+        img.alt = d.shots[i];
+        document.getElementById('shot-link').href = img.src;
+        document.getElementById('shot-cap').textContent = d.shots[i];
+        document.querySelectorAll('#thumbs button').forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
+      }
+      function buildThumbs() {
+        const d = T[lang];
+        const ul = document.getElementById('thumbs');
+        ul.innerHTML = d.shots.map((t, i) => '<li><button type="button" aria-label="' + t + '"><img src="./img/captura-' + (i + 1) + '-petita.webp" width="320" height="200" alt="" loading="lazy" /></button></li>').join('');
+        ul.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => showShot(i)));
+        showShot(shot);
+      }
+      // Vídeo en una finestra; només es carrega quan es demana
+      const videoDialog = document.getElementById('video-dialog');
+      const videoFrame = document.getElementById('video-frame');
+      document.getElementById('btn-video').hidden = false;
+      document.getElementById('btn-video').addEventListener('click', () => {
+        videoFrame.innerHTML = VIDEO_ID
+          ? '<iframe src="https://www.youtube-nocookie.com/embed/' + VIDEO_ID + '?autoplay=1&rel=0" title="Captura" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'
+          : '<video src="' + MP4 + '" controls autoplay playsinline></video>';
+        videoDialog.showModal();
+      });
+      document.getElementById('video-close').addEventListener('click', () => videoDialog.close());
+      videoDialog.addEventListener('click', (e) => { if (e.target === videoDialog) videoDialog.close(); });
+      videoDialog.addEventListener('close', () => { videoFrame.innerHTML = ''; });
       document.getElementById('lang-select').addEventListener('change', (e) => {
         lang = e.target.value;
         try { localStorage.setItem('captura_page_lang', lang); } catch (err) {}

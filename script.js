@@ -8,6 +8,13 @@ document.addEventListener('DOMContentLoaded', () => {
             category: 'Aula i avaluació'
         },
         {
+            name: 'Captura',
+            path: 'https://ja.cat/captures',
+            icon: 'Captura/favicon.svg',
+            description: 'Extensió de Chrome gratuïta que desa pàgines web senceres, correus i converses d’IA en un PDF DIN A4 que no talla les línies, en imatge o en un document net per imprimir.',
+            category: 'Aula i avaluació'
+        },
+        {
             name: 'Subhasta',
             path: 'https://ja.cat/subhasta',
             icon: 'Subhasta/assets/favicon.svg',
