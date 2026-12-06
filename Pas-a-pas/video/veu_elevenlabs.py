@@ -20,13 +20,13 @@ VOICE = "q4qwq5jNxjDi8UoNUCsM"  # Àlex - Catalan Teacher (biblioteca d'ElevenLa
 MODEL = "eleven_v3"
 
 SPOKEN = [
-    "Quantes vegades has explicat com es fa una tasca a Classroom?",
-    "Fes-la una sola vegada, amb Pas a pas.",
-    "Cada clic deixa una petjada: una captura i una instrucció clara.",
-    "Retoca-la, amaga les dades personals, i afegeix-hi consells.",
-    "Presenta-la a classe, o comparteix-la en PDF, Word o web.",
-    "Gratuïta, en vuit idiomes i sense compte. Tot es queda al teu ordinador!",
-    "Pas a pas, a la botiga de Chrome. Ja punt cat... barra pas a pas.",
+    "Quantes vegades has hagut d'explicar el mateix... clic a clic?",
+    "Ara, fes-ho una sola vegada, amb Pas a pas.",
+    "A cada clic, Pas a pas fa la captura i escriu la instrucció. Tot sol!",
+    "Afegeix-hi números, fletxes i consells... i difumina les dades personals amb un sol clic.",
+    "Projecta-la a classe, o comparteix-la en PDF, Word, Google Docs o pàgina web.",
+    "I el millor: és totalment gratuïta! Sense compte, sense anuncis... i en vuit idiomes, també en català.",
+    "Pas a pas. Instal·la-la avui mateix: ja punt cat, barra, pas a pas.",
 ]
 # Llavor de cada frase: canvieu-la si Whisper large-v3 hi troba errors.
 SEEDS = [1234] * len(SPOKEN)

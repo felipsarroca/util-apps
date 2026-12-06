@@ -7,10 +7,10 @@ Guia per fer-ho quan tot estigui a punt. Ja tens el compte de desenvolupador (el
 | Què | Com | Estat |
 |---|---|---|
 | Proves amb Classroom, Drive, Docs i el correu reals | Fes-hi dues o tres guies i revisa'n les instruccions | Pendent |
-| Captures de la botiga | `python scripts/captures.py` → `store/captura-1.png` … `5`, `store/mosaic-440x280.png` | Programat, sense fer |
-| Vídeo (opcional) | `video/GUIO.md` → YouTube **ocult** | Guió i veu preparats |
+| Captures de la botiga | `python scripts/captures.py` → `store/captura-1.png` … `5`, `store/mosaic-440x280.png` i `mosaic-1400x560.png` | Fet |
+| Vídeo (opcional) | `store/pasapas-promocional.mp4` (guió a `video/GUIO.md`), ocult a YouTube: `https://www.youtube.com/watch?v=qDOZf7f1J60` | Fet |
 | Web i política de privadesa | `https://ja.cat/pas-a-pas` i `…/Pas-a-pas/privadesa.html` | Fet |
-| Versió | `1.0.0` a `public/manifest.json` i `package.json` (ara és `0.1.0`) | Pendent |
+| Versió | `2.3.0` a `public/manifest.json` i `package.json`. Pugeu-la a cada versió nova que envieu | Fet |
 
 ## 1. Prepara el paquet
 
@@ -34,12 +34,17 @@ El fitxer que es puja és **`PasAPas-Chrome.zip`**, amb `manifest.json` a l'arre
 4. **Icona de la botiga:** `public/icons/icon128.png`.
 5. **Captures:** `store/captura-1.png` … `captura-5.png`, en aquest ordre.
 6. **Mosaic petit:** `store/mosaic-440x280.png`. El **mosaic gran** (`mosaic-1400x560.png`) és opcional.
-7. **Vídeo:** l'enllaç `https://www.youtube.com/watch?v=…` (la botiga no accepta `youtu.be`).
+7. **Vídeo:** `https://www.youtube.com/watch?v=qDOZf7f1J60` (la botiga no accepta `youtu.be`).
 8. **Pàgina inicial:** `https://ja.cat/pas-a-pas`.
 9. **URL d'assistència:** `https://github.com/felipsarroca/util-apps/issues/new?template=pas-a-pas.yml`.
 10. Deixa en blanc el **lloc web oficial** (*Official URL*): demana verificar un domini a Search Console.
 
-Altres idiomes (opcional): al selector d'idioma de la fitxa pots afegir la descripció en castellà, anglès, etc. Si ho vols, demana'm `FITXA-IDIOMES.md`, com el de Captura.
+**Els altres set idiomes** (castellà, euskera, gallec, anglès, francès, italià i portuguès):
+
+1. El nom i el resum breu ja surten traduïts del paquet (`_locales`): no cal escriure'ls.
+2. Al desplegable d'idioma de dalt de la fitxa, tria cada idioma i enganxa-hi la seva descripció de [FITXA-IDIOMES.md](FITXA-IDIOMES.md). El portuguès serveix per a `pt-BR` i `pt-PT`.
+3. Les captures, el mosaic i el vídeo són els mateixos que en català: a «Recursos localitzats» de cada idioma, posa-hi el mateix enllaç de YouTube.
+4. Si la consola no et deixa editar la fitxa mentre està pendent de revisió, fes-ho quan ja estigui publicada.
 
 ## 4. Pestanya «Pràctiques de privadesa» (*Privacy practices*)
 

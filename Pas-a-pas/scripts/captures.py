@@ -80,6 +80,7 @@ def shoot() -> None:
         page = ctx.new_page()
         page.goto(f"{base}/aula.html")
         page.wait_for_timeout(400)
+        page.screenshot(path=str(RAW / "aula.png"))
         sw.evaluate("(t) => pasapas.start(t)", tab_id(page.url))
         page.wait_for_selector("pasapas-bar", state="attached", timeout=5000)
         page.wait_for_timeout(700)
@@ -89,6 +90,11 @@ def shoot() -> None:
             page.wait_for_timeout(wait)
 
         act(lambda: page.click("#crea"))
+        # On són els camps del formulari (px CSS), per dibuixar-hi les indicacions i moure el punter al vídeo
+        boxes = page.evaluate("""() => Object.fromEntries(['crea', 'titol', 'instr', 'grup', 'clau', 'desa'].map((id) => {
+          const r = document.getElementById(id).getBoundingClientRect(); return [id, [r.x, r.y, r.width, r.height]]; }))""")
+        (RAW / "caixes.json").write_text(json.dumps(boxes), encoding="utf-8")
+        page.screenshot(path=str(RAW / "aula-formulari.png"))
         act(lambda: page.click("#titol"))
         act(lambda: page.keyboard.type("Revolució Industrial", delay=10))
         act(lambda: page.click("#instr"))
@@ -113,7 +119,77 @@ def shoot() -> None:
         ed.wait_for_selector("#sheet:not([hidden])", timeout=20000)
         ed.wait_for_timeout(1500)
 
-        # 2. Editor: títol, introducció i un consell
+        # 2. Editor. Primer, la mateixa instrucció en els vuit idiomes de la guia (per al vídeo)
+        langs = {}
+        for code in ("ca", "es", "eu", "gl", "en", "fr", "it", "pt"):
+            ed.select_option("#guideLang", code)
+            ed.wait_for_timeout(250)
+            langs[code] = ed.locator(".step").nth(1).locator(".text").text_content()
+        ed.select_option("#guideLang", "ca")
+        ed.wait_for_timeout(300)
+        (RAW / "idiomes.json").write_text(json.dumps(langs, ensure_ascii=False, indent=1), encoding="utf-8")
+        # Dades personals: l'avís de la primera captura i el resultat de difuminar-les
+        ed.evaluate("() => window.scrollTo(0, 0)")
+        ed.wait_for_timeout(300)
+        ed.screenshot(path=str(RAW / "dades-avis.png"))
+        # Amb les imatges senceres, perquè es vegi on és el correu
+        ed.locator("#lookBtn").click()
+        ed.locator('#modeSeg [data-v="full"]').click()
+        ed.locator("#lookBtn").click()
+        ed.wait_for_timeout(1500)
+        first = ed.locator(".step:has(.shot .found)").first
+        first.scroll_into_view_if_needed()
+        ed.mouse.move(5, 5)
+        ed.wait_for_timeout(400)
+        first.locator(".shot").screenshot(path=str(RAW / "dades-0.png"))
+        fid = first.get_attribute("data-id")
+        ed.locator('#foundAll [data-f="blur"]').click()
+        ed.wait_for_timeout(2000)
+        ed.mouse.move(5, 5)
+        ed.locator(f'.step[data-id="{fid}"] .shot').screenshot(path=str(RAW / "dades-1.png"))
+        ed.locator("#lookBtn").click()
+        ed.locator('#modeSeg [data-v="zoom"]').click()
+        ed.locator("#lookBtn").click()
+        ed.wait_for_timeout(1500)
+        # Indicacions: números amb el que cal posar a cada camp, un requadre i una fletxa
+        ed.locator(".step").nth(2).locator(".shot").hover()
+        ed.locator(".step").nth(2).locator('.shot [data-a="edit"]').click()
+        ed.wait_for_selector("#imgDlg[open]")
+        ed.wait_for_timeout(600)
+        ob = ed.locator("#imgOverlay").bounding_box()
+        k = ob["width"] / W  # la captura fa l'amplada de la finestra (px CSS)
+        P = lambda x, y: (ob["x"] + x * k, ob["y"] + y * k)
+        dlg = ed.locator("#imgDlg")
+        dlg.screenshot(path=str(RAW / "indicacions-0.png"))
+        steps_ann = [("titol", "Revolució Industrial"), ("instr", "Llegiu el text i responeu"), ("grup", "3r B")]
+        ed.locator('#imgDraw [data-tool="num"]').click()
+        for i, (fid, txt) in enumerate(steps_ann, 1):
+            x, y, w, h = boxes[fid]
+            ed.mouse.click(*P(x - 24, y + min(h, 40) / 2))
+            ed.wait_for_timeout(200)
+            ed.keyboard.type(txt, delay=15)
+            ed.keyboard.press("Enter")
+            ed.mouse.move(*P(1240, 700))
+            ed.wait_for_timeout(250)
+            dlg.screenshot(path=str(RAW / f"indicacions-{i}.png"))
+        x, y, w, h = boxes["desa"]
+        ed.locator('#imgDraw [data-tool="box"]').click()
+        ed.mouse.move(*P(x - 8, y - 8))
+        ed.mouse.down()
+        ed.mouse.move(*P(x + w + 8, y + h + 8), steps=8)
+        ed.mouse.up()
+        ed.locator('#imgDraw [data-tool="arrow"]').click()
+        ed.mouse.move(*P(x + w + 150, y + h + 40))
+        ed.mouse.down()
+        ed.mouse.move(*P(x + w + 16, y + h / 2 + 4), steps=8)
+        ed.mouse.up()
+        ed.mouse.move(*P(1240, 700))
+        ed.wait_for_timeout(300)
+        dlg.screenshot(path=str(RAW / "indicacions-4.png"))
+        ed.locator("#imgDone").click()
+        ed.wait_for_timeout(1500)
+
+        # Títol, introducció i un consell
         ed.locator("#titleBox").fill(TITLE)
         ed.locator(".step").nth(1).locator(".text").fill("Fes clic al botó verd «Crea».")
         ed.locator(".step").nth(2).hover()
@@ -129,6 +205,12 @@ def shoot() -> None:
         ed.locator(".step").nth(2).hover()
         ed.wait_for_timeout(300)
         ed.screenshot(path=str(RAW / "editor-pas.png"))
+        # Menú «⋯» del pas
+        ed.locator(".step").nth(2).locator('[data-act="more"]').click()
+        ed.wait_for_timeout(300)
+        ed.screenshot(path=str(RAW / "editor-menu.png"))
+        ed.keyboard.press("Escape")
+        ed.mouse.click(5, 5)
 
         # 3. Presentació
         ed.locator("#presentBtn").click()
@@ -151,8 +233,21 @@ def shoot() -> None:
         import fitz  # PyMuPDF
 
         doc = fitz.open(RAW / "guia.pdf")
-        for i in range(min(2, doc.page_count)):
+        for i in range(min(3, doc.page_count)):
             doc[i].get_pixmap(dpi=150).save(str(RAW / f"pdf-{i + 1}.png"))
+        # Pàgina web exportada
+        ed.locator("#exportMenuBtn").click()
+        with ed.expect_download(timeout=60000) as dl:
+            ed.locator('#exportMenu [data-f="html"]').click()
+        dl.value.save_as(RAW / "guia.html")
+        hp = ctx.new_page()
+        hp.set_viewport_size({"width": W, "height": H})
+        hp.goto((RAW / "guia.html").as_uri())
+        hp.wait_for_timeout(800)
+        hp.evaluate("() => window.scrollTo(0, document.querySelectorAll('.step')[1].getBoundingClientRect().top + scrollY - 40)")
+        hp.wait_for_timeout(1600)
+        hp.screenshot(path=str(RAW / "web.png"))
+        hp.close()
 
         # 5. Finestra emergent i biblioteca (amb una segona guia perquè no quedi buida)
         ed.close()
@@ -214,9 +309,9 @@ WINDOW = '<div class="win"><div class="chrome"><i></i><i></i><i></i><div class="
 # (imatge, titular, subtítol, adreça a la barra, finestra emergent superposada, distintiu)
 SLIDES = [
     ("enregistrant.png", "Cada clic, un pas", "Fes la tasca com sempre: Pas a pas en fa la captura i escriu la instrucció.", "aula.escola.cat", "popup.png", "Gratuïta · en català"),
-    ("editor-pas.png", "Retoca-la en un moment", "Textos, consells, avisos, ordre dels passos i dades amagades.", "Pas a pas · editor", "", ""),
+    ("editor-pas.png", "Retoca-la en un moment", "Números, fletxes i consells; les dades personals, difuminades amb un clic.", "Pas a pas · editor", "", ""),
     ("presentacio.png", "Presenta-la a classe", "A pantalla completa, un pas cada vegada.", "Pas a pas · presentació", "", ""),
-    ("PDF", "PDF, Word o web, a punt per compartir", "O copia-la per enganxar-la a Classroom, Docs o un correu.", "", "", "Vuit idiomes"),
+    ("PDF", "PDF, Word, Google Docs o web", "A punt per compartir a Classroom, per correu o per imprimir.", "", "", "Vuit idiomes, també en català"),
     ("biblioteca.png", "Totes les teves guies, a mà", "Cerca-les, obre-les i passa-les a algú amb un fitxer.", "Pas a pas · les meves guies", "", "Sense compte ni anuncis"),
 ]
 
@@ -269,7 +364,7 @@ def compose() -> None:
           <div style="width:220px;height:220px;flex-shrink:0;border-radius:52px;background:#fff;display:grid;place-items:center;box-shadow:0 18px 40px rgba(0,0,0,.28)">{art.replace('SIZE', '180')}</div>
           <div><div style="font-size:72px;font-weight:800;letter-spacing:-.02em">Pas a pas</div>
           <div style="font-size:30px;opacity:.95;margin-top:6px">Fes la tasca una vegada. El tutorial es fa sol.</div>
-          <div style="font-size:21px;opacity:.85;margin-top:18px">Una captura i una instrucció per a cada clic · PDF, Word i web · vuit idiomes</div></div></body></html>""")
+          <div style="font-size:21px;opacity:.85;margin-top:18px">Gratuïta · PDF, Word, Google Docs i web · vuit idiomes, també en català</div></div></body></html>""")
         pg.wait_for_timeout(300)
         pg.screenshot(path=str(OUT / "mosaic-1400x560.png"))
         b.close()

@@ -5,6 +5,8 @@
 
 **Pas a pas** és una extensió de Google Chrome gratuïta, de codi obert i sense compte. Fas una tasca una vegada al navegador i en crea el tutorial: una captura i una instrucció per a cada clic, a punt per revisar, presentar a classe o exportar en PDF, Word, pàgina web o Markdown. Tot es fa al navegador: no s'envia res a cap servidor.
 
+[![Vídeo de presentació de Pas a pas](img/video-miniatura.webp)](https://www.youtube.com/watch?v=qDOZf7f1J60)
+
 ---
 
 ## Com funciona

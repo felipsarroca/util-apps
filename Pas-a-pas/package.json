@@ -1,6 +1,6 @@
 {
   "name": "pas-a-pas-chrome-extension",
-  "version": "0.1.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "description": "Pas a pas — Extensió de Chrome que converteix el que fas al navegador en tutorials pas a pas",

@@ -1,0 +1,458 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later AND CC-BY-NC-SA-4.0 -->
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Pas a pas · vídeo de presentació</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; color: #1b1034; }
+  .bg { position: absolute; inset: 0; background: radial-gradient(circle at 12% 8%, #ede9fe 0, transparent 45%), radial-gradient(circle at 92% 4%, #fae8ff 0, transparent 40%), radial-gradient(circle at 70% 100%, #ddd6fe 0, transparent 50%), #f7f5fc; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; }
+  .scene { position: absolute; inset: 0; opacity: 0; }
+  .win { position: absolute; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 30px 80px rgba(46, 16, 101, .25), 0 0 0 1px rgba(46, 16, 101, .08); transform-origin: 50% 50%; }
+  .bar { height: 50px; background: #e4e1ea; display: flex; align-items: center; gap: 9px; padding: 0 16px; position: relative; z-index: 2; }
+  .bar i { width: 13px; height: 13px; border-radius: 50%; background: #fff; display: block; }
+  .url { flex: 1; margin-left: 12px; height: 32px; border-radius: 16px; background: #fff; font-size: 16px; color: #3c4043; display: flex; align-items: center; padding: 0 16px; }
+  .ext { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; }
+  .ext img { width: 26px; height: 26px; }
+  .view { position: absolute; left: 0; right: 0; top: 50px; bottom: 0; overflow: hidden; background: #fff; }
+  .view img { position: absolute; left: 0; top: 0; width: 100%; display: block; }
+  .cursor { position: absolute; left: 0; top: 0; width: 44px; height: 44px; z-index: 80; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
+  .ripple { position: absolute; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; border: 5px solid #7c3aed; opacity: 0; z-index: 79; }
+  .sub { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; bottom: 30px; max-width: 1700px; padding: 12px 30px; border-radius: 16px; background: rgba(27, 16, 52, .88);
+    color: #fff; font-size: 34px; font-weight: 600; line-height: 1.25; text-align: center; opacity: 0; z-index: 90; }
+  .bubble { position: absolute; padding: 22px 36px; border-radius: 34px; background: #fff; font-size: 54px; font-weight: 800; color: #4c1d95; box-shadow: 0 20px 50px rgba(46,16,101,.25); border: 4px solid #c4b5fd; white-space: nowrap; transform-origin: 30% 100%; }
+  .bubble::after { content: ''; position: absolute; left: 60px; bottom: -26px; border: 14px solid transparent; border-top: 18px solid #fff; }
+  .pill { position: absolute; display: inline-flex; align-items: center; gap: 14px; padding: 14px 28px; border-radius: 999px; background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: #fff; font-weight: 800; font-size: 36px; box-shadow: 0 14px 34px rgba(109,40,217,.35); white-space: nowrap; }
+  .pill.light { background: #fff; color: #5b21b6; box-shadow: 0 12px 30px rgba(46,16,101,.16); }
+  .pill svg { width: 38px; height: 38px; }
+  .pill img { width: 46px; height: 46px; background: #fff; border-radius: 12px; padding: 4px; }
+  .pop { position: absolute; width: 400px; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(27,16,52,.38), 0 0 0 1px rgba(27,16,52,.12); transform-origin: 100% 0; }
+  .pop img { display: block; width: 100%; }
+  .stamp { position: absolute; width: 60px; height: 120px; margin: -60px 0 0 -30px; z-index: 30; }
+  /* Targetes de pas */
+  .card { position: absolute; width: 640px; background: #fff; border-radius: 22px; box-shadow: 0 24px 60px rgba(46,16,101,.22), 0 0 0 1px rgba(46,16,101,.06); padding: 18px 20px 20px; transform-origin: 0 0; }
+  .card .hd { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+  .card .n { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #8b5cf6, #5b21b6); color: #fff; font-size: 28px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 6px #ede9fe; flex-shrink: 0; }
+  .card .tx { font-size: 29px; font-weight: 800; color: #1b1034; }
+  .card .im { position: relative; width: 600px; height: 196px; border-radius: 12px; overflow: hidden; border: 1px solid #e5e1ef; background-size: 1024px 608px; }
+  .card .mk { position: absolute; border: 4px solid #7c3aed; border-radius: 10px; box-shadow: 0 0 0 6px rgba(124,58,237,.18); }
+  /* Fulls */
+  .sheet { position: absolute; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 24px 60px rgba(46,16,101,.25), 0 0 0 1px rgba(46,16,101,.06); }
+  .sheet img { width: 100%; display: block; }
+  .row { position: absolute; left: 0; right: 0; display: flex; justify-content: center; gap: 26px; }
+  .row .pill { position: relative; }
+  /* Valors */
+  .free { position: absolute; left: 50%; top: 120px; display: flex; align-items: center; gap: 34px; padding: 34px 60px; border-radius: 40px; background: linear-gradient(135deg, #8b5cf6, #5b21b6); color: #fff; font-size: 96px; font-weight: 900; letter-spacing: -0.02em; box-shadow: 0 30px 70px rgba(91,33,182,.4); white-space: nowrap; }
+  .free .ic { width: 120px; height: 120px; border-radius: 30px; background: rgba(255,255,255,.18); display: grid; place-items: center; }
+  .free .ic svg { width: 78px; height: 78px; }
+  .conf { position: absolute; width: 16px; height: 26px; border-radius: 4px; }
+  .lang { position: relative; padding: 14px 26px; border-radius: 999px; background: #fff; color: #4b4566; font-size: 32px; font-weight: 700; box-shadow: 0 10px 26px rgba(46,16,101,.12); border: 3px solid transparent; }
+  .lang.on { background: #7c3aed; color: #fff; }
+  .lang.ca { border-color: #f59e0b; }
+  .say { position: absolute; left: 50%; top: 760px; transform: translateX(-50%); display: flex; align-items: center; gap: 22px; padding: 22px 40px; border-radius: 26px; background: #fff; box-shadow: 0 20px 50px rgba(46,16,101,.18); font-size: 44px; font-weight: 800; white-space: nowrap; }
+  .say .n { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #8b5cf6, #5b21b6); color: #fff; font-size: 34px; display: grid; place-items: center; }
+  .star { position: absolute; right: -16px; top: -18px; font-size: 34px; }
+  .end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+  .end .logo { width: 220px; height: 220px; filter: drop-shadow(0 22px 40px rgba(91,33,182,.35)); }
+  .end h1 { margin: 0; font-size: 124px; letter-spacing: -0.03em; color: #2e1065; }
+  .end .tag { font-size: 40px; font-weight: 600; color: #4b4566; margin-top: -14px; }
+  .end .link { font-size: 70px; font-weight: 900; color: #6d28d9; }
+  .end .store { display: flex; align-items: center; gap: 14px; font-size: 32px; font-weight: 700; background: #fff; padding: 14px 30px; border-radius: 999px; box-shadow: 0 10px 30px rgba(46,16,101,.14); }
+  .end .who { font-size: 24px; color: #6b6488; }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="blob" id="b1" style="width:560px;height:560px;background:#c4b5fd;left:-160px;top:560px"></div>
+<div class="blob" id="b2" style="width:480px;height:480px;background:#f0abfc;left:1520px;top:-140px"></div>
+
+<!-- 1-2. Les preguntes de sempre i el clic a la petjada -->
+<div class="scene" id="s1">
+  <div class="win" id="w1" style="left:260px;top:64px;width:1400px;height:881px">
+    <div class="bar"><i></i><i></i><i></i><div class="url">aula.escola.cat</div><div class="ext" id="ext1"><img src="../favicon.svg"></div></div>
+    <div class="view" id="vw1"><img id="aula1" src="../store/brut/aula.png"><img id="rec1" src="../store/brut/enregistrant.png" style="opacity:0"></div>
+  </div>
+  <div class="bubble" id="q1" style="left:330px;top:250px">On es clica?</div>
+  <div class="bubble" id="q2" style="left:1150px;top:330px">I ara, què?</div>
+  <div class="bubble" id="q3" style="left:640px;top:610px">No em surt!</div>
+  <div class="pop" id="pop" style="left:1240px;top:108px"><img src="../store/brut/popup.png"></div>
+  <div class="pill" id="brand" style="left:90px;top:840px"><img src="../favicon.svg">Pas a pas</div>
+</div>
+
+<!-- 3. Cada clic, un pas -->
+<div class="scene" id="s3">
+  <div class="win" id="w3" style="left:60px;top:160px;width:1080px;height:691px">
+    <div class="bar"><i></i><i></i><i></i><div class="url">aula.escola.cat</div><div class="ext" style="background:rgba(124,58,237,.16)"><img src="../favicon.svg"></div></div>
+    <div class="view"><img id="aula3" src="../store/brut/aula.png"><img id="form3" src="../store/brut/aula-formulari.png" style="opacity:0"></div>
+  </div>
+  <div id="stamps"></div>
+  <div id="cards"></div>
+</div>
+
+<!-- 4. Indicacions i dades personals -->
+<div class="scene" id="s4">
+  <div id="dlg" style="position:absolute;left:210px;top:70px;width:1500px;height:897px;border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(46,16,101,.28);transform-origin:40% 55%">
+    <img id="i0" src="../store/brut/indicacions-0.png" style="position:absolute;width:100%">
+    <img id="i1" src="../store/brut/indicacions-1.png" style="position:absolute;width:100%;opacity:0">
+    <img id="i2" src="../store/brut/indicacions-2.png" style="position:absolute;width:100%;opacity:0">
+    <img id="i3" src="../store/brut/indicacions-3.png" style="position:absolute;width:100%;opacity:0">
+    <img id="i4" src="../store/brut/indicacions-4.png" style="position:absolute;width:100%;opacity:0">
+  </div>
+  <div class="pill light" id="c4a" style="left:1240px;top:860px"><span data-i="pen"></span>Números, fletxes i consells</div>
+  <div id="dad" style="position:absolute;left:360px;top:90px;width:1200px;height:861px;transform-origin:0 0">
+    <div id="dadbox" style="position:absolute;left:0;top:0;width:100%;height:861px;border-radius:16px;overflow:hidden;box-shadow:0 30px 80px rgba(46,16,101,.25)">
+      <img id="d1" src="../store/brut/dades-1.png" style="position:absolute;left:0;top:96px;width:100%;opacity:0">
+      <img id="d0" src="../store/brut/dades-0.png" style="position:absolute;left:0;top:0;width:100%">
+    </div>
+    <div id="ring" style="position:absolute;left:1050px;top:60px;width:140px;height:40px;border:4px solid #7c3aed;border-radius:10px;box-shadow:0 0 0 8px rgba(124,58,237,.2);opacity:0"></div>
+  </div>
+  <div class="pill" id="c4b" style="left:240px;top:850px"><span data-i="shield"></span>Dades personals difuminades</div>
+</div>
+
+<!-- 5. Presenta-la i comparteix-la -->
+<div class="scene" id="s5">
+  <div class="win" id="w5" style="left:260px;top:64px;width:1400px;height:881px">
+    <div class="bar"><i></i><i></i><i></i><div class="url">Pas a pas · presentació</div><div class="ext"><img src="../favicon.svg"></div></div>
+    <div class="view"><img src="../store/brut/presentacio.png"></div>
+  </div>
+  <div class="sheet" id="p2" style="left:330px;top:100px;width:520px"><img src="../store/brut/pdf-2.png"></div>
+  <div class="sheet" id="p1" style="left:190px;top:80px;width:540px"><img src="../store/brut/pdf-1.png"></div>
+  <div class="win" id="w5b" style="left:860px;top:120px;width:900px;height:584px">
+    <div class="bar"><i></i><i></i><i></i><div class="url">guia.html</div></div>
+    <div class="view"><img src="../store/brut/web.png"></div>
+  </div>
+  <div class="row" id="r5" style="top:880px">
+    <div class="pill" id="o1"><span data-i="pdf"></span>PDF</div>
+    <div class="pill light" id="o2"><span data-i="doc"></span>Word</div>
+    <div class="pill light" id="o3"><span data-i="gdoc"></span>Google Docs</div>
+    <div class="pill light" id="o4"><span data-i="globe"></span>Pàgina web</div>
+  </div>
+</div>
+
+<!-- 6. Gratuïta i en vuit idiomes -->
+<div class="scene" id="s6">
+  <div id="conf"></div>
+  <div class="free" id="free"><span class="ic" data-i="gift"></span>Totalment gratuïta</div>
+  <div class="row" id="r6" style="top:430px">
+    <div class="pill light" id="v1"><span data-i="user"></span>Sense compte</div>
+    <div class="pill light" id="v2"><span data-i="ban"></span>Sense anuncis</div>
+    <div class="pill light" id="v3"><span data-i="shield"></span>Tot al teu ordinador</div>
+  </div>
+  <div class="row" id="langs" style="top:600px;gap:18px"></div>
+  <div class="say" id="say"><span class="n">1</span><span id="sayt"></span></div>
+</div>
+
+<!-- 7. Tancament -->
+<div class="scene" id="s7">
+  <div id="walk"></div>
+  <div class="end">
+    <img class="logo" id="endlogo" src="../favicon.svg">
+    <h1 id="endname">Pas a pas</h1>
+    <div class="tag" id="endtag">Fes la tasca una vegada. El tutorial es fa sol.</div>
+    <div class="link" id="endlink">ja.cat/pas-a-pas</div>
+    <div class="store" id="endstore"><span data-i="chrome"></span>Gratuïta a Chrome Web Store</div>
+    <div class="who" id="endwho">Extensió de Felip Sarroca · CC BY-NC-SA 4.0</div>
+  </div>
+</div>
+
+<div class="ripple" id="rip"></div>
+<svg class="cursor" id="cur" viewBox="0 0 24 24"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-3 1.6-3.9-7.4L4.6 19z" fill="#1b1034" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+<div class="sub" id="sub"></div>
+
+<script>
+const S = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const LINE = {
+  pdf: S('<path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5z"/><path d="M14 2.5v5h5"/><path d="M8.5 13h7M8.5 16.5h5"/>'),
+  doc: S('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l1.5 7L12 9.5 14.5 15 16 8"/>'),
+  gdoc: S('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 12.5h6M9 16h6"/>'),
+  globe: S('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>'),
+  pen: S('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+  shield: S('<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/>'),
+  gift: S('<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8c-2-4-6-4-6-1.5S10 8 12 8zM12 8c2-4 6-4 6-1.5S14 8 12 8z"/>'),
+  user: S('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M3 3l18 18"/>'),
+  ban: S('<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'),
+  chrome: '<svg viewBox="0 0 24 24" width="36" height="36"><circle cx="12" cy="12" r="10" fill="#db4437"/><path d="M3.34 7L7.67 14.5 12 7z" fill="#0f9d58"/><path d="M12 22a10 10 0 0 1-8.66-15L7.67 14.5z" fill="#0f9d58"/><path d="M20.66 7A10 10 0 0 1 12 22l4.33-7.5z" fill="#ffcd40"/><circle cx="12" cy="12" r="4.6" fill="#fff"/><circle cx="12" cy="12" r="3.6" fill="#4285f4"/></svg>',
+};
+document.querySelectorAll('[data-i]').forEach((e) => (e.innerHTML = LINE[e.dataset.i]));
+
+// Petjada de Pas a pas (la mateixa de la icona i del camí infantil)
+const FOOT = '<path d="M-9 -21C-2 -27 12 -26 14.5 -15C16.5 -5 12.5 5 10.5 13C8.5 23 8 36 -1 38C-10 40 -12.5 30 -10.5 22C-8.5 14 -2.5 8 -4.5 0C-6.5 -8 -15 -13 -9 -21Z"/><ellipse cx="-6" cy="-34" rx="7" ry="8.5" transform="rotate(-8 -6 -34)"/><circle cx="6.5" cy="-34" r="5.2"/><circle cx="15" cy="-25.5" r="4.6"/>';
+const foot = (left, color = '#7c3aed') => `<svg viewBox="-30 -60 60 120" width="60" height="120"><g fill="${color}" transform="scale(${left ? -1 : 1} 1)">${FOOT}</g></svg>`;
+
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const p = (t, a, b) => clamp((t - a) / (b - a));
+const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const out = (x) => 1 - Math.pow(1 - x, 3);
+const back = (x) => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, x) => a + (b - a) * x;
+const fade = (t, a, b, fin = 0.4, fout = 0.4) => Math.min(p(t, a, a + fin), 1 - p(t, b - fout, b));
+
+function cursorPath(t, keys) {
+  if (t <= keys[0][0]) return [keys[0][1], keys[0][2]];
+  for (let i = 1; i < keys.length; i++) {
+    if (t <= keys[i][0]) {
+      const x = ease(p(t, keys[i - 1][0], keys[i][0]));
+      return [lerp(keys[i - 1][1], keys[i][1], x), lerp(keys[i - 1][2], keys[i][2], x)];
+    }
+  }
+  const k = keys[keys.length - 1];
+  return [k[1], k[2]];
+}
+
+let TL, D;
+// Escena 3: finestra petita (1280 px CSS → 1080 px) i les tres accions
+const K3 = 1080 / 1280, X3 = 60, Y3 = 160 + 50;
+const STEPS = [
+  { id: 'crea', text: 'Fes clic al botó «Crea».', img: 'aula.png' },
+  { id: 'titol', text: 'Escriu al camp «Títol».', img: 'aula-formulari.png' },
+  { id: 'grup', text: 'Tria «3r B» a la llista «Grup».', img: 'aula-formulari.png' },
+];
+const SLOTS = [[1190, 30], [1220, 330], [1250, 630]];
+const LANGS = [['ca', 'Català'], ['es', 'Español'], ['eu', 'Euskara'], ['gl', 'Galego'], ['en', 'English'], ['fr', 'Français'], ['it', 'Italiano'], ['pt', 'Português']];
+
+window.setup = function (tl, data) {
+  TL = tl;
+  D = data;
+  // Targetes i petjades de l'escena 3
+  STEPS.forEach((s, k) => {
+    const [x, y, w, h] = D.boxes[s.id];
+    const cx = x + w / 2, cy = y + h / 2;
+    // Retall de 750 × 262 px CSS (a 0,8): inclou l'etiqueta del camp
+    const x0 = clamp(Math.min(cx - 375, x - 170), 0, 1280 - 750), y0 = clamp(cy - 122, 0, 760 - 245), q = 0.8;
+    s.c = [X3 + cx * K3, Y3 + cy * K3];
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = `card${k}`;
+    card.innerHTML = `<div class="hd"><span class="n">${k + 1}</span><span class="tx">${s.text}</span></div>
+      <div class="im" style="background-image:url(../store/brut/${s.img});background-position:${-x0 * q}px ${-y0 * q}px"><span class="mk" style="left:${(x - x0) * q - 6}px;top:${(y - y0) * q - 6}px;width:${w * q + 12}px;height:${h * q + 12}px"></span></div>`;
+    $('cards').appendChild(card);
+    const st = document.createElement('div');
+    st.className = 'stamp';
+    st.id = `stamp${k}`;
+    st.innerHTML = foot(k % 2 === 0);
+    $('stamps').appendChild(st);
+  });
+  // Idiomes
+  $('langs').innerHTML = LANGS.map(([c, n]) => `<div class="lang${c === 'ca' ? ' ca' : ''}" id="lg-${c}">${n}${c === 'ca' ? '<span class="star">★</span>' : ''}</div>`).join('');
+  // Confeti (sempre igual: llavor fixa)
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const colors = ['#8b5cf6', '#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#c4b5fd'];
+  window.CONF = Array.from({ length: 56 }, (_, i) => ({ x: 960 + (rnd() - 0.5) * 300, vx: (rnd() - 0.5) * 1500, vy: -500 - rnd() * 700, r: rnd() * 360, vr: (rnd() - 0.5) * 900, c: colors[i % colors.length] }));
+  $('conf').innerHTML = CONF.map((c, i) => `<div class="conf" id="cf${i}" style="background:${c.c}"></div>`).join('');
+  // Camí de petjades del final
+  window.WALK = Array.from({ length: 5 }, (_, k) => ({ x: 420 + k * 150, y: 560 + (k % 2 ? 34 : -34), left: k % 2 === 0 }));
+  $('walk').innerHTML = WALK.map((w, k) => `<div class="stamp" id="wk${k}" style="left:${w.x}px;top:${w.y}px;transform:rotate(90deg) scale(1.5)">${foot(w.left, '#8b5cf6')}</div>`).join('');
+};
+
+window.render = function (t) {
+  const Sc = TL.scenes;
+  $('b1').style.transform = `translate(${Math.sin(t / 3) * 60}px, ${Math.cos(t / 4) * 40}px)`;
+  $('b2').style.transform = `translate(${Math.cos(t / 3.5) * 50}px, ${Math.sin(t / 4.5) * 40}px)`;
+  let cur = null;
+  let rip = null;
+
+  // 1-2. Preguntes, clic a la petjada de la barra i «Comença a enregistrar»
+  {
+    const [a] = Sc.s1, b = Sc.s2[1], a2 = Sc.s2[0];
+    $('s1').style.opacity = fade(t, a, b, 0.5);
+    const enter = out(p(t, a, a + 0.8));
+    $('w1').style.transform = `translateY(${(1 - enter) * 50}px) scale(${0.97 + 0.03 * enter})`;
+    const blur = 6 * (1 - p(t, a2 - 0.3, a2 + 0.4));
+    $('vw1').style.filter = `blur(${blur}px) saturate(${0.7 + 0.3 * (1 - blur / 6)})`;
+    ['q1', 'q2', 'q3'].forEach((id, i) => {
+      const s = a + 0.5 + i * 0.75;
+      const x = back(p(t, s, s + 0.4));
+      const o = Math.min(p(t, s, s + 0.15), 1 - p(t, a2 - 0.2, a2 + 0.2));
+      $(id).style.opacity = o;
+      $(id).style.transform = `scale(${0.3 + 0.7 * x}) rotate(${Math.sin((t - s) * 3 + i) * 2.5}deg)`;
+    });
+    const ex = [1627, 89], bt = [1450, 238];
+    const keys = [[a2, 1100, 760], [a2 + 1.1, ex[0], ex[1]], [a2 + 1.8, ex[0], ex[1]], [a2 + 2.5, bt[0], bt[1]], [a2 + 3.4, 1300, 600]];
+    if (t > a2 - 0.1 && t < a2 + 3.6) cur = cursorPath(t, keys);
+    if (t > a2 + 1.15 && t < a2 + 1.65) rip = [ex[0], ex[1], p(t, a2 + 1.15, a2 + 1.65)];
+    if (t > a2 + 2.55 && t < a2 + 3.05) rip = [bt[0], bt[1], p(t, a2 + 2.55, a2 + 3.05)];
+    const open = back(p(t, a2 + 1.25, a2 + 1.6));
+    $('pop').style.opacity = t < a2 + 1.25 ? 0 : 1 - p(t, a2 + 2.75, a2 + 3.0);
+    $('pop').style.transform = `scale(${0.6 + 0.4 * open})`;
+    $('ext1').style.background = t > a2 + 1.1 && t < a2 + 3.0 ? 'rgba(124,58,237,.22)' : t > a2 + 3.0 ? 'rgba(124,58,237,.16)' : 'transparent';
+    $('rec1').style.opacity = p(t, a2 + 2.9, a2 + 3.2);
+    const bp = back(p(t, a2 + 3.3, a2 + 3.8));
+    $('brand').style.opacity = p(t, a2 + 3.3, a2 + 3.5);
+    $('brand').style.transform = `scale(${0.4 + 0.6 * bp})`;
+  }
+
+  // 3. Cada clic deixa una petjada que es converteix en un pas
+  {
+    const [a, b] = Sc.s3, L = b - a;
+    $('s3').style.opacity = fade(t, a, b);
+    $('w3').style.transform = `translateX(${(1 - out(p(t, a, a + 0.7))) * -80}px)`;
+    const clicks = STEPS.map((_, k) => a + 0.9 + k * (L - 1.6) / 3);
+    $('form3').style.opacity = p(t, clicks[0] + 0.3, clicks[0] + 0.5);
+    const keys = [[a + 0.2, 700, 900]];
+    STEPS.forEach((s, k) => keys.push([clicks[k] - 0.05, s.c[0], s.c[1]]));
+    keys.push([b, 900, 820]);
+    if (t > a && t < b - 0.3) cur = cursorPath(t, keys);
+    STEPS.forEach((s, k) => {
+      const c = clicks[k];
+      if (t > c && t < c + 0.5) rip = [s.c[0], s.c[1], p(t, c, c + 0.5)];
+      // Petjada: cau al punt del clic i s'hi queda
+      const f = p(t, c + 0.05, c + 0.3);
+      $(`stamp${k}`).style.opacity = f;
+      $(`stamp${k}`).style.left = `${s.c[0] + 34}px`;
+      $(`stamp${k}`).style.top = `${s.c[1] + 40}px`;
+      $(`stamp${k}`).style.transform = `rotate(${k % 2 ? 14 : -10}deg) scale(${1.6 - 0.6 * out(f)})`;
+      // Targeta: surt del punt del clic i vola cap al seu lloc
+      const fl = out(p(t, c + 0.25, c + 0.95));
+      const [sx, sy] = SLOTS[k];
+      const x = lerp(s.c[0] - 40, sx, fl), y = lerp(s.c[1] - 30, sy, fl);
+      const card = $(`card${k}`);
+      card.style.opacity = p(t, c + 0.2, c + 0.35);
+      card.style.left = `${x}px`;
+      card.style.top = `${y}px`;
+      card.style.transform = `scale(${0.15 + 0.85 * fl}) rotate(${(1 - fl) * -8 + (k - 1) * 1.2}deg)`;
+      card.style.zIndex = 40 + k;
+    });
+  }
+
+  // 4. Indicacions (números, requadre i fletxa) i dades personals difuminades
+  {
+    const [a, b] = Sc.s4, L = b - a, split = a + L * 0.55;
+    $('s4').style.opacity = fade(t, a, b);
+    const z = 0.6356, DX = 210, DY = 70;
+    const at = (x, y) => [DX + x * z, DY + y * z];
+    const A = fade(t, a, split + 0.3, 0.4, 0.5);
+    $('dlg').style.opacity = A;
+    $('dlg').style.transform = `scale(${0.96 + 0.04 * out(p(t, a, a + 0.6))})`;
+    const nums = [[762, 701], [762, 775], [762, 916]];
+    const keys = [[a + 0.2, 1500, 950]];
+    nums.forEach(([x, y], k) => {
+      const c = a + 0.9 + k * 0.8;
+      const [px, py] = at(x, y);
+      keys.push([c - 0.05, px, py]);
+      if (t > c && t < c + 0.5) rip = [px, py, p(t, c, c + 0.5)];
+      $(`i${k + 1}`).style.opacity = p(t, c + 0.1, c + 0.3);
+    });
+    const [bx, by] = at(575, 1085), [ex, ey] = at(760, 1150);
+    keys.push([a + 3.25, bx, by], [a + 3.6, ex, ey], [split - 0.2, ex + 40, ey + 20]);
+    $('i4').style.opacity = p(t, a + 3.55, a + 3.75);
+    if (t > a && t < split - 0.1) cur = cursorPath(t, keys);
+    $('c4a').style.opacity = Math.min(p(t, a + 3.9, a + 4.1), 1 - p(t, split - 0.2, split + 0.1));
+    $('c4a').style.transform = `scale(${0.6 + 0.4 * back(p(t, a + 3.9, a + 4.3))})`;
+    // Dades personals
+    const B = fade(t, split, b, 0.4, 0.4);
+    $('dad').style.opacity = B;
+    const dz = 0.8427, dx = 360, dy = 90;
+    const btn = [dx + 1064 * dz, dy + 57 * dz];
+    const c2 = split + 0.9;
+    if (t > split && t < c2 + 0.5) cur = cursorPath(t, [[split + 0.2, 1300, 700], [c2 - 0.05, btn[0], btn[1]], [c2 + 0.5, btn[0] + 30, btn[1] + 40]]);
+    if (t > c2 && t < c2 + 0.5) rip = [btn[0], btn[1], p(t, c2, c2 + 0.5)];
+    $('d1').style.opacity = p(t, c2 + 0.15, c2 + 0.45);
+    const col = ease(p(t, c2 + 0.35, c2 + 0.75));
+    $('d1').style.top = `${96 * (1 - col)}px`;
+    $('dadbox').style.height = `${861 - 96 * col}px`;
+    const rg = p(t, c2 + 0.8, c2 + 1.1);
+    $('ring').style.opacity = rg;
+    $('ring').style.transform = `scale(${1 + 0.08 * Math.sin((t - c2) * 6) * rg})`;
+    $('d0').style.opacity = 1 - p(t, c2 + 0.15, c2 + 0.45);
+    // Zoom cap al correu difuminat (a dalt a la dreta)
+    const zz = ease(p(t, c2 + 0.7, b - 0.3));
+    $('dad').style.transformOrigin = '1121px 176px';
+    $('dad').style.transform = `scale(${1 + 0.3 * zz})`;
+    $('c4b').style.opacity = Math.min(p(t, c2 + 0.5, c2 + 0.7), B);
+    $('c4b').style.transform = `scale(${0.6 + 0.4 * back(p(t, c2 + 0.5, c2 + 0.9))})`;
+  }
+
+  // 5. Presentació, i després PDF, Word, Google Docs i web
+  {
+    const [a, b] = Sc.s5;
+    $('s5').style.opacity = fade(t, a, b);
+    const w = 1 - p(t, a + 1.7, a + 2.1);
+    $('w5').style.opacity = w;
+    $('w5').style.transform = `scale(${1 + 0.04 * ease(p(t, a, a + 1.9))})`;
+    const s1 = out(p(t, a + 1.9, a + 2.6)), s2 = out(p(t, a + 2.05, a + 2.75)), s3 = out(p(t, a + 2.2, a + 2.9));
+    $('p1').style.opacity = p(t, a + 1.9, a + 2.1);
+    $('p1').style.transform = `translateY(${(1 - s1) * 500}px) rotate(${-4 * s1}deg)`;
+    $('p2').style.opacity = p(t, a + 2.05, a + 2.25);
+    $('p2').style.transform = `translateY(${(1 - s2) * 500}px) rotate(${5 * s2}deg)`;
+    $('w5b').style.opacity = p(t, a + 2.2, a + 2.4);
+    $('w5b').style.transform = `translateX(${(1 - s3) * 600}px) rotate(${1.5 * s3}deg)`;
+    ['o1', 'o2', 'o3', 'o4'].forEach((id, i) => {
+      const s = a + 2.4 + i * 0.32;
+      $(id).style.opacity = p(t, s, s + 0.15);
+      $(id).style.transform = `translateY(${(1 - back(p(t, s, s + 0.4))) * 40}px)`;
+    });
+  }
+
+  // 6. Totalment gratuïta, sense compte ni anuncis, i en vuit idiomes (també en català)
+  {
+    const [a, b] = Sc.s6;
+    $('s6').style.opacity = fade(t, a, b);
+    const f = back(p(t, a + 0.3, a + 0.8));
+    $('free').style.opacity = p(t, a + 0.3, a + 0.45);
+    $('free').style.transform = `translateX(-50%) scale(${0.3 + 0.7 * f}) rotate(${(1 - out(p(t, a + 0.3, a + 0.8))) * -6}deg)`;
+    const ct = t - (a + 0.45);
+    CONF.forEach((c, i) => {
+      const e = $(`cf${i}`);
+      if (ct < 0 || ct > 2.6) { e.style.opacity = 0; return; }
+      e.style.opacity = 1 - p(ct, 1.9, 2.6);
+      e.style.left = `${c.x + c.vx * ct * 0.6}px`;
+      e.style.top = `${250 + c.vy * ct + 900 * ct * ct}px`;
+      e.style.transform = `rotate(${c.r + c.vr * ct}deg)`;
+    });
+    ['v1', 'v2', 'v3'].forEach((id, i) => {
+      const s = a + 2.5 + i * 0.35;
+      $(id).style.opacity = p(t, s, s + 0.15);
+      $(id).style.transform = `scale(${0.5 + 0.5 * back(p(t, s, s + 0.4))})`;
+    });
+    const l0 = a + 4.6, step = 0.42;
+    const idx = t < l0 ? -1 : t < l0 + 8 * step ? Math.floor((t - l0) / step) : 0;
+    LANGS.forEach(([c], i) => {
+      const e = $(`lg-${c}`);
+      const s = a + 4.2 + i * 0.05;
+      e.style.opacity = p(t, s, s + 0.2);
+      e.classList.toggle('on', i === idx);
+      const big = c === 'ca' && t > l0 + 8 * step ? 1 + 0.18 * back(p(t, l0 + 8 * step, l0 + 8 * step + 0.4)) : 1;
+      e.style.transform = `translateY(${(1 - out(p(t, s, s + 0.3))) * 30}px) scale(${big})`;
+    });
+    $('say').style.opacity = p(t, l0 - 0.1, l0 + 0.1);
+    $('sayt').textContent = idx >= 0 ? D.langs[LANGS[idx][0]] : D.langs.ca;
+  }
+
+  // 7. Tancament: les petjades porten al logotip
+  {
+    const [a, b] = Sc.s7;
+    $('s7').style.opacity = Math.min(p(t, a, a + 0.4), 1 - p(t, b - 0.3, b));
+    WALK.forEach((w, k) => {
+      const s = a + 0.1 + k * 0.22;
+      $(`wk${k}`).style.opacity = Math.min(p(t, s, s + 0.1), 1 - p(t, a + 1.2, a + 1.6)) * (0.3 + k * 0.15);
+    });
+    $('endlogo').style.transform = `scale(${0.4 + 0.6 * back(p(t, a + 1.1, a + 1.6))}) rotate(${(1 - out(p(t, a + 1.1, a + 1.6))) * -24}deg)`;
+    $('endlogo').style.opacity = p(t, a + 1.1, a + 1.25);
+    [['endname', 1.4], ['endtag', 1.65], ['endlink', 1.9], ['endstore', 2.2], ['endwho', 2.5]].forEach(([id, d]) => {
+      $(id).style.opacity = p(t, a + d, a + d + 0.35);
+      $(id).style.transform = `translateY(${(1 - out(p(t, a + d, a + d + 0.35))) * 30}px)`;
+    });
+  }
+
+  $('cur').style.display = cur ? 'block' : 'none';
+  if (cur) $('cur').style.transform = `translate(${cur[0] - 6}px, ${cur[1] - 4}px)`;
+  $('rip').style.opacity = rip ? 1 - rip[2] : 0;
+  if (rip) {
+    $('rip').style.left = rip[0] + 'px';
+    $('rip').style.top = rip[1] + 'px';
+    $('rip').style.transform = `scale(${0.3 + rip[2] * 1.2})`;
+  }
+
+  const line = TL.lines.find(([s, e]) => t >= s - 0.15 && t <= e + 0.3);
+  if (line) {
+    $('sub').textContent = line[2];
+    $('sub').style.opacity = Math.min(p(t, line[0] - 0.15, line[0] + 0.1), 1 - p(t, line[1] + 0.1, line[1] + 0.3));
+  } else $('sub').style.opacity = 0;
+};
+</script>
+</body>
+</html>

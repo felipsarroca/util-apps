@@ -9,7 +9,7 @@ La guia per publicar-la, pas a pas, és a [PUBLICACIO.md](PUBLICACIO.md).
 - Icona de la botiga: `public/icons/icon128.png`.
 - Captures de 1280 × 800: `store/captura-1.png` … `captura-5.png`.
 - Mosaic petit (440 × 280): `store/mosaic-440x280.png`. Mosaic gran (1400 × 560, opcional): `store/mosaic-1400x560.png`.
-- Vídeo (opcional): enllaç de YouTube `https://www.youtube.com/watch?v=…` (no `youtu.be`).
+- Vídeo: `https://www.youtube.com/watch?v=qDOZf7f1J60` (no `youtu.be`). Miniatura: `store/miniatura-youtube.png`.
 
 ## Fitxa de la botiga (Store listing)
 
@@ -33,15 +33,17 @@ INSTRUCCIONS AUTOMÀTIQUES
 • En vuit idiomes: català, castellà, euskera, gallec, anglès, francès, italià i portuguès. Pots canviar l'idioma de la guia després d'enregistrar-la.
 
 EDITOR
-• Edita el títol, la introducció i cada instrucció. Afegeix consells i avisos.
-• Canvia l'ordre, esborra o insereix passos, enganxa imatges i desfés qualsevol canvi.
-• Imatges ampliades on es fa clic, o senceres. Enquadra-les i amaga noms, correus o notes: es pixelen de debò.
-• Tria el color de la guia i el nom del centre.
+• Edita el títol, la introducció i cada instrucció. Afegeix consells, avisos, apartats i més d'una instrucció en un mateix pas.
+• Canvia l'ordre, duplica, ajunta, esborra o insereix passos, enganxa imatges i desfés qualsevol canvi.
+• Indicacions sobre la imatge: números amb el que cal posar a cada camp, fletxes, requadres i etiquetes.
+• Dades personals: avisa si una captura mostra correus, telèfons, DNI o IBAN i les difumina amb un clic, de manera irreversible.
+• Imatges ampliades on es fa clic, o senceres; en una o dues columnes.
+• Tres estils (modern, sobri per imprimir i infantil), sis colors i el nom del centre.
 • «Presenta»: la guia a pantalla completa, pas a pas, per projectar a classe.
 
 EXPORTA
-• PDF DIN A4, Word editable, pàgina web d'un sol fitxer o Markdown.
-• Copia la guia per enganxar-la a Google Docs, Classroom o un correu.
+• PDF DIN A4 amb índex, Word editable, Google Docs, pàgina web d'un sol fitxer o Markdown.
+• Copia la guia per enganxar-la a Classroom o a un correu.
 • Fitxer de Pas a pas per continuar-la en un altre ordinador o passar-la a algú.
 
 PRIVADESA

@@ -4,4 +4,5 @@ Conversa amb el ChatGPT.txt
 # Sortides intermèdies de les captures i del vídeo (es regeneren)
 store/brut/guia.pdf
 store/brut/_slide*.html
-video/sortida/
+video/sortida/prova-*.png
+video/sortida/so.wav

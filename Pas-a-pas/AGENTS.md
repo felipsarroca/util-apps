@@ -34,7 +34,9 @@ Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa 
 - Peus de pàgina sempre a baix (finestra emergent, biblioteca i benvinguda).
 - Web de presentació en vuit idiomes (`index.html`, amb una guia de mostra feta en HTML mentre no hi ha captures; `privadesa.html`), enllaç **`ja.cat/pas-a-pas`** (`pasapas` era d'una altra persona) i targeta al menú d'util-apps.
 - `LICENSE`, `README.md`, `store/FITXA.md`, `store/PUBLICACIO.md` (guia per publicar-la), formulari d'errors (`../.github/ISSUE_TEMPLATE/pas-a-pas.yml`).
-- Programat però sense executar: `scripts/captures.py` (captures de la botiga i de la web) i el vídeo (`video/GUIO.md`, `video/veu_elevenlabs.py`).
+- Versió **2.3.0** al manifest i a `package.json`: és la que mostrarà la Chrome Web Store. No es mostra enlloc de l'extensió ni del vídeo, perquè anirà canviant.
+- Captures fetes amb `scripts/captures.py`: cinc imatges de la botiga (`store/captura-1..5.png`, 1280 × 800), dos mosaics, les de la web (`img/*.webp`, `SHOTS = 5`) i les preses en brut del vídeo (`store/brut/`).
+- Vídeo de presentació fet (`store/pasapas-promocional.mp4`, uns 51 s), ocult a YouTube: <https://www.youtube.com/watch?v=qDOZf7f1J60> (`VIDEO_ID` a `index.html`, miniatures `img/video-miniatura*.webp`): veu d'Àlex verificada amb Whisper `large-v3`, animació `video/animacio.html`, render `video/renderitza.py` i música pròpia `video/mescla.py`; guió a `video/GUIO.md`.
 - Proves:
   - 53 unitàries (`npm test`, dins de `scripts/build.sh`);
   - 103 de reals en Chromium (`tests/e2e/run_e2e.py`) amb una aula virtual i un portal amb menús ficticis (`tests/e2e/fixtures`), també els tres estils, els apartats, l'índex, les indicacions, les instruccions de més, les dades personals, Google Docs i la neteja; totes correctes a 1366 × 768 amb l'escalat del 125 % i sense desplaçament horitzontal a 1920, 1280, 1024 i 760 px.
@@ -42,10 +44,8 @@ Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa 
 **Pendent**
 
 1. Que Felip la provi al seu Chrome amb Classroom, Drive, Docs i el correu reals: els noms accessibles d'aquestes aplicacions són els que decidiran la qualitat de les instruccions (`src/content/inspect.ts`, `labelOf`).
-2. Captures: `python scripts/captures.py`, i després `SHOTS = 5` a `index.html`.
-3. Vídeo: animació i muntatge segons `video/GUIO.md` (adaptar `../Captura/video/renderitza.py` i `mescla.py`); `VIDEO_ID` a `index.html`.
-4. Publicació a la Chrome Web Store: la fa Felip seguint `store/PUBLICACIO.md`. Després, `STORE_ID` a `index.html`.
-5. Millores possibles no fetes: crear el document de Google Docs directament amb l'API de Drive (caldria un client OAuth de Google Cloud, `chrome.identity` i el permís `identity`; ara es copia i s'obre `docs.new`); detectar noms d'usuari que no siguin correus.
+2. Publicació a la Chrome Web Store: la fa Felip seguint `store/PUBLICACIO.md` (textos en vuit idiomes a `store/FITXA.md` i `store/FITXA-IDIOMES.md`). Després, `STORE_ID` a `index.html`.
+3. Millores possibles no fetes: crear el document de Google Docs directament amb l'API de Drive (caldria un client OAuth de Google Cloud, `chrome.identity` i el permís `identity`; ara es copia i s'obre `docs.new`); detectar noms d'usuari que no siguin correus.
 
 ## Decisions
 
