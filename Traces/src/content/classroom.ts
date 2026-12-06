@@ -57,6 +57,9 @@ interface ClassroomTexts {
   days: [string, string];
   button: string;
   progress: string;
+  folderButton: string;
+  folderTip: string;
+  folderOpened: string;
 }
 
 const TEXTS: Record<UiLang, ClassroomTexts> = {
@@ -71,6 +74,9 @@ const TEXTS: Record<UiLang, ClassroomTexts> = {
     days: ['dia', 'dies'],
     button: 'Analitza la classe ({n})',
     progress: 'Analitzant {a}/{b}…',
+    folderButton: 'Analitza la classe',
+    folderTip: 'Obre la carpeta de la tasca a Drive. Després, feu clic a la icona de Traces i l’anàlisi començarà sola.',
+    folderOpened: 'Ara feu clic a la icona de Traces',
   },
   es: {
     analyzing: 'Analizando',
@@ -83,6 +89,9 @@ const TEXTS: Record<UiLang, ClassroomTexts> = {
     days: ['día', 'días'],
     button: 'Analizar la clase ({n})',
     progress: 'Analizando {a}/{b}…',
+    folderButton: 'Analizar la clase',
+    folderTip: 'Abre la carpeta de la tarea en Drive. Después, haz clic en el icono de Traces y el análisis empezará solo.',
+    folderOpened: 'Ahora haz clic en el icono de Traces',
   },
   en: {
     analyzing: 'Analysing',
@@ -95,6 +104,9 @@ const TEXTS: Record<UiLang, ClassroomTexts> = {
     days: ['day', 'days'],
     button: 'Analyse the class ({n})',
     progress: 'Analysing {a}/{b}…',
+    folderButton: 'Analyse the class',
+    folderTip: 'Opens the assignment folder in Drive. Then click the Traces icon and the analysis starts on its own.',
+    folderOpened: 'Now click the Traces icon',
   },
   it: {
     analyzing: 'Analisi in corso',
@@ -107,6 +119,9 @@ const TEXTS: Record<UiLang, ClassroomTexts> = {
     days: ['giorno', 'giorni'],
     button: 'Analizza la classe ({n})',
     progress: 'Analisi {a}/{b}…',
+    folderButton: 'Analizza la classe',
+    folderTip: 'Apre la cartella del compito in Drive. Poi fai clic sull’icona di Traces e l’analisi parte da sola.',
+    folderOpened: 'Ora fai clic sull’icona di Traces',
   },
   eu: {
     analyzing: 'Aztertzen',
@@ -119,6 +134,9 @@ const TEXTS: Record<UiLang, ClassroomTexts> = {
     days: ['egun', 'egun'],
     button: 'Aztertu klasea ({n})',
     progress: 'Aztertzen {a}/{b}…',
+    folderButton: 'Aztertu klasea',
+    folderTip: 'Zereginaren karpeta irekitzen du Driven. Gero, egin klik Traces-en ikonoan eta azterketa bere kabuz hasiko da.',
+    folderOpened: 'Orain egin klik Traces-en ikonoan',
   },
   gl: {
     analyzing: 'Analizando',
@@ -131,6 +149,9 @@ const TEXTS: Record<UiLang, ClassroomTexts> = {
     days: ['día', 'días'],
     button: 'Analizar a clase ({n})',
     progress: 'Analizando {a}/{b}…',
+    folderButton: 'Analizar a clase',
+    folderTip: 'Abre o cartafol da tarefa en Drive. Despois, fai clic na icona de Traces e a análise comezará soa.',
+    folderOpened: 'Agora fai clic na icona de Traces',
   },
   pt: {
     analyzing: 'A analisar',
@@ -143,6 +164,9 @@ const TEXTS: Record<UiLang, ClassroomTexts> = {
     days: ['dia', 'dias'],
     button: 'Analisar a turma ({n})',
     progress: 'A analisar {a}/{b}…',
+    folderButton: 'Analisar a turma',
+    folderTip: 'Abre a pasta da tarefa no Drive. Depois, clique no ícone do Traces e a análise começa sozinha.',
+    folderOpened: 'Agora clique no ícone do Traces',
   },
   fr: {
     analyzing: 'Analyse en cours',
@@ -155,6 +179,9 @@ const TEXTS: Record<UiLang, ClassroomTexts> = {
     days: ['jour', 'jours'],
     button: 'Analyser la classe ({n})',
     progress: 'Analyse {a}/{b}…',
+    folderButton: 'Analyser la classe',
+    folderTip: 'Ouvre le dossier du devoir dans Drive. Cliquez ensuite sur l’icône de Traces et l’analyse démarre toute seule.',
+    folderOpened: 'Cliquez maintenant sur l’icône de Traces',
   },
 };
 
@@ -366,7 +393,7 @@ function fillPrivateComment(text: string): boolean {
 /* ───────── Curs i tasca de la pàgina ───────── */
 
 /** Identificadors de curs i tasca de l'adreça de Classroom (p. ex. /c/CURS/a/TASCA/...). */
-function readClassroomContext(): { courseId?: string; courseName?: string; taskId?: string } {
+function readClassroomContext(): { courseId?: string; courseName?: string; taskId?: string; taskTitle?: string } {
   const path = window.location.pathname;
   const m = path.match(/\/c\/([\w-]{3,64})(?:\/a\/([\w-]{3,64}))?/) || path.match(/\/g\/t[a-z]\/([\w-]{3,64})\/([\w-]{3,64})/);
   if (!m) return {};
@@ -379,11 +406,19 @@ function readClassroomContext(): { courseId?: string; courseName?: string; taskI
     const text = (a.innerText || a.textContent || '').split('\n').map((l) => l.trim()).find((l) => l.length > 1);
     if (text && text.length <= 80) courseName = text;
   });
-  if (!courseName) {
-    const title = document.title.replace(/\s*[-–|]\s*Google Classroom\s*$/i, '').trim();
-    if (title && !/^google classroom$/i.test(title) && title.length <= 80) courseName = title;
-  }
-  return { courseId, courseName: courseName || undefined, taskId };
+  // El títol de la pestanya és el del curs, o el de la tasca si som dins d'una tasca
+  const title = document.title.replace(/\s*[-–|]\s*(?:Google\s+)?Classroom\s*$/i, '').trim();
+  const usableTitle = title && !/^(?:google\s+)?classroom$/i.test(title) && title.length <= 80 ? title : '';
+  if (!courseName && !taskId && usableTitle) courseName = usableTitle;
+  const taskTitle = taskId && usableTitle ? usableTitle : undefined;
+  return { courseId, courseName: courseName || undefined, taskId, taskTitle };
+}
+
+/** Carpeta de Drive de la tasca («Obre la carpeta de tasques»), a les pàgines d'una tasca. */
+function findTaskFolderUrl(): string | null {
+  if (!/\/a\/[\w-]+/.test(window.location.pathname)) return null;
+  const a = document.querySelector<HTMLAnchorElement>('a[href*="drive.google.com/drive/"][href*="/folders/"]');
+  return a ? a.href : null;
 }
 
 /* ───────── Botó «Analitza la classe» ───────── */
@@ -392,8 +427,10 @@ let analyzing = false;
 
 function updateClassButton(): void {
   const links = collectDocLinks();
+  // A «Treball de l'alumne», Classroom no enllaça els documents: es fa servir la carpeta de la tasca
+  const folderUrl = links.size < 2 ? findTaskFolderUrl() : null;
   let btn = document.getElementById(CLASS_BTN_ID) as HTMLButtonElement | null;
-  if (links.size < 2) {
+  if (links.size < 2 && !folderUrl) {
     btn?.remove();
     return;
   }
@@ -402,16 +439,35 @@ function updateClassButton(): void {
     btn = document.createElement('button');
     btn.type = 'button';
     btn.id = CLASS_BTN_ID;
-    btn.addEventListener('click', startClassAnalysis);
+    btn.addEventListener('click', () => {
+      if (btn?.dataset.mode === 'folder') startFolderAnalysis();
+      else startClassAnalysis();
+    });
     document.body.appendChild(btn);
   }
-  const label = tx('button', { n: links.size });
+  const mode = folderUrl ? 'folder' : 'links';
+  const label = folderUrl ? (folderOpened ? tx('folderOpened') : tx('folderButton')) : tx('button', { n: links.size });
+  btn.dataset.mode = mode;
+  btn.title = folderUrl ? tx('folderTip') : '';
   // Només es reescriu si canvia, per no provocar un bucle amb l'observador
   if (!analyzing && btn.querySelector('span')?.textContent !== label) {
     const iconUrl = chrome.runtime.getURL('icons/icon32.png');
     btn.innerHTML = `<img src="${iconUrl}" width="20" height="20" alt="" aria-hidden="true"><span>${label}</span>`;
     btn.disabled = false;
   }
+}
+
+let folderOpened = false;
+
+/** Obre la carpeta de la tasca; en clicar la icona de Traces allà, l'anàlisi comença sola. */
+function startFolderAnalysis(): void {
+  const url = findTaskFolderUrl();
+  if (!url) return;
+  folderOpened = true;
+  updateClassButton();
+  chrome.runtime.sendMessage({ type: 'TRACES_BG_OPEN_TASK_FOLDER', url, context: readClassroomContext() }).catch(() => {
+    window.open(url, '_blank', 'noopener');
+  });
 }
 
 function startClassAnalysis(): void {

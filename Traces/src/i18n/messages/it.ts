@@ -247,6 +247,7 @@ export const it: Messages = {
   drive_started: 'Analisi di {n} file in corso. I risultati compaiono nella tabella della classe.',
   drive_error: 'Impossibile leggere la cartella. Fai di nuovo clic sull’icona di Traces con la cartella aperta.',
   drive_busy: 'È già in corso l’analisi di un altro gruppo di lavori. Attendi che finisca.',
+  drive_pending_title: 'Fai clic per analizzare la cartella del compito con Traces',
   class_progress: 'Analisi {a} di {b}…',
   board_title: 'Cruscotto della classe',
   board_open: 'Apri il cruscotto della classe a schermo intero',

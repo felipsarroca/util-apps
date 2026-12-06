@@ -1,11 +1,11 @@
 {
-  "version": "2.2.0",
+  "version": "2.2.1",
   "date": "2026-12-06",
   "notes": [
-    "Analitza d'un cop una carpeta de Google Drive",
-    "Tauler de la classe: una tasca o tot el curs",
-    "Reproducció gran en DIN A4, amb colors per autor",
-    "Treballs en grup: qui ha escrit què i «No comptar» per al docent"
+    "Classroom: «Analitza la classe» torna a funcionar a «Treball de l'alumne»",
+    "Drive: el botó «Analitza la carpeta» surt sempre en clicar la icona",
+    "També a «El meu Drive», «Compartit amb mi», «Recents» i «Destacats»",
+    "Reproducció a pantalla completa amb la lletra de Google Docs"
   ],
   "url": "https://felipsarroca.github.io/util-apps/Traces/#actualitzar"
 }

@@ -27,17 +27,21 @@ import { ClassView } from './components/ClassView';
 import { setLang, t, type MsgKey } from '../i18n';
 import { Rich } from './rich';
 import { openFullReplay } from '../core/replayHandoff';
+import { parseDriveListUrl } from '../core/driveUrl';
 
 type TabKey = 'resum' | 'text' | 'sessions';
 
 const STORAGE_KEY = 'traces_settings_v1';
 
 /** Pestanya activa amb una carpeta de Google Drive (visible quan s'ha clicat la icona de Traces). */
-async function detectDriveFolderTab(): Promise<number | null> {
+async function detectDriveFolderTab(hint?: { tabId?: number; url?: string }): Promise<number | null> {
   try {
     if (typeof chrome === 'undefined' || !chrome.tabs?.query) return null;
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-    return tab?.id && /^https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\//.test(tab.url || '') ? tab.id : null;
+    if (tab?.id && parseDriveListUrl(tab.url)) return tab.id;
+    // Sense permís per llegir l'adreça de la pestanya, ens refiem de la que envia el fons
+    if (hint?.tabId && hint.tabId === tab?.id && parseDriveListUrl(hint.url)) return hint.tabId;
+    return null;
   } catch {
     return null;
   }
@@ -240,7 +244,7 @@ export function App() {
   useEffect(() => {
     if (!isChromeExtensionContext() || !chrome.runtime?.onMessage) return;
 
-    const listener = (msg: { type?: string }) => {
+    const listener = (msg: { type?: string; tabId?: number; url?: string }) => {
       if (msg?.type === 'TRACES_SHOW_CLASS' && !isEmbeddedInDoc) {
         setView('classe');
         return;
@@ -250,7 +254,7 @@ export function App() {
       void (async () => {
         const candidate = await detectActiveGoogleDoc();
         setActiveDocCandidate(candidate);
-        setDriveTabId(await detectDriveFolderTab());
+        setDriveTabId(await detectDriveFolderTab({ tabId: msg.tabId, url: msg.url }));
         setDriveNote(null);
         if (!candidate) return;
         const key = `${candidate.docId}:${candidate.tabParam || ''}`;

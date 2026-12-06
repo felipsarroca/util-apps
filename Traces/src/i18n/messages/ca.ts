@@ -262,6 +262,7 @@ export const ca = {
   drive_started: 'S’estan analitzant {n} fitxers. Els resultats apareixen a la taula de la classe.',
   drive_error: 'No s’ha pogut llegir la carpeta. Torneu a fer clic a la icona de Traces amb la carpeta oberta.',
   drive_busy: 'Ja s’està analitzant un altre grup de treballs. Espereu que acabi.',
+  drive_pending_title: 'Feu clic per analitzar la carpeta de la tasca amb Traces',
   class_progress: 'Analitzant {a} de {b}…',
   board_title: 'Tauler de la classe',
   board_open: 'Obre el tauler de la classe a pantalla completa',

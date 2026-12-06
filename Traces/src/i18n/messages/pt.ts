@@ -248,6 +248,7 @@ export const pt: Messages = {
   drive_started: 'A analisar {n} ficheiros. Os resultados aparecem na tabela da turma.',
   drive_error: 'Não foi possível ler a pasta. Clique de novo no ícone do Traces com a pasta aberta.',
   drive_busy: 'Já está a ser analisado outro grupo de trabalhos. Aguarde que termine.',
+  drive_pending_title: 'Clique para analisar a pasta da tarefa com o Traces',
   class_progress: 'A analisar {a} de {b}…',
   board_title: 'Painel da turma',
   board_open: 'Abrir o painel da turma em ecrã inteiro',

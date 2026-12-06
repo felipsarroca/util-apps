@@ -247,6 +247,7 @@ export const gl: Messages = {
   drive_started: 'Estanse a analizar {n} ficheiros. Os resultados aparecen na táboa da clase.',
   drive_error: 'Non se puido ler o cartafol. Volve facer clic na icona de Traces co cartafol aberto.',
   drive_busy: 'Xa se está a analizar outro grupo de traballos. Agarda a que remate.',
+  drive_pending_title: 'Fai clic para analizar o cartafol da tarefa con Traces',
   class_progress: 'Analizando {a} de {b}…',
   board_title: 'Panel da clase',
   board_open: 'Abre o panel da clase a pantalla completa',

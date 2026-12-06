@@ -247,6 +247,7 @@ export const en: Messages = {
   drive_started: 'Analysing {n} files. The results appear in the class table.',
   drive_error: 'Could not read the folder. Click the Traces icon again with the folder open.',
   drive_busy: 'Another group of work is already being analysed. Wait for it to finish.',
+  drive_pending_title: 'Click to analyse the assignment folder with Traces',
   class_progress: 'Analysing {a} of {b}…',
   board_title: 'Class dashboard',
   board_open: 'Open the class dashboard in full screen',

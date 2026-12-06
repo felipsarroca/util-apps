@@ -248,6 +248,7 @@ export const eu: Messages = {
   drive_started: '{n} fitxategi aztertzen. Emaitzak gelaren taulan agertzen dira.',
   drive_error: 'Ezin izan da karpeta irakurri. Egin klik berriro Traces-en ikonoan karpeta irekita dagoela.',
   drive_busy: 'Beste lan-multzo bat aztertzen ari da. Itxaron amaitu arte.',
+  drive_pending_title: 'Egin klik zereginaren karpeta Traces-ekin aztertzeko',
   class_progress: '{a}/{b} aztertzen…',
   board_title: 'Gelaren panela',
   board_open: 'Ireki gelaren panela pantaila osoan',

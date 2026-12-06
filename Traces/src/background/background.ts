@@ -14,6 +14,7 @@ import { analyzeDocumentHistory, toStoredSummary } from '../core/metrics';
 import { saveClassSummary } from '../core/classStore';
 import { DEFAULT_SETTINGS, type AnalysisSettings, type ClassroomContext, type DocKind } from '../types';
 import { loadStoredLang, setLang, t } from '../i18n';
+import { parseDriveListUrl } from '../core/driveUrl';
 
 // Comprova si hi ha una versió nova publicada i ho indica amb una insígnia a la icona
 async function refreshUpdateBadge(): Promise<void> {
@@ -53,6 +54,10 @@ chrome.action.onClicked.addListener((tab) => {
 
   if (!isDoc) {
     chrome.sidePanel?.open({ tabId }).catch(() => {});
+    void startPendingTaskFolder(tabId, tab.url);
+    // Si el panell ja era obert, no es torna a carregar: l'avisem que miri la pestanya
+    // (ara hi té accés pel clic a la icona), per exemple per mostrar «Analitza la carpeta».
+    setTimeout(() => notifyActiveTabChanged(tabId, tab.url), 150);
     return;
   }
 
@@ -219,15 +224,76 @@ function collectDriveFiles(): { files: Array<{ id: string; kind: string }>; fold
   return { files, folderName };
 }
 
-const DRIVE_FOLDER_RE = /^https:\/\/drive\.google\.com\/drive\/(?:(u\/\d+)\/)?folders\/([\w-]+)/;
+/* ── Carpetes de tasques de Classroom ──
+ * A «Treball de l'alumne», Classroom no enllaça els documents, però sí la carpeta de la tasca.
+ * El botó de Classroom obre aquesta carpeta; quan el docent hi clica la icona de Traces
+ * (cosa que dona accés a la pestanya), l'anàlisi comença sola. */
+const TASK_FOLDERS_KEY = 'traces_task_folders_v1';
+const PENDING_FOLDER_KEY = 'traces_pending_folder_v1';
+
+async function loadTaskFolders(): Promise<Record<string, ClassroomContext & { at?: number }>> {
+  try {
+    const res = await chrome.storage.local.get(TASK_FOLDERS_KEY);
+    return (res?.[TASK_FOLDERS_KEY] as Record<string, ClassroomContext & { at?: number }>) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+async function openTaskFolder(url: string, context: ClassroomContext, opener?: chrome.tabs.Tab): Promise<void> {
+  const drive = parseDriveListUrl(url);
+  if (!drive) return;
+  const folders = await loadTaskFolders();
+  folders[drive.listId] = { ...cleanContext(context), at: Date.now() };
+  // Només les 80 carpetes més recents
+  const keep = Object.entries(folders)
+    .sort((a, b) => (b[1].at ?? 0) - (a[1].at ?? 0))
+    .slice(0, 80);
+  await chrome.storage.local.set({ [TASK_FOLDERS_KEY]: Object.fromEntries(keep) });
+  const tab = await chrome.tabs.create({
+    url,
+    ...(opener?.index !== undefined ? { index: opener.index + 1 } : {}),
+    ...(opener?.id ? { openerTabId: opener.id } : {}),
+  });
+  if (!tab.id) return;
+  await chrome.storage.session.set({ [PENDING_FOLDER_KEY]: { tabId: tab.id, folderId: drive.listId } });
+  await setFolderBadge(tab.id, true);
+}
+
+async function setFolderBadge(tabId: number, on: boolean): Promise<void> {
+  try {
+    await chrome.action.setBadgeText({ tabId, text: on ? '▶' : '' });
+    if (on) await chrome.action.setBadgeBackgroundColor({ tabId, color: '#0284C7' });
+    await chrome.action.setTitle({ tabId, title: on ? t('drive_pending_title') : t('action_title') });
+  } catch {
+    // La pestanya ja no existeix
+  }
+}
+
+async function startPendingTaskFolder(tabId: number, url?: string): Promise<void> {
+  try {
+    await loadStoredLang();
+    const res = await chrome.storage.session.get(PENDING_FOLDER_KEY);
+    const pending = res?.[PENDING_FOLDER_KEY] as { tabId: number; folderId: string } | undefined;
+    if (!pending || pending.tabId !== tabId) return;
+    if (parseDriveListUrl(url)?.listId !== pending.folderId) return;
+    await chrome.storage.session.remove(PENDING_FOLDER_KEY);
+    await setFolderBadge(tabId, false);
+    if (classRunning) return;
+    await chrome.storage.local.set({ traces_open_view: { view: 'classe', at: Date.now() } });
+    chrome.runtime.sendMessage({ type: 'TRACES_SHOW_CLASS' }).catch(() => {});
+    await analyzeDriveFolder(tabId);
+  } catch {
+    // Sense accés a la pestanya: el docent pot fer servir «Analitza la carpeta» del panell
+  }
+}
 
 /** Analitza els fitxers de Google d'una carpeta de Drive oberta a la pestanya. */
 async function analyzeDriveFolder(tabId: number): Promise<{ ok: boolean; count?: number; error?: string }> {
   const tab = await chrome.tabs.get(tabId);
-  const m = (tab.url || '').match(DRIVE_FOLDER_RE);
-  if (!m) return { ok: false, error: 'NO_FOLDER' };
-  const userPrefix = m[1] || '';
-  const folderId = m[2];
+  const drive = parseDriveListUrl(tab.url);
+  if (!drive) return { ok: false, error: 'NO_FOLDER' };
+  const { userPrefix, listId: folderId } = drive;
   const [res] = await chrome.scripting.executeScript({ target: { tabId }, func: collectDriveFiles });
   const data = res?.result as ReturnType<typeof collectDriveFiles> | undefined;
   const files = (data?.files ?? []).slice(0, 120);
@@ -241,12 +307,20 @@ async function analyzeDriveFolder(tabId: number): Promise<{ ok: boolean; count?:
     userPrefix,
   }));
   const folderName = data?.folderName || 'Google Drive';
-  void analyzeLinks(tabId, items, {
-    courseId: `drv-${folderId}`.slice(0, 64),
-    courseName: `Drive · ${folderName}`,
-    taskId: folderId.slice(0, 64),
-    taskTitle: folderName,
-  });
+  // Carpeta d'una tasca de Classroom: es desa amb el curs i la tasca, com des de Classroom
+  const fromClassroom = (await loadTaskFolders())[folderId];
+  void analyzeLinks(
+    tabId,
+    items,
+    fromClassroom?.courseId
+      ? { ...fromClassroom, taskTitle: fromClassroom.taskTitle || folderName }
+      : {
+          courseId: `drv-${folderId}`.slice(0, 64),
+          courseName: `Drive · ${folderName}`,
+          taskId: folderId.slice(0, 64),
+          taskTitle: folderName,
+        }
+  );
   return { ok: true, count: items.length };
 }
 
@@ -298,6 +372,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .then(sendResponse)
       .catch((err) => sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) }));
     return true;
+  }
+
+  if (msg?.type === 'TRACES_BG_OPEN_TASK_FOLDER' && typeof msg.url === 'string') {
+    void loadStoredLang()
+      .then(() => openTaskFolder(msg.url, msg.context ?? {}, sender.tab))
+      .catch(() => {});
+    sendResponse({ ok: true });
+    return false;
   }
 
   if (msg?.type === 'TRACES_BG_ANALYZE_LINKS' && sender.tab?.id) {
