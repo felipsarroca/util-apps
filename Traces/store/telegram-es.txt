@@ -1,0 +1,35 @@
+🔎 **Traces 2.2 ya está aquí**
+__La extensión de Chrome para ver cómo se ha hecho un trabajo, no solo cómo ha quedado.__
+
+Con un clic sobre un documento de Google ya podías ver cuánto tiempo se ha trabajado, en cuántas sesiones, qué se ha escrito paso a paso y qué ha llegado pegado de golpe. Ahora damos un buen salto: ya no hace falta ir trabajo por trabajo.
+
+📁 **Una carpeta de Drive entera, de una vez**
+Abre la carpeta donde tienes los trabajos, haz clic en el icono de Traces y pulsa **Analizar la carpeta**. Revisa todos los documentos, presentaciones y hojas de cálculo que haya dentro (hasta 120).
+
+🏫 **Una entrega completa de Classroom**
+En la pestaña **Trabajo del alumno** de una tarea, pulsa **Analizar la clase**: se abre la carpeta de la tarea en Drive y, con un clic en el icono de Traces, se analizan todos los trabajos. Una barra te va diciendo por dónde va, y los resultados quedan ordenados por curso y tarea.
+
+📊 **Nuevo panel de la clase, a pantalla completa**
+• __Una tarea:__ qué días ha trabajado cada alumno, con el día de entrega marcado, y un gráfico de tiempo frente a texto pegado. Los trabajos hechos en un rato y con mucho texto pegado saltan a la vista.
+• __Todo el curso:__ una cuadrícula con una fila por alumno y una columna por tarea. Un clic en una casilla y abres el trabajo.
+
+▶️ **Ver cómo se escribió, en grande**
+La reproducción se abre ahora a pantalla completa sobre una hoja DIN A4. Ves crecer el texto como si fuera en papel, con un color distinto para cada autor.
+
+👥 **Trabajos en grupo, por fin claros**
+• En el resumen aparece una barra con lo que ha escrito cada uno, por ejemplo: __Marta 60 % · Joan 40 %__.
+• En Sesiones, para cada alumno: cuánto ha escrito paso a paso y cuánto ha pegado.
+• En la tabla de la clase y en el panel, los trabajos en grupo llevan un icono, y en el curso aparecen todos los miembros que han aportado al menos un 10 %.
+• Y un filtro para verlos solos: **Solo trabajos en grupo**.
+
+✋ **«No contar», para el docente**
+¿Escribes comentarios o correcciones dentro del documento del alumno? Pulsa **No contar** junto a tu nombre y tu texto deja de contar como suyo, en ese documento y en los siguientes. Se deshace cuando quieras.
+
+🔒 **Lo de siempre**
+• Todo se hace en tu navegador: no se envía nada a ningún servidor.
+• No es un detector de IA: te enseña el proceso y la valoración es tuya.
+• Gratuita, sin cuenta y en ocho idiomas.
+
+🎬 Vídeo (36 s): https://youtu.be/ScLl4G9Zstg
+🧩 Instálala desde Chrome Web Store: https://chromewebstore.google.com/detail/bhefekpdnechibijoigoomnjlgcbhilb
+ℹ️ Más información: https://ja.cat/app-traces

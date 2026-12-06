@@ -1,0 +1,36 @@
+📸 **Captura: páginas web enteras en PDF, sin cortes**
+__Una extensión de Chrome gratuita para guardar lo que ves en la web tal como es.__
+
+¿Cuántas veces has guardado una página en PDF y te ha salido con líneas cortadas por la mitad, el menú repetido en cada hoja y anuncios por todas partes? Captura lo resuelve con un clic.
+
+🖼️ **Qué captura**
+• **La página entera**, de arriba abajo, sin repetir cabeceras ni banners fijos.
+• **Conversaciones de IA** (ChatGPT, Claude, Gemini, Copilot, NotebookLM, Perplexity) y cualquier panel con scroll propio, enteros. También el correo o Drive con toda la lista desplegada.
+• Una zona elegida con el ratón, o solo lo que se ve.
+• **Limpia y captura**: quitas anuncios, avisos o menús con un clic antes de capturar.
+• Cuenta atrás de 3 o 10 segundos para pillar menús desplegables y avisos.
+
+📄 **Un PDF que de verdad sirve**
+• DIN A4 (o A3, A5, Carta o continuo) y no corta líneas, tablas ni imágenes.
+• Texto seleccionable y buscable, y enlaces que funcionan.
+• Ahorro de tinta: si la página es oscura, sale con fondo blanco.
+• Varias capturas unidas en un solo PDF.
+
+🖨️ **Para imprimir o pasar al alumnado**
+• **Documento para imprimir**: solo el texto y las imágenes, sin menús ni anuncios, con tamaño de letra y márgenes a tu gusto. Reconoce las fórmulas matemáticas. También en Markdown o HTML.
+• **Copiar** y pegar directamente en Classroom, Docs o un correo.
+
+✏️ **Un editor sencillo**
+• Recortar con medidas exactas y repetir el último recorte, para que varias capturas queden iguales.
+• Flechas, recuadros, resaltados, textos y números de paso: perfecto para tutoriales.
+• **Ocultar** nombres o correos: se borran de verdad, también del texto del PDF.
+
+⭐ **Y lo mejor**
+• Gratuita, sin cuenta y sin anuncios.
+• Todo se queda en tu ordenador: no hay servidor y no se envía nada.
+• Código abierto y en ocho idiomas.
+• Un atajo y listo: __Alt + Mayús + C__ y tienes la página entera.
+
+🎬 Vídeo (52 s): https://www.youtube.com/watch?v=GrsznLVEFE0
+🧩 Instálala desde Chrome Web Store: https://chromewebstore.google.com/detail/gcibaniaodijfoioaifhiclmjbldgeln
+ℹ️ Más información: https://ja.cat/captura
