@@ -1,6 +1,6 @@
 # DescarregApp
 
-DescarregApp 2.0.0 és una aplicació d'escriptori feta amb Electron per descarregar vídeos o àudio en local de manera senzilla. Fa servir `yt-dlp` com a motor de descàrrega, Deno per resoldre els controls JavaScript de YouTube i `FFmpeg` per convertir o fusionar fitxers.
+DescarregApp 2.1.0 és una aplicació d'escriptori feta amb Electron per descarregar vídeos o àudio en local de manera senzilla. Fa servir `yt-dlp` com a motor de descàrrega, Deno per resoldre els controls JavaScript de YouTube i `FFmpeg` per convertir o fusionar fitxers.
 
 ![Captura principal de DescarregApp](docs/images/descarregapp-main.png)
 
@@ -48,6 +48,12 @@ https://ja.cat/descarregapp
 No cal instal·lar Node.js, Deno, `yt-dlp` ni `FFmpeg` a l'equip de l'usuari final. L'instal·lador ja inclou les eines necessàries.
 
 ## Actualitzacions
+
+### Novetats de la versió 2.1.0
+
+- Actualitza el motor `yt-dlp` de `2026.11.23` a `2026.12.06`, amb l'executable oficial verificat amb SHA-256 i les millores de compatibilitat amb YouTube (`ejs 0.9.0`, nous clients de reproducció i correccions en redireccions HTTP).
+- Manté la comprovació automàtica de noves versions de DescarregApp en iniciar l'aplicació i la comprovació manual al menú `Actualitza`.
+- Validat amb descàrregues reals de vídeo i MP3 de YouTube i 3Cat i amb proves completes dels formats MP4, MKV, AVI i MP3.
 
 ### Novetats de la versió 2.0.0
 
