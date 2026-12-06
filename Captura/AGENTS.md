@@ -43,11 +43,11 @@ Extensió de Chrome (Manifest V3) per capturar pàgines web senceres, converses 
      - web amb galeria, vídeo i instal·lació manual plegada;
      - targeta al menú d'util-apps;
      - commit i push.
-   - Chrome Web Store: Felip ha creat l'element (ID `gcibaniaodijfoioaifhiclmjbldgeln`) i l'omple i l'envia a revisió ell mateix, perquè Chrome no deixa que cap extensió automatitzi la consola de la botiga.
-   - La web ja apunta a la botiga (`STORE_ID` a `index.html`, per decisió de Felip, abans de l'aprovació): el botó principal és «Afegeix-la a Chrome» i el .zip queda com a instal·lació manual. Si la botiga el rebutgés, buideu `STORE_ID` i el botó torna a ser el .zip.
+   - **Publicada a la Chrome Web Store (6-12-2026):** <https://chromewebstore.google.com/detail/gcibaniaodijfoioaifhiclmjbldgeln>. La fitxa la gestiona Felip, perquè Chrome no deixa que cap extensió automatitzi la consola de la botiga.
+   - La web apunta a la botiga (`STORE_ID` a `index.html`): el botó principal és «Afegeix-la a Chrome» i el .zip queda com a instal·lació manual.
    - La galeria de la web comença pel vídeo (portada `img/video-miniatura.webp`, YouTube sense galetes en clicar).
    - La botiga només admet l'enllaç llarg de YouTube (`youtube.com/watch?v=`), no `youtu.be`.
-   - Mentre és pendent de revisió, la consola no deixa editar la fitxa. **Quan estigui publicada:** canviar el vídeo pel nou (`https://www.youtube.com/watch?v=GrsznLVEFE0`) a «Recursos localitzats» i «Recursos globals», i posar la descripció dels altres set idiomes (`store/FITXA-IDIOMES.md`), com a Traces.
+   - Fet per Felip el 6-12: vídeo nou a «Recursos globals» i «Recursos localitzats» i descripcions dels altres set idiomes (`store/FITXA-IDIOMES.md`).
 1. Que Felip la provi al seu Chrome amb ChatGPT, Gemini, Claude, NotebookLM i Classroom reals. Els selectors de converses d'IA (`src/content/reader.ts`, `chatTurns`) no s'han pogut provar amb comptes reals.
 2. Nom: es manté «Captura».
 3. Vídeo:

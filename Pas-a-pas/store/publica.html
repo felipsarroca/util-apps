@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pas a pas · publicació a la Chrome Web Store</title>
+<link rel="icon" href="../favicon.svg">
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later · Generat per scripts/fitxa.py: no l'editeu a mà. -->
+<style>
+:root { --b: #7c3aed; --bd: #6d28d9; --ink: #1b1034; --mut: #6b6488; --soft: #ede9fe; --line: #e5e0f2; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 'Segoe UI', system-ui, sans-serif; color: var(--ink); background: #f6f4fb; }
+header { background: linear-gradient(135deg, #8b5cf6, #4c1d95); color: #fff; padding: 22px max(20px, calc(50% - 470px)); display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+header img { width: 52px; height: 52px; background: #fff; border-radius: 14px; padding: 6px; }
+header h1 { margin: 0; font-size: 24px; } header p { margin: 2px 0 0; opacity: .9; }
+header .go { margin-left: auto; background: #fff; color: var(--bd); font-weight: 700; padding: 10px 16px; border-radius: 10px; text-decoration: none; }
+main { max-width: 980px; margin: 0 auto; padding: 18px 20px 60px; }
+.progress { position: sticky; top: 0; z-index: 2; background: #f6f4fb; padding: 10px 0; }
+.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .bar i { display: block; height: 100%; width: 0; background: var(--b); transition: width .3s; }
+.progress small { color: var(--mut); }
+.step { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin: 14px 0; }
+.step > h2 { margin: 0 0 6px; font-size: 19px; display: flex; gap: 10px; align-items: center; }
+.step > h2 b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--b); color: #fff; font-size: 15px; flex-shrink: 0; }
+.note { color: var(--mut); margin: 6px 0; } .warn { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 10px; padding: 8px 12px; }
+.field { margin: 10px 0; } .lbl { font-size: 13px; font-weight: 700; color: var(--mut); margin: 12px 0 4px; }
+.row { display: flex; gap: 8px; align-items: flex-start; }
+.txt { flex: 1; min-width: 0; margin: 0; white-space: pre-wrap; word-break: break-word; font: 14px/1.45 Consolas, 'Cascadia Mono', monospace; background: #faf9fd; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.txt.big { max-height: 230px; overflow: auto; }
+.cp { flex-shrink: 0; border: 0; border-radius: 10px; background: var(--b); color: #fff; font: inherit; font-weight: 700; padding: 8px 14px; cursor: pointer; }
+.cp:hover { background: var(--bd); } .cp.ok { background: #16a34a; }
+.chk { display: flex; gap: 10px; align-items: center; margin: 14px 0 4px; font-weight: 700; cursor: pointer; }
+.chk input { width: 20px; height: 20px; accent-color: var(--b); } .chk input:checked + span { color: #15803d; text-decoration: line-through; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.tab { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--b); border-color: var(--b); color: #fff; font-weight: 700; } .tab.done::after { content: " ✓"; }
+.gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; } .gal.tiles { grid-template-columns: 1fr 2fr; }
+figure { margin: 0; } figure img { width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; }
+figcaption { font-size: 12px; color: var(--mut); }
+details { border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; margin: 8px 0; } summary { cursor: pointer; font-weight: 700; }
+table { border-collapse: collapse; width: 100%; } td { border-top: 1px solid var(--line); padding: 7px 6px; vertical-align: top; }
+a { color: var(--bd); } code { overflow-wrap: anywhere; }
+@media (max-width: 640px) { .row { flex-direction: column; } .cp { align-self: flex-end; } .gal.tiles { grid-template-columns: 1fr; } }
+</style></head><body>
+<header><img src="../favicon.svg" alt=""><div><h1>Publica Pas a pas a la Chrome Web Store</h1>
+<p>Versió 2.3.0 · cada camp té el seu botó «Copia» · les caselles es queden marcades</p></div>
+<a class="go" href="https://chrome.google.com/webstore/devconsole" target="_blank" rel="noopener">Obre la consola ↗</a></header>
+<main>
+<div class="progress"><div class="bar"><i id="bar"></i></div><small id="count"></small></div>
+
+<section class="step"><h2><b>1</b>Abans de començar</h2>
+<label class="chk"><input type="checkbox" data-k="pre-proves"><span>He provat l'extensió al meu Chrome amb Classroom, Drive, Docs i el correu reals</span></label>
+<label class="chk"><input type="checkbox" data-k="pre-build"><span>He compilat la versió final: <code>bash scripts/build.sh</code> (passen les proves i surt el .zip)</span></label>
+<p class="note">El compte de desenvolupador és el mateix de Captura i Traces: no cal pagar ni verificar res de nou.</p></section>
+
+<section class="step"><h2><b>2</b>Puja el paquet</h2>
+<p>A la consola, prem <b>Element nou</b> (<i>New item</i>) i arrossega-hi el .zip, sense descomprimir-lo:</p>
+<div class="field"><div class="lbl">Fitxer del paquet</div><div class="row"><pre class="txt">W:\La meva unitat\Github\util-apps\Pas-a-pas\PasAPas-Chrome.zip</pre><button class="cp" type="button">Copia</button></div></div>
+<label class="chk"><input type="checkbox" data-k="zip"><span>Paquet pujat</span></label>
+<p class="note">La consola llegeix el nom, el resum breu i la icona del paquet en tots els idiomes.</p></section>
+
+<section class="step"><h2><b>3</b>Fitxa de la botiga <small>(<i>Store listing</i>)</small></h2>
+<p class="note">Comença pel català, que és l'idioma principal. Després, tria cada idioma al desplegable de dalt de la fitxa i repeteix-ho amb la seva pestanya. Si la consola no et deixa editar els altres idiomes mentre la revisen, fes-ho quan ja estigui publicada.</p>
+<div class="tabs" role="tablist"><button type="button" class="tab" role="tab" data-t="ca">Català</button><button type="button" class="tab" role="tab" data-t="es">Español</button><button type="button" class="tab" role="tab" data-t="eu">Euskara</button><button type="button" class="tab" role="tab" data-t="gl">Galego</button><button type="button" class="tab" role="tab" data-t="en">English</button><button type="button" class="tab" role="tab" data-t="fr">Français</button><button type="button" class="tab" role="tab" data-t="it">Italiano</button><button type="button" class="tab" role="tab" data-t="pt_BR">Português (Brasil)</button><button type="button" class="tab" role="tab" data-t="pt_PT">Português (Portugal)</button></div>
+<section class="pane" role="tabpanel" data-t="ca" hidden>
+      
+      <label class="chk"><input type="checkbox" data-k="desc-ca"><span>Descripció enganxada</span></label>
+      <div class="field"><div class="lbl">Descripció (2140 caràcters de 16.000)</div><div class="row"><pre class="txt big">Pas a pas converteix el que fas al navegador en un tutorial: fas la tasca una vegada i obtens una guia amb una captura i una instrucció per a cada clic, a punt per compartir. Gratuïta, sense compte i sense anuncis. Tot es fa al teu ordinador.
+
+COM FUNCIONA
+• Clica «Comença a enregistrar» i fes la tasca com sempre.
+• Cada acció és un pas: clicar un camp i escriure-hi, triar en una llista, marcar una casella, obrir un enllaç o canviar de pestanya.
+• Una barra flotant permet fer una pausa, afegir una captura o acabar. No surt a les imatges.
+• En acabar, la guia s&#x27;obre a l&#x27;editor.
+• El botó «?» explica amb animacions tot el que pot fer.
+
+INSTRUCCIONS AUTOMÀTIQUES
+• «Fes clic al botó «Crea».», «Escriu al camp «Títol».», «Tria «3r B» a la llista «Grup».»: frases clares fetes a partir dels noms de la pàgina, sense IA.
+• En vuit idiomes: català, castellà, euskera, gallec, anglès, francès, italià i portuguès. Pots canviar l&#x27;idioma de la guia després d&#x27;enregistrar-la.
+
+EDITOR
+• Edita el títol, la introducció i cada instrucció. Afegeix consells, avisos, apartats i més d&#x27;una instrucció en un mateix pas.
+• Canvia l&#x27;ordre, duplica, ajunta, esborra o insereix passos, enganxa imatges i desfés qualsevol canvi.
+• Indicacions sobre la imatge: números amb el que cal posar a cada camp, fletxes, requadres i etiquetes.
+• Dades personals: avisa si una captura mostra correus, telèfons, DNI o IBAN i les difumina amb un clic, de manera irreversible.
+• Imatges ampliades on es fa clic, o senceres; en una o dues columnes.
+• Tres estils (modern, sobri per imprimir i infantil), sis colors i el nom del centre.
+• «Presenta»: la guia a pantalla completa, pas a pas, per projectar a classe.
+
+EXPORTA
+• PDF DIN A4 amb índex, Word editable, Google Docs, pàgina web d&#x27;un sol fitxer o Markdown.
+• Copia la guia per enganxar-la a Classroom o a un correu.
+• Fitxer de Pas a pas per continuar-la en un altre ordinador o passar-la a algú.
+
+PRIVADESA
+Per defecte no es desa el text que escrius, i mai no es desen contrasenyes ni dades personals. Pas a pas no té servidor ni demana cap compte: les guies es queden al teu ordinador. El codi és obert (AGPLv3).</pre><button class="cp" type="button">Copia</button></div></div>
+      <label class="chk"><input type="checkbox" data-k="img-ca"><span>Captures i mosaics pujats</span></label>
+      <div class="field"><div class="lbl">Carpeta de les imatges (enganxa-la a la finestra «Obre» per anar-hi de pressa)</div><div class="row"><pre class="txt">W:\La meva unitat\Github\util-apps\Pas-a-pas\store</pre><button class="cp" type="button">Copia</button></div></div><div class="lbl">Captures (1280 × 800), en aquest ordre</div><div class="gal"><figure><img src="captura-1.png" alt="" loading="lazy"><figcaption>captura-1.png</figcaption></figure><figure><img src="captura-2.png" alt="" loading="lazy"><figcaption>captura-2.png</figcaption></figure><figure><img src="captura-3.png" alt="" loading="lazy"><figcaption>captura-3.png</figcaption></figure><figure><img src="captura-4.png" alt="" loading="lazy"><figcaption>captura-4.png</figcaption></figure><figure><img src="captura-5.png" alt="" loading="lazy"><figcaption>captura-5.png</figcaption></figure></div><div class="lbl">Mosaic petit (440 × 280) i mosaic gran (1400 × 560, opcional)</div><div class="gal tiles"><figure><img src="mosaic-440x280.png" alt="" loading="lazy"><figcaption>mosaic-440x280.png</figcaption></figure><figure><img src="mosaic-1400x560.png" alt="" loading="lazy"><figcaption>mosaic-1400x560.png</figcaption></figure></div>
+      <label class="chk"><input type="checkbox" data-k="video-ca"><span>Vídeo posat (a «Recursos localitzats» si no és el català)</span></label>
+      <div class="field"><div class="lbl">Vídeo de YouTube (no serveix l&#x27;adreça curta youtu.be)</div><div class="row"><pre class="txt">https://www.youtube.com/watch?v=qDOZf7f1J60</pre><button class="cp" type="button">Copia</button></div></div>
+      <div class="field"><div class="lbl">Categoria</div><div class="row"><pre class="txt">Eines (Tools)  ·  alternativa: Educació (Education)</pre><button class="cp" type="button">Copia</button></div></div><div class="field"><div class="lbl">Icona de la botiga (128 × 128)</div><div class="row"><pre class="txt">W:\La meva unitat\Github\util-apps\Pas-a-pas\public\icons\icon128.png</pre><button class="cp" type="button">Copia</button></div></div><div class="field"><div class="lbl">Pàgina inicial (Homepage URL)</div><div class="row"><pre class="txt">https://ja.cat/pas-a-pas</pre><button class="cp" type="button">Copia</button></div></div><div class="field"><div class="lbl">URL d&#x27;assistència (Support URL)</div><div class="row"><pre class="txt">https://github.com/felipsarroca/util-apps/issues/new?template=pas-a-pas.yml</pre><button class="cp" type="button">Copia</button></div></div><p class="note">Deixa en blanc el «lloc web oficial» (<i>Official URL</i>): demana verificar un domini a Search Console.</p>
+    </section><section class="pane" role="tabpanel" data-t="es" hidden>
+      <p class="note">Al desplegable d'idioma de dalt de la fitxa, tria <b>Español — Spanish</b>. El nom i el resum breu ja hi surten (venen del paquet).</p>
+      <label class="chk"><input type="checkbox" data-k="desc-es"><span>Descripció enganxada</span></label>
+      <div class="field"><div class="lbl">Descripció (2163 caràcters de 16.000)</div><div class="row"><pre class="txt big">Pas a pas convierte lo que haces en el navegador en un tutorial: haces la tarea una vez y obtienes una guía con una captura y una instrucción para cada clic, lista para compartir. Gratuita, sin cuenta y sin anuncios. Todo se hace en tu ordenador.
+
+CÓMO FUNCIONA
+• Pulsa «Empieza a grabar» y haz la tarea como siempre.
+• Cada acción es un paso: hacer clic en un campo y escribir, elegir en una lista, marcar una casilla, abrir un enlace o cambiar de pestaña.
+• Una barra flotante permite hacer una pausa, añadir una captura o terminar. No aparece en las imágenes.
+• Al terminar, la guía se abre en el editor.
+• El botón «?» explica con animaciones todo lo que puede hacer.
+
+INSTRUCCIONES AUTOMÁTICAS
+• «Haz clic en el botón «Crear».»: frases claras hechas a partir de los nombres de la página, sin IA.
+• En ocho idiomas: catalán, castellano, euskera, gallego, inglés, francés, italiano y portugués. Puedes cambiar el idioma de la guía después de grabarla.
+
+EDITOR
+• Edita el título, la introducción y cada instrucción. Añade consejos, avisos, apartados y más de una instrucción en un mismo paso.
+• Cambia el orden, duplica, une, borra o inserta pasos, pega imágenes y deshaz cualquier cambio.
+• Indicaciones sobre la imagen: números con lo que hay que poner en cada campo, flechas, recuadros y etiquetas.
+• Datos personales: avisa si una captura muestra correos, teléfonos, DNI o IBAN y los difumina con un clic, de forma irreversible.
+• Imágenes ampliadas donde se hace clic, o enteras; en una o dos columnas.
+• Tres estilos (moderno, sobrio para imprimir e infantil), seis colores y el nombre del centro.
+• «Presenta»: la guía a pantalla completa, paso a paso, para proyectarla en clase.
+
+EXPORTA
+• PDF DIN A4 con índice, Word editable, Google Docs, página web de un solo archivo o Markdown.
+• Copia la guía para pegarla en Classroom o en un correo.
+• Archivo de Pas a pas para continuarla en otro ordenador o pasársela a alguien.
+
+PRIVACIDAD
+Por defecto no se guarda el texto que escribes, y nunca se guardan contraseñas ni datos personales. Pas a pas no tiene servidor ni pide ninguna cuenta: las guías se quedan en tu ordenador. El código es abierto (AGPLv3).</pre><button class="cp" type="button">Copia</button></div></div>
+      <label class="chk"><input type="checkbox" data-k="img-es"><span>Captures i mosaics pujats</span></label>
+      <div class="field"><div class="lbl">Carpeta de les imatges (enganxa-la a la finestra «Obre» per anar-hi de pressa)</div><div class="row"><pre class="txt">W:\La meva unitat\Github\util-apps\Pas-a-pas\store\es</pre><button class="cp" type="button">Copia</button></div></div><div class="lbl">Captures (1280 × 800), en aquest ordre</div><div class="gal"><figure><img src="es/captura-1.png" alt="" loading="lazy"><figcaption>captura-1.png</figcaption></figure><figure><img src="es/captura-2.png" alt="" loading="lazy"><figcaption>captura-2.png</figcaption></figure><figure><img src="es/captura-3.png" alt="" loading="lazy"><figcaption>captura-3.png</figcaption></figure><figure><img src="es/captura-4.png" alt="" loading="lazy"><figcaption>captura-4.png</figcaption></figure><figure><img src="es/captura-5.png" alt="" loading="lazy"><figcaption>captura-5.png</figcaption></figure></div><div class="lbl">Mosaic petit (440 × 280) i mosaic gran (1400 × 560, opcional)</div><div class="gal tiles"><figure><img src="es/mosaic-440x280.png" alt="" loading="lazy"><figcaption>mosaic-440x280.png</figcaption></figure><figure><img src="es/mosaic-1400x560.png" alt="" loading="lazy"><figcaption>mosaic-1400x560.png</figcaption></figure></div>
+      <label class="chk"><input type="checkbox" data-k="video-es"><span>Vídeo posat (a «Recursos localitzats» si no és el català)</span></label>
+      <div class="field"><div class="lbl">Vídeo de YouTube (no serveix l&#x27;adreça curta youtu.be)</div><div class="row"><pre class="txt">https://www.youtube.com/watch?v=qDOZf7f1J60</pre><button class="cp" type="button">Copia</button></div></div>
+      
+    </section><section class="pane" role="tabpanel" data-t="eu" hidden>
+      <p class="note">Al desplegable d'idioma de dalt de la fitxa, tria <b>Euskara — Basque</b>. El nom i el resum breu ja hi surten (venen del paquet).</p>
+      <label class="chk"><input type="checkbox" data-k="desc-eu"><span>Descripció enganxada</span></label>
+      <div class="field"><div class="lbl">Descripció (2307 caràcters de 16.000)</div><div class="row"><pre class="txt big">Pas a pas-ek nabigatzailean egiten duzuna tutorial bihurtzen du: zeregina behin egiten duzu eta gida bat lortzen duzu, klik bakoitzeko pantaila-argazki eta argibide batekin, partekatzeko prest. Doakoa, konturik gabe eta iragarkirik gabe. Dena zure ordenagailuan egiten da.
+
+NOLA DABILEN
+• Sakatu «Hasi grabatzen» eta egin zeregina beti bezala.
+• Ekintza bakoitza urrats bat da: eremu batean klik egin eta idatzi, zerrenda batean aukeratu, laukitxo bat markatu, esteka bat ireki edo fitxaz aldatu.
+• Barra mugikor batekin pausa egin, argazki bat gehitu edo amaitu dezakezu. Ez da irudietan agertzen.
+• Amaitzean, gida editorean irekitzen da.
+• «?» botoiak animazioekin azaltzen du egin dezakeen guztia.
+
+ARGIBIDE AUTOMATIKOAK
+• «Egin klik «Sortu» botoian.»: orriko izenetatik sortutako esaldi argiak, AArik gabe.
+• Zortzi hizkuntzatan: katalana, gaztelania, euskara, galiziera, ingelesa, frantsesa, italiera eta portugesa. Gidaren hizkuntza grabatu ondoren alda dezakezu.
+
+EDITOREA
+• Editatu izenburua, sarrera eta argibide bakoitza. Gehitu aholkuak, oharrak, atalak eta urrats bakar batean argibide bat baino gehiago.
+• Aldatu ordena, bikoiztu, batu, ezabatu edo txertatu urratsak, itsatsi irudiak eta desegin edozein aldaketa.
+• Irudiaren gaineko adierazleak: eremu bakoitzean zer jarri behar den adierazten duten zenbakiak, geziak, laukiak eta etiketak.
+• Datu pertsonalak: pantaila-argazki batean helbide elektronikoak, telefonoak, NANa edo IBANa agertzen badira, abisatu egiten du eta klik batez lausotzen ditu, itzulezina.
+• Klik egiten den lekuan handitutako irudiak, edo osoak; zutabe batean edo bitan.
+• Hiru estilo (modernoa, inprimatzeko soila eta haurrentzakoa), sei kolore eta ikastetxearen izena.
+• «Aurkeztu»: gida pantaila osoan, urratsez urrats, ikasgelan proiektatzeko.
+
+ESPORTATU
+• PDF DIN A4 aurkibidearekin, Word editagarria, Google Docs, fitxategi bakarreko web-orria edo Markdown.
+• Kopiatu gida Classroomen edo mezu elektroniko batean itsasteko.
+• Pas a pas fitxategia, beste ordenagailu batean jarraitzeko edo norbaiti pasatzeko.
+
+PRIBATUTASUNA
+Lehenespenez ez da idazten duzun testua gordetzen, eta ez dira inoiz pasahitzik ez datu pertsonalik gordetzen. Pas a pas-ek ez du zerbitzaririk eta ez du konturik eskatzen: gidak zure ordenagailuan geratzen dira. Kodea irekia da (AGPLv3).</pre><button class="cp" type="button">Copia</button></div></div>
+      <label class="chk"><input type="checkbox" data-k="img-eu"><span>Captures i mosaics pujats</span></label>
+      <div class="field"><div class="lbl">Carpeta de les imatges (enganxa-la a la finestra «Obre» per anar-hi de pressa)</div><div class="row"><pre class="txt">W:\La meva unitat\Github\util-apps\Pas-a-pas\store\eu</pre><button class="cp" type="button">Copia</button></div></div><div class="lbl">Captures (1280 × 800), en aquest ordre</div><div class="gal"><figure><img src="eu/captura-1.png" alt="" loading="lazy"><figcaption>captura-1.png</figcaption></figure><figure><img src="eu/captura-2.png" alt="" loading="lazy"><figcaption>captura-2.png</figcaption></figure><figure><img src="eu/captura-3.png" alt="" loading="lazy"><figcaption>captura-3.png</figcaption></figure><figure><img src="eu/captura-4.png" alt="" loading="lazy"><figcaption>captura-4.png</figcaption></figure><figure><img src="eu/captura-5.png" alt="" loading="lazy"><figcaption>captura-5.png</figcaption></figure></div><div class="lbl">Mosaic petit (440 × 280) i mosaic gran (1400 × 560, opcional)</div><div class="gal tiles"><figure><img src="eu/mosaic-440x280.png" alt="" loading="lazy"><figcaption>mosaic-440x280.png</figcaption></figure><figure><img src="eu/mosaic-1400x560.png" alt="" loading="lazy"><figcaption>mosaic-1400x560.png</figcaption></figure></div>
+      <label class="chk"><input type="checkbox" data-k="video-eu"><span>Vídeo posat (a «Recursos localitzats» si no és el català)</span></label>
+      <div class="field"><div class="lbl">Vídeo de YouTube (no serveix l&#x27;adreça curta youtu.be)</div><div class="row"><pre class="txt">https://www.youtube.com/watch?v=qDOZf7f1J60</pre><button class="cp" type="button">Copia</button></div></div>
+      
+    </section><section class="pane" role="tabpanel" data-t="gl" hidden>
+      <p class="note">Al desplegable d'idioma de dalt de la fitxa, tria <b>Galego — Galician</b>. El nom i el resum breu ja hi surten (venen del paquet).</p>
+      <label class="chk"><input type="checkbox" data-k="desc-gl"><span>Descripció enganxada</span></label>
+      <div class="field"><div class="lbl">Descripció (2065 caràcters de 16.000)</div><div class="row"><pre class="txt big">Pas a pas converte o que fas no navegador nun titorial: fas a tarefa unha vez e obtés unha guía cunha captura e unha instrución para cada clic, lista para compartir. De balde, sen conta e sen anuncios. Todo se fai no teu ordenador.
+
+COMO FUNCIONA
+• Preme «Comeza a gravar» e fai a tarefa coma sempre.
+• Cada acción é un paso: facer clic nun campo e escribir, escoller nunha lista, marcar unha caixa, abrir unha ligazón ou cambiar de lapela.
+• Unha barra flotante permite facer unha pausa, engadir unha captura ou rematar. Non aparece nas imaxes.
+• Ao rematar, a guía ábrese no editor.
+• O botón «?» explica con animacións todo o que pode facer.
+
+INSTRUCIÓNS AUTOMÁTICAS
+• «Fai clic no botón «Crear».»: frases claras feitas a partir dos nomes da páxina, sen IA.
+• En oito idiomas: catalán, castelán, éuscaro, galego, inglés, francés, italiano e portugués. Podes cambiar o idioma da guía despois de gravala.
+
+EDITOR
+• Edita o título, a introdución e cada instrución. Engade consellos, avisos, apartados e máis dunha instrución nun mesmo paso.
+• Cambia a orde, duplica, xunta, borra ou insire pasos, pega imaxes e desfai calquera cambio.
+• Indicacións sobre a imaxe: números co que hai que poñer en cada campo, frechas, recadros e etiquetas.
+• Datos persoais: avisa se unha captura mostra correos, teléfonos, DNI ou IBAN e esvaéceos cun clic, de xeito irreversible.
+• Imaxes ampliadas onde se fai clic, ou enteiras; nunha ou dúas columnas.
+• Tres estilos (moderno, sobrio para imprimir e infantil), seis cores e o nome do centro.
+• «Presenta»: a guía a pantalla completa, paso a paso, para proxectala na aula.
+
+EXPORTA
+• PDF DIN A4 con índice, Word editable, Google Docs, páxina web dun só ficheiro ou Markdown.
+• Copia a guía para pegala en Classroom ou nun correo.
+• Ficheiro de Pas a pas para continuala noutro ordenador ou pasala a alguén.
+
+PRIVACIDADE
+Por defecto non se garda o texto que escribes, e nunca se gardan contrasinais nin datos persoais. Pas a pas non ten servidor nin pide ningunha conta: as guías quedan no teu ordenador. O código é aberto (AGPLv3).</pre><button class="cp" type="button">Copia</button></div></div>
+      <label class="chk"><input type="checkbox" data-k="img-gl"><span>Captures i mosaics pujats</span></label>
+      <div class="field"><div class="lbl">Carpeta de les imatges (enganxa-la a la finestra «Obre» per anar-hi de pressa)</div><div class="row"><pre class="txt">W:\La meva unitat\Github\util-apps\Pas-a-pas\store\gl</pre><button class="cp" type="button">Copia</button></div></div><div class="lbl">Captures (1280 × 800), en aquest ordre</div><div class="gal"><figure><img src="gl/captura-1.png" alt="" loading="lazy"><figcaption>captura-1.png</figcaption></figure><figure><img src="gl/captura-2.png" alt="" loading="lazy"><figcaption>captura-2.png</figcaption></figure><figure><img src="gl/captura-3.png" alt="" loading="lazy"><figcaption>captura-3.png</figcaption></figure><figure><img src="gl/captura-4.png" alt="" loading="lazy"><figcaption>captura-4.png</figcaption></figure><figure><img src="gl/captura-5.png" alt="" loading="lazy"><figcaption>captura-5.png</figcaption></figure></div><div class="lbl">Mosaic petit (440 × 280) i mosaic gran (1400 × 560, opcional)</div><div class="gal tiles"><figure><img src="gl/mosaic-440x280.png" alt="" loading="lazy"><figcaption>mosaic-440x280.png</figcaption></figure><figure><img src="gl/mosaic-1400x560.png" alt="" loading="lazy"><figcaption>mosaic-1400x560.png</figcaption></figure></div>
+      <label class="chk"><input type="checkbox" data-k="video-gl"><span>Vídeo posat (a «Recursos localitzats» si no és el català)</span></label>
+      <div class="field"><div class="lbl">Vídeo de YouTube (no serveix l&#x27;adreça curta youtu.be)</div><div class="row"><pre class="txt">https://www.youtube.com/watch?v=qDOZf7f1J60</pre><button class="cp" type="button">Copia</button></div></div>
+      
+    </section><section class="pane" role="tabpanel" data-t="en" hidden>
+      <p class="note">Al desplegable d'idioma de dalt de la fitxa, tria <b>English</b>. El nom i el resum breu ja hi surten (venen del paquet).</p>
+      <label class="chk"><input type="checkbox" data-k="desc-en"><span>Descripció enganxada</span></label>
+      <div class="field"><div class="lbl">Descripció (2062 caràcters de 16.000)</div><div class="row"><pre class="txt big">Pas a pas turns what you do in the browser into a tutorial: do the task once and get a guide with a screenshot and an instruction for every click, ready to share. Free, no account and no ads. Everything happens on your computer.
+
+HOW IT WORKS
+• Click &quot;Start recording&quot; and do the task as usual.
+• Each action is a step: clicking a field and typing, choosing from a list, ticking a box, opening a link or switching tabs.
+• A floating bar lets you pause, add a screenshot or finish. It never appears in the images.
+• When you finish, the guide opens in the editor.
+• The “?” button explains everything it can do, with animations.
+
+AUTOMATIC INSTRUCTIONS
+• &quot;Click the &quot;Create&quot; button.&quot;: clear sentences built from the names on the page, no AI.
+• In eight languages: Catalan, Spanish, Basque, Galician, English, French, Italian and Portuguese. You can change the guide&#x27;s language after recording it.
+
+EDITOR
+• Edit the title, the introduction and every instruction. Add tips, warnings, sections and more than one instruction in a single step.
+• Reorder, duplicate, merge, delete or insert steps, paste images and undo any change.
+• Annotations on the image: numbers showing what to enter in each field, arrows, boxes and labels.
+• Personal data: it warns you when a screenshot shows emails, phone numbers, ID numbers or IBANs and blurs them with one click, irreversibly.
+• Images zoomed in where you clicked, or full size; in one or two columns.
+• Three styles (modern, plain for printing and for kids), six colours and your school&#x27;s name.
+• &quot;Present&quot;: the guide full screen, step by step, to project in class.
+
+EXPORT
+• A4 PDF with a table of contents, editable Word, Google Docs, single-file web page or Markdown.
+• Copy the guide to paste it into Classroom or an email.
+• Pas a pas file to continue on another computer or pass it on to someone.
+
+PRIVACY
+By default the text you type is not saved, and passwords and personal data are never saved. Pas a pas has no server and asks for no account: your guides stay on your computer. The code is open source (AGPLv3).</pre><button class="cp" type="button">Copia</button></div></div>
+      <label class="chk"><input type="checkbox" data-k="img-en"><span>Captures i mosaics pujats</span></label>
+      <div class="field"><div class="lbl">Carpeta de les imatges (enganxa-la a la finestra «Obre» per anar-hi de pressa)</div><div class="row"><pre class="txt">W:\La meva unitat\Github\util-apps\Pas-a-pas\store\en</pre><button class="cp" type="button">Copia</button></div></div><div class="lbl">Captures (1280 × 800), en aquest ordre</div><div class="gal"><figure><img src="en/captura-1.png" alt="" loading="lazy"><figcaption>captura-1.png</figcaption></figure><figure><img src="en/captura-2.png" alt="" loading="lazy"><figcaption>captura-2.png</figcaption></figure><figure><img src="en/captura-3.png" alt="" loading="lazy"><figcaption>captura-3.png</figcaption></figure><figure><img src="en/captura-4.png" alt="" loading="lazy"><figcaption>captura-4.png</figcaption></figure><figure><img src="en/captura-5.png" alt="" loading="lazy"><figcaption>captura-5.png</figcaption></figure></div><div class="lbl">Mosaic petit (440 × 280) i mosaic gran (1400 × 560, opcional)</div><div class="gal tiles"><figure><img src="en/mosaic-440x280.png" alt="" loading="lazy"><figcaption>mosaic-440x280.png</figcaption></figure><figure><img src="en/mosaic-1400x560.png" alt="" loading="lazy"><figcaption>mosaic-1400x560.png</figcaption></figure></div>
+      <label class="chk"><input type="checkbox" data-k="video-en"><span>Vídeo posat (a «Recursos localitzats» si no és el català)</span></label>
+      <div class="field"><div class="lbl">Vídeo de YouTube (no serveix l&#x27;adreça curta youtu.be)</div><div class="row"><pre class="txt">https://www.youtube.com/watch?v=qDOZf7f1J60</pre><button class="cp" type="button">Copia</button></div></div>
+      
+    </section><section class="pane" role="tabpanel" data-t="fr" hidden>
+      <p class="note">Al desplegable d'idioma de dalt de la fitxa, tria <b>Français — French</b>. El nom i el resum breu ja hi surten (venen del paquet).</p>
+      <label class="chk"><input type="checkbox" data-k="desc-fr"><span>Descripció enganxada</span></label>
+      <div class="field"><div class="lbl">Descripció (2456 caràcters de 16.000)</div><div class="row"><pre class="txt big">Pas a pas transforme ce que vous faites dans le navigateur en tutoriel : faites la tâche une seule fois et obtenez un guide avec une capture et une instruction pour chaque clic, prêt à partager. Gratuit, sans compte et sans publicité. Tout se fait sur votre ordinateur.
+
+COMMENT ÇA MARCHE
+• Cliquez sur « Commencer l&#x27;enregistrement » et faites la tâche comme d&#x27;habitude.
+• Chaque action est une étape : cliquer dans un champ et écrire, choisir dans une liste, cocher une case, ouvrir un lien ou changer d&#x27;onglet.
+• Une barre flottante permet de faire une pause, d&#x27;ajouter une capture ou de terminer. Elle n&#x27;apparaît pas sur les images.
+• À la fin, le guide s&#x27;ouvre dans l&#x27;éditeur.
+• Le bouton « ? » explique en animations tout ce qu&#x27;elle peut faire.
+
+INSTRUCTIONS AUTOMATIQUES
+• « Cliquez sur le bouton « Créer ». » : des phrases claires créées à partir des noms de la page, sans IA.
+• En huit langues : catalan, espagnol, basque, galicien, anglais, français, italien et portugais. Vous pouvez changer la langue du guide après l&#x27;enregistrement.
+
+ÉDITEUR
+• Modifiez le titre, l&#x27;introduction et chaque instruction. Ajoutez des conseils, des avertissements, des sections et plusieurs instructions dans une même étape.
+• Changez l&#x27;ordre, dupliquez, fusionnez, supprimez ou insérez des étapes, collez des images et annulez n&#x27;importe quelle modification.
+• Indications sur l&#x27;image : numéros avec ce qu&#x27;il faut saisir dans chaque champ, flèches, cadres et étiquettes.
+• Données personnelles : il vous avertit si une capture montre des adresses e-mail, des numéros de téléphone, des pièces d&#x27;identité ou des IBAN et les floute d&#x27;un clic, de façon irréversible.
+• Images agrandies là où l&#x27;on clique, ou entières ; sur une ou deux colonnes.
+• Trois styles (moderne, sobre pour l&#x27;impression et enfants), six couleurs et le nom de l&#x27;établissement.
+• « Présenter » : le guide en plein écran, étape par étape, pour le projeter en classe.
+
+EXPORT
+• PDF A4 avec sommaire, Word modifiable, Google Docs, page web en un seul fichier ou Markdown.
+• Copiez le guide pour le coller dans Classroom ou dans un e-mail.
+• Fichier Pas a pas pour le continuer sur un autre ordinateur ou le transmettre à quelqu&#x27;un.
+
+CONFIDENTIALITÉ
+Par défaut, le texte que vous tapez n&#x27;est pas enregistré, et les mots de passe et les données personnelles ne le sont jamais. Pas a pas n&#x27;a pas de serveur et ne demande aucun compte : vos guides restent sur votre ordinateur. Le code est libre (AGPLv3).</pre><button class="cp" type="button">Copia</button></div></div>
+      <label class="chk"><input type="checkbox" data-k="img-fr"><span>Captures i mosaics pujats</span></label>
+      <div class="field"><div class="lbl">Carpeta de les imatges (enganxa-la a la finestra «Obre» per anar-hi de pressa)</div><div class="row"><pre class="txt">W:\La meva unitat\Github\util-apps\Pas-a-pas\store\fr</pre><button class="cp" type="button">Copia</button></div></div><div class="lbl">Captures (1280 × 800), en aquest ordre</div><div class="gal"><figure><img src="fr/captura-1.png" alt="" loading="lazy"><figcaption>captura-1.png</figcaption></figure><figure><img src="fr/captura-2.png" alt="" loading="lazy"><figcaption>captura-2.png</figcaption></figure><figure><img src="fr/captura-3.png" alt="" loading="lazy"><figcaption>captura-3.png</figcaption></figure><figure><img src="fr/captura-4.png" alt="" loading="lazy"><figcaption>captura-4.png</figcaption></figure><figure><img src="fr/captura-5.png" alt="" loading="lazy"><figcaption>captura-5.png</figcaption></figure></div><div class="lbl">Mosaic petit (440 × 280) i mosaic gran (1400 × 560, opcional)</div><div class="gal tiles"><figure><img src="fr/mosaic-440x280.png" alt="" loading="lazy"><figcaption>mosaic-440x280.png</figcaption></figure><figure><img src="fr/mosaic-1400x560.png" alt="" loading="lazy"><figcaption>mosaic-1400x560.png</figcaption></figure></div>
+      <label class="chk"><input type="checkbox" data-k="video-fr"><span>Vídeo posat (a «Recursos localitzats» si no és el català)</span></label>
+      <div class="field"><div class="lbl">Vídeo de YouTube (no serveix l&#x27;adreça curta youtu.be)</div><div class="row"><pre class="txt">https://www.youtube.com/watch?v=qDOZf7f1J60</pre><button class="cp" type="button">Copia</button></div></div>
+      
+    </section><section class="pane" role="tabpanel" data-t="it" hidden>
+      <p class="note">Al desplegable d'idioma de dalt de la fitxa, tria <b>Italiano — Italian</b>. El nom i el resum breu ja hi surten (venen del paquet).</p>
+      <label class="chk"><input type="checkbox" data-k="desc-it"><span>Descripció enganxada</span></label>
+      <div class="field"><div class="lbl">Descripció (2238 caràcters de 16.000)</div><div class="row"><pre class="txt big">Pas a pas trasforma ciò che fai nel browser in un tutorial: fai l&#x27;attività una volta e ottieni una guida con un&#x27;immagine e un&#x27;istruzione per ogni clic, pronta da condividere. Gratuita, senza account e senza pubblicità. Tutto avviene sul tuo computer.
+
+COME FUNZIONA
+• Fai clic su «Inizia a registrare» e svolgi l&#x27;attività come sempre.
+• Ogni azione è un passaggio: fare clic su un campo e scrivere, scegliere da un elenco, spuntare una casella, aprire un link o cambiare scheda.
+• Una barra mobile permette di mettere in pausa, aggiungere un&#x27;immagine o terminare. Non compare nelle immagini.
+• Alla fine, la guida si apre nell&#x27;editor.
+• Il pulsante «?» spiega con animazioni tutto ciò che può fare.
+
+ISTRUZIONI AUTOMATICHE
+• «Fai clic sul pulsante «Crea».»: frasi chiare create a partire dai nomi della pagina, senza IA.
+• In otto lingue: catalano, spagnolo, basco, galiziano, inglese, francese, italiano e portoghese. Puoi cambiare la lingua della guida dopo averla registrata.
+
+EDITOR
+• Modifica il titolo, l&#x27;introduzione e ogni istruzione. Aggiungi consigli, avvisi, sezioni e più di un&#x27;istruzione nello stesso passaggio.
+• Cambia l&#x27;ordine, duplica, unisci, elimina o inserisci passaggi, incolla immagini e annulla qualsiasi modifica.
+• Indicazioni sull&#x27;immagine: numeri con ciò che va inserito in ogni campo, frecce, riquadri ed etichette.
+• Dati personali: ti avvisa se un&#x27;immagine mostra e-mail, numeri di telefono, documenti d&#x27;identità o IBAN e li sfoca con un clic, in modo irreversibile.
+• Immagini ingrandite dove si fa clic, o intere; su una o due colonne.
+• Tre stili (moderno, sobrio per la stampa e per bambini), sei colori e il nome della scuola.
+• «Presenta»: la guida a schermo intero, passo dopo passo, da proiettare in classe.
+
+ESPORTA
+• PDF A4 con indice, Word modificabile, Google Docs, pagina web in un solo file o Markdown.
+• Copia la guida per incollarla in Classroom o in un&#x27;e-mail.
+• File di Pas a pas per continuarla su un altro computer o passarla a qualcuno.
+
+PRIVACY
+Per impostazione predefinita il testo che scrivi non viene salvato, e password e dati personali non vengono mai salvati. Pas a pas non ha server e non chiede alcun account: le guide restano sul tuo computer. Il codice è open source (AGPLv3).</pre><button class="cp" type="button">Copia</button></div></div>
+      <label class="chk"><input type="checkbox" data-k="img-it"><span>Captures i mosaics pujats</span></label>
+      <div class="field"><div class="lbl">Carpeta de les imatges (enganxa-la a la finestra «Obre» per anar-hi de pressa)</div><div class="row"><pre class="txt">W:\La meva unitat\Github\util-apps\Pas-a-pas\store\it</pre><button class="cp" type="button">Copia</button></div></div><div class="lbl">Captures (1280 × 800), en aquest ordre</div><div class="gal"><figure><img src="it/captura-1.png" alt="" loading="lazy"><figcaption>captura-1.png</figcaption></figure><figure><img src="it/captura-2.png" alt="" loading="lazy"><figcaption>captura-2.png</figcaption></figure><figure><img src="it/captura-3.png" alt="" loading="lazy"><figcaption>captura-3.png</figcaption></figure><figure><img src="it/captura-4.png" alt="" loading="lazy"><figcaption>captura-4.png</figcaption></figure><figure><img src="it/captura-5.png" alt="" loading="lazy"><figcaption>captura-5.png</figcaption></figure></div><div class="lbl">Mosaic petit (440 × 280) i mosaic gran (1400 × 560, opcional)</div><div class="gal tiles"><figure><img src="it/mosaic-440x280.png" alt="" loading="lazy"><figcaption>mosaic-440x280.png</figcaption></figure><figure><img src="it/mosaic-1400x560.png" alt="" loading="lazy"><figcaption>mosaic-1400x560.png</figcaption></figure></div>
+      <label class="chk"><input type="checkbox" data-k="video-it"><span>Vídeo posat (a «Recursos localitzats» si no és el català)</span></label>
+      <div class="field"><div class="lbl">Vídeo de YouTube (no serveix l&#x27;adreça curta youtu.be)</div><div class="row"><pre class="txt">https://www.youtube.com/watch?v=qDOZf7f1J60</pre><button class="cp" type="button">Copia</button></div></div>
+      
+    </section><section class="pane" role="tabpanel" data-t="pt_BR" hidden>
+      <p class="note">Al desplegable d'idioma de dalt de la fitxa, tria <b>Português (Brasil) — Portuguese (Brazil)</b>. El nom i el resum breu ja hi surten (venen del paquet).</p>
+      <label class="chk"><input type="checkbox" data-k="desc-pt_BR"><span>Descripció enganxada</span></label>
+      <div class="field"><div class="lbl">Descripció (2103 caràcters de 16.000)</div><div class="row"><pre class="txt big">O Pas a pas transforma o que você faz no navegador num tutorial: faça a tarefa uma vez e obtenha um guia com uma captura de tela e uma instrução para cada clique, pronto para partilhar. Gratuito, sem conta e sem anúncios. Tudo acontece no seu computador.
+
+COMO FUNCIONA
+• Clique em «Começar a gravar» e faça a tarefa como sempre.
+• Cada ação é um passo: clicar num campo e escrever, escolher numa lista, marcar uma caixa, abrir um link ou mudar de separador.
+• Uma barra flutuante permite pausar, adicionar uma captura ou terminar. Não aparece nas imagens.
+• No fim, o guia abre-se no editor.
+• O botão «?» explica com animações tudo o que pode fazer.
+
+INSTRUÇÕES AUTOMÁTICAS
+• «Clique no botão «Criar».»: frases claras feitas a partir dos nomes da página, sem IA.
+• Em oito idiomas: catalão, espanhol, basco, galego, inglês, francês, italiano e português. Pode mudar o idioma do guia depois de o gravar.
+
+EDITOR
+• Edite o título, a introdução e cada instrução. Adicione dicas, avisos, secções e mais de uma instrução no mesmo passo.
+• Mude a ordem, duplique, junte, apague ou insira passos, cole imagens e desfaça qualquer alteração.
+• Indicações na imagem: números com o que é preciso pôr em cada campo, setas, caixas e etiquetas.
+• Dados pessoais: avisa se uma captura mostra e-mails, telefones, documentos de identificação ou IBAN e desfoca-os com um clique, de forma irreversível.
+• Imagens ampliadas onde se clica, ou inteiras; numa ou em duas colunas.
+• Três estilos (moderno, sóbrio para imprimir e infantil), seis cores e o nome da escola.
+• «Apresentar»: o guia em ecrã inteiro, passo a passo, para projetar na aula.
+
+EXPORTAR
+• PDF A4 com índice, Word editável, Google Docs, página web num só ficheiro ou Markdown.
+• Copie o guia para o colar no Classroom ou num e-mail.
+• Ficheiro do Pas a pas para continuar noutro computador ou passá-lo a alguém.
+
+PRIVACIDADE
+Por predefinição, o texto que escreve não é guardado, e as palavras-passe e os dados pessoais nunca são guardados. O Pas a pas não tem servidor nem pede nenhuma conta: os guias ficam no seu computador. O código é aberto (AGPLv3).</pre><button class="cp" type="button">Copia</button></div></div>
+      <label class="chk"><input type="checkbox" data-k="img-pt_BR"><span>Captures i mosaics pujats</span></label>
+      <div class="field"><div class="lbl">Carpeta de les imatges (enganxa-la a la finestra «Obre» per anar-hi de pressa)</div><div class="row"><pre class="txt">W:\La meva unitat\Github\util-apps\Pas-a-pas\store\pt</pre><button class="cp" type="button">Copia</button></div></div><div class="lbl">Captures (1280 × 800), en aquest ordre</div><div class="gal"><figure><img src="pt/captura-1.png" alt="" loading="lazy"><figcaption>captura-1.png</figcaption></figure><figure><img src="pt/captura-2.png" alt="" loading="lazy"><figcaption>captura-2.png</figcaption></figure><figure><img src="pt/captura-3.png" alt="" loading="lazy"><figcaption>captura-3.png</figcaption></figure><figure><img src="pt/captura-4.png" alt="" loading="lazy"><figcaption>captura-4.png</figcaption></figure><figure><img src="pt/captura-5.png" alt="" loading="lazy"><figcaption>captura-5.png</figcaption></figure></div><div class="lbl">Mosaic petit (440 × 280) i mosaic gran (1400 × 560, opcional)</div><div class="gal tiles"><figure><img src="pt/mosaic-440x280.png" alt="" loading="lazy"><figcaption>mosaic-440x280.png</figcaption></figure><figure><img src="pt/mosaic-1400x560.png" alt="" loading="lazy"><figcaption>mosaic-1400x560.png</figcaption></figure></div>
+      <label class="chk"><input type="checkbox" data-k="video-pt_BR"><span>Vídeo posat (a «Recursos localitzats» si no és el català)</span></label>
+      <div class="field"><div class="lbl">Vídeo de YouTube (no serveix l&#x27;adreça curta youtu.be)</div><div class="row"><pre class="txt">https://www.youtube.com/watch?v=qDOZf7f1J60</pre><button class="cp" type="button">Copia</button></div></div>
+      
+    </section><section class="pane" role="tabpanel" data-t="pt_PT" hidden>
+      <p class="note">Al desplegable d'idioma de dalt de la fitxa, tria <b>Português (Portugal) — Portuguese (Portugal)</b>. El nom i el resum breu ja hi surten (venen del paquet).</p><p class="note">Les mateixes imatges i el mateix text que el portuguès del Brasil.</p>
+      <label class="chk"><input type="checkbox" data-k="desc-pt_PT"><span>Descripció enganxada</span></label>
+      <div class="field"><div class="lbl">Descripció (2103 caràcters de 16.000)</div><div class="row"><pre class="txt big">O Pas a pas transforma o que você faz no navegador num tutorial: faça a tarefa uma vez e obtenha um guia com uma captura de tela e uma instrução para cada clique, pronto para partilhar. Gratuito, sem conta e sem anúncios. Tudo acontece no seu computador.
+
+COMO FUNCIONA
+• Clique em «Começar a gravar» e faça a tarefa como sempre.
+• Cada ação é um passo: clicar num campo e escrever, escolher numa lista, marcar uma caixa, abrir um link ou mudar de separador.
+• Uma barra flutuante permite pausar, adicionar uma captura ou terminar. Não aparece nas imagens.
+• No fim, o guia abre-se no editor.
+• O botão «?» explica com animações tudo o que pode fazer.
+
+INSTRUÇÕES AUTOMÁTICAS
+• «Clique no botão «Criar».»: frases claras feitas a partir dos nomes da página, sem IA.
+• Em oito idiomas: catalão, espanhol, basco, galego, inglês, francês, italiano e português. Pode mudar o idioma do guia depois de o gravar.
+
+EDITOR
+• Edite o título, a introdução e cada instrução. Adicione dicas, avisos, secções e mais de uma instrução no mesmo passo.
+• Mude a ordem, duplique, junte, apague ou insira passos, cole imagens e desfaça qualquer alteração.
+• Indicações na imagem: números com o que é preciso pôr em cada campo, setas, caixas e etiquetas.
+• Dados pessoais: avisa se uma captura mostra e-mails, telefones, documentos de identificação ou IBAN e desfoca-os com um clique, de forma irreversível.
+• Imagens ampliadas onde se clica, ou inteiras; numa ou em duas colunas.
+• Três estilos (moderno, sóbrio para imprimir e infantil), seis cores e o nome da escola.
+• «Apresentar»: o guia em ecrã inteiro, passo a passo, para projetar na aula.
+
+EXPORTAR
+• PDF A4 com índice, Word editável, Google Docs, página web num só ficheiro ou Markdown.
+• Copie o guia para o colar no Classroom ou num e-mail.
+• Ficheiro do Pas a pas para continuar noutro computador ou passá-lo a alguém.
+
+PRIVACIDADE
+Por predefinição, o texto que escreve não é guardado, e as palavras-passe e os dados pessoais nunca são guardados. O Pas a pas não tem servidor nem pede nenhuma conta: os guias ficam no seu computador. O código é aberto (AGPLv3).</pre><button class="cp" type="button">Copia</button></div></div>
+      <label class="chk"><input type="checkbox" data-k="img-pt_PT"><span>Captures i mosaics pujats</span></label>
+      <div class="field"><div class="lbl">Carpeta de les imatges (enganxa-la a la finestra «Obre» per anar-hi de pressa)</div><div class="row"><pre class="txt">W:\La meva unitat\Github\util-apps\Pas-a-pas\store\pt</pre><button class="cp" type="button">Copia</button></div></div><div class="lbl">Captures (1280 × 800), en aquest ordre</div><div class="gal"><figure><img src="pt/captura-1.png" alt="" loading="lazy"><figcaption>captura-1.png</figcaption></figure><figure><img src="pt/captura-2.png" alt="" loading="lazy"><figcaption>captura-2.png</figcaption></figure><figure><img src="pt/captura-3.png" alt="" loading="lazy"><figcaption>captura-3.png</figcaption></figure><figure><img src="pt/captura-4.png" alt="" loading="lazy"><figcaption>captura-4.png</figcaption></figure><figure><img src="pt/captura-5.png" alt="" loading="lazy"><figcaption>captura-5.png</figcaption></figure></div><div class="lbl">Mosaic petit (440 × 280) i mosaic gran (1400 × 560, opcional)</div><div class="gal tiles"><figure><img src="pt/mosaic-440x280.png" alt="" loading="lazy"><figcaption>mosaic-440x280.png</figcaption></figure><figure><img src="pt/mosaic-1400x560.png" alt="" loading="lazy"><figcaption>mosaic-1400x560.png</figcaption></figure></div>
+      <label class="chk"><input type="checkbox" data-k="video-pt_PT"><span>Vídeo posat (a «Recursos localitzats» si no és el català)</span></label>
+      <div class="field"><div class="lbl">Vídeo de YouTube (no serveix l&#x27;adreça curta youtu.be)</div><div class="row"><pre class="txt">https://www.youtube.com/watch?v=qDOZf7f1J60</pre><button class="cp" type="button">Copia</button></div></div>
+      
+    </section>
+</section>
+
+<section class="step"><h2><b>4</b>Pràctiques de privadesa <small>(<i>Privacy practices</i>)</small></h2>
+<p class="note warn">Aquí és millor escriure-ho en <b>anglès</b>: és com ho llegeix la revisió de Google. Tens el català al costat com a referència.</p>
+<label class="chk"><input type="checkbox" data-k="purpose"><span>Finalitat única</span></label>
+<div class="field"><div class="lbl">Single purpose (anglès, recomanat)</div><div class="row"><pre class="txt">Record the steps the user takes in the browser (clicks, fields, lists) with a screenshot of each one and turn them into an editable tutorial that can be exported as PDF, Word, a web page or Markdown.</pre><button class="cp" type="button">Copia</button></div></div><div class="field"><div class="lbl">Català</div><div class="row"><pre class="txt">Enregistrar els passos que l&#x27;usuari fa al navegador (clics, camps, llistes) amb una captura de cadascun i convertir-los en un tutorial editable que es pot exportar en PDF, Word, web o Markdown.</pre><button class="cp" type="button">Copia</button></div></div>
+<label class="chk"><input type="checkbox" data-k="perms"><span>Justificació dels cinc permisos</span></label>
+<details><summary><code>activeTab</code></summary><div class="field"><div class="lbl">Anglès (recomanat)</div><div class="row"><pre class="txt">Recording starts in the tab where the user clicks the extension icon or presses the shortcut, and only at that moment.</pre><button class="cp" type="button">Copia</button></div></div><div class="field"><div class="lbl">Català</div><div class="row"><pre class="txt">L&#x27;enregistrament comença a la pestanya on l&#x27;usuari clica la icona o prem la drecera, i només en aquell moment.</pre><button class="cp" type="button">Copia</button></div></div></details><details><summary><code>scripting</code></summary><div class="field"><div class="lbl">Anglès (recomanat)</div><div class="row"><pre class="txt">We inject into the tab being recorded the floating control bar and the code that detects clicks and the fields where the user types, in order to create each step and its instruction.</pre><button class="cp" type="button">Copia</button></div></div><div class="field"><div class="lbl">Català</div><div class="row"><pre class="txt">Cal injectar a la pestanya que s&#x27;enregistra la barra de control i el codi que detecta els clics i els camps on s&#x27;escriu, per crear cada pas i la seva instrucció.</pre><button class="cp" type="button">Copia</button></div></div></details><details><summary><code>storage</code></summary><div class="field"><div class="lbl">Anglès (recomanat)</div><div class="row"><pre class="txt">Stores the user&#x27;s preferences (language, export format, author) and the state of a recording in progress.</pre><button class="cp" type="button">Copia</button></div></div><div class="field"><div class="lbl">Català</div><div class="row"><pre class="txt">Desa les preferències de l&#x27;usuari (idioma, format d&#x27;exportació, autor) i l&#x27;estat d&#x27;un enregistrament en curs.</pre><button class="cp" type="button">Copia</button></div></div></details><details><summary><code>unlimitedStorage</code></summary><div class="field"><div class="lbl">Anglès (recomanat)</div><div class="row"><pre class="txt">Each guide has one screenshot per step and can take up tens of megabytes. Guides are stored locally (IndexedDB) so the user can edit and export them. They never leave the computer.</pre><button class="cp" type="button">Copia</button></div></div><div class="field"><div class="lbl">Català</div><div class="row"><pre class="txt">Cada guia té una captura per pas i pot ocupar desenes de megabytes. Es desen en local (IndexedDB) perquè l&#x27;usuari les pugui editar i exportar. Mai surten de l&#x27;ordinador.</pre><button class="cp" type="button">Copia</button></div></div></details><details><summary><code>Permís d&#39;amfitrió (&lt;all_urls&gt;, opcional)</code></summary><div class="field"><div class="lbl">Anglès (recomanat)</div><div class="row"><pre class="txt">Optional permission (optional_host_permissions). It is requested only the first time the user records a guide, and the user can decline it. It lets the recording continue when the task moves to another page or tab (activeTab is lost on navigation). The extension only acts on pages while the user is recording. Nothing is sent to any server.</pre><button class="cp" type="button">Copia</button></div></div><div class="field"><div class="lbl">Català</div><div class="row"><pre class="txt">Es demana només el primer cop que l&#x27;usuari enregistra una guia, i l&#x27;usuari el pot rebutjar. Serveix perquè l&#x27;enregistrament continuï quan la tasca passa a una altra pàgina o pestanya (activeTab es perd en navegar). L&#x27;extensió només hi actua mentre l&#x27;usuari enregistra.</pre><button class="cp" type="button">Copia</button></div></div></details>
+<p class="note">El permís d'amfitrió és el que la revisió mira amb més cura: la justificació diu que és opcional, que es demana el primer cop i que només s'usa mentre s'enregistra.</p>
+<label class="chk"><input type="checkbox" data-k="remote"><span>Codi remot: «No, no faig servir codi remot» (<i>No, I am not using remote code</i>)</span></label>
+<label class="chk"><input type="checkbox" data-k="data"><span>Ús de dades: cap categoria marcada i les tres declaracions finals marcades</span></label>
+<label class="chk"><input type="checkbox" data-k="privacy"><span>URL de la política de privadesa</span></label>
+<div class="field"><div class="lbl">Privacy policy URL</div><div class="row"><pre class="txt">https://felipsarroca.github.io/util-apps/Pas-a-pas/privadesa.html</pre><button class="cp" type="button">Copia</button></div></div>
+</section>
+
+<section class="step"><h2><b>5</b>Instruccions de prova <small>(<i>Test instructions</i>, si la consola les demana)</small></h2>
+<div class="field"><div class="lbl">Per a la persona que la revisa (anglès)</div><div class="row"><pre class="txt big">No account, login or test data are needed.
+1. Open any web page with a form (for example https://www.w3schools.com/html/html_forms.asp).
+2. Click the Pas a pas icon in the toolbar and press &quot;Start recording&quot;. The first time, Chrome asks for the optional site access permission: accept it.
+3. Click a few fields and buttons on the page. A floating bar shows the number of steps.
+4. Press the check mark on the floating bar to finish. The editor opens with one step per click: a screenshot and an automatic instruction.
+5. Export the guide with the PDF button (or the arrow next to it for Word, web page, Markdown or Google Docs).
+The &quot;?&quot; button in the popup and in the editor explains all features. Everything is stored locally; the extension has no server.</pre><button class="cp" type="button">Copia</button></div></div>
+<label class="chk"><input type="checkbox" data-k="test"><span>Instruccions de prova posades o no demanades</span></label></section>
+
+<section class="step"><h2><b>6</b>Distribució <small>(<i>Distribution</i>)</small></h2>
+<table><tr><td>Pagament</td><td>Gratuïta (<i>Free of charge</i>)</td></tr>
+<tr><td>Visibilitat</td><td><b>Pública</b>. Per provar-la primer amb el claustre: <b>No llistada</b> (<i>Unlisted</i>), només s'hi arriba amb l'enllaç.</td></tr>
+<tr><td>Regions</td><td>Totes</td></tr></table>
+<label class="chk"><input type="checkbox" data-k="dist"><span>Distribució triada</span></label></section>
+
+<section class="step"><h2><b>7</b>Envia-la a revisió</h2>
+<p>Prem <b>Envia per a revisió</b> (<i>Submit for review</i>). Si vols triar tu el dia de la publicació, desmarca «Publica automàticament després de la revisió».</p>
+<p class="note">Sol trigar d'un a tres dies laborables, i amb permisos d'amfitrió, a vegades una mica més. Si la rebutgen, el correu en diu el motiu: passa-me'l i ho corregim.</p>
+<label class="chk"><input type="checkbox" data-k="submit"><span>Enviada a revisió</span></label></section>
+
+<section class="step"><h2><b>8</b>Quan estigui publicada</h2>
+<p>Passa'm l'identificador de l'element (les 32 lletres del final de l'adreça <code>chromewebstore.google.com/detail/…/<i>identificador</i></code>). Jo el posaré a la web perquè el botó digui «Afegeix-la a Chrome», el desaré i ho pujaré a GitHub.</p>
+<label class="chk"><input type="checkbox" data-k="id"><span>Identificador passat</span></label></section>
+</main>
+<script>
+const KEY = 'pasapas-publica';
+const state = JSON.parse(localStorage.getItem(KEY) || '{}');
+const boxes = [...document.querySelectorAll('.chk input')];
+function refresh() {
+  const done = boxes.filter((b) => b.checked).length;
+  document.getElementById('bar').style.width = (100 * done / boxes.length) + '%';
+  document.getElementById('count').textContent = done + ' de ' + boxes.length + ' fets';
+  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('done', ['desc', 'img', 'video'].every((k) => state[k + '-' + t.dataset.t])));
+}
+boxes.forEach((b) => { b.checked = !!state[b.dataset.k]; b.addEventListener('change', () => { state[b.dataset.k] = b.checked; localStorage.setItem(KEY, JSON.stringify(state)); refresh(); }); });
+function show(t) {
+  document.querySelectorAll('.tab').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.t === t)));
+  document.querySelectorAll('.pane').forEach((p) => (p.hidden = p.dataset.t !== t));
+}
+document.querySelectorAll('.tab').forEach((x) => x.addEventListener('click', () => show(x.dataset.t)));
+show('ca');
+document.querySelectorAll('.cp').forEach((btn) => btn.addEventListener('click', async () => {
+  const text = btn.previousElementSibling.textContent;
+  try { await navigator.clipboard.writeText(text); } catch {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  btn.textContent = 'Copiat!'; btn.classList.add('ok');
+  setTimeout(() => { btn.textContent = 'Copia'; btn.classList.remove('ok'); }, 1400);
+}));
+refresh();
+</script>
+</body></html>

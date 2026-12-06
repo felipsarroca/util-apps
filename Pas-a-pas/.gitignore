@@ -6,3 +6,6 @@ store/brut/guia.pdf
 store/brut/_slide*.html
 video/sortida/prova-*.png
 video/sortida/so.wav
+
+# Preses en brut de les captures en altres idiomes
+store/*/brut/

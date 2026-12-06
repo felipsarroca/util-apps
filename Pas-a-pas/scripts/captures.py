@@ -10,8 +10,9 @@
    (440 × 280) i el gran (1400 × 560), i les versions WebP de la web a img/ (captura-N.webp i -petita.webp,
    mostra-petita.webp). Després, a index.html, poseu SHOTS = 5.
 
-Els titulars són en català: per a la fitxa d'altres idiomes, traduïu SLIDES i torneu a executar --only-compose
-amb --out store/<idioma>.
+Altres idiomes: --lang es|eu|gl|en|fr|it|pt fa les preses amb l'extensió en aquell idioma i desa les imatges de la
+fitxa a store/<idioma>/ (les preses en brut, a store/<idioma>/brut/, fora de git). La web (img/) només es fa en català.
+L'aula virtual fictícia és en català en tots els casos. Tots els idiomes d'una tirada: --lang tots.
 """
 import argparse
 import functools
@@ -32,15 +33,121 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--out", default=str(ROOT / "store"))
 ap.add_argument("--headed", action="store_true")
 ap.add_argument("--only-compose", action="store_true")
+ap.add_argument("--lang", default="ca")
 args = ap.parse_args()
-OUT = Path(args.out)
-RAW = OUT / "brut"
-RAW.mkdir(parents=True, exist_ok=True)
 WEB = ROOT / "img"
+LANGS = ("ca", "es", "eu", "gl", "en", "fr", "it", "pt")
 
 W, H = 1280, 760  # finestra de les preses (es mostren dins d'una finestra de navegador dibuixada)
 DPR = 2
-TITLE = "Com crear una tasca a l'aula virtual"
+TEXTS = {
+    "ca": {
+        "title": "Com crear una tasca a l'aula virtual", "step1": "Fes clic al botó verd «Crea».",
+        "tip": "Posa un títol curt i clar: l'alumnat el veurà a la llista.",
+        "slides": [("Cada clic, un pas", "Fes la tasca com sempre: Pas a pas en fa la captura i escriu la instrucció.", "Gratuïta · en català"),
+                   ("Retoca-la en un moment", "Números, fletxes i consells; les dades personals, difuminades amb un clic.", ""),
+                   ("Presenta-la a classe", "A pantalla completa, un pas cada vegada.", ""),
+                   ("PDF, Word, Google Docs o web", "A punt per compartir a Classroom, per correu o per imprimir.", "Vuit idiomes, també en català"),
+                   ("Totes les teves guies, a mà", "Cerca-les, obre-les i passa-les a algú amb un fitxer.", "Sense compte ni anuncis")],
+        "urls": ("editor", "presentació", "les meves guies"),
+        "tile": "Tutorials automàtics · gratuïta i en català",
+        "big": ("Fes la tasca una vegada. El tutorial es fa sol.", "Gratuïta · PDF, Word, Google Docs i web · vuit idiomes, també en català"),
+    },
+    "es": {
+        "title": "Cómo crear una tarea en el aula virtual", "step1": "Haz clic en el botón verde «Crea».",
+        "tip": "Pon un título corto y claro: el alumnado lo verá en la lista.",
+        "slides": [("Cada clic, un paso", "Haz la tarea como siempre: Pas a pas hace la captura y escribe la instrucción.", "Gratuita · 8 idiomas"),
+                   ("Retócala en un momento", "Números, flechas y consejos; los datos personales, difuminados con un clic.", ""),
+                   ("Preséntala en clase", "A pantalla completa, un paso cada vez.", ""),
+                   ("PDF, Word, Google Docs o web", "Lista para compartir en Classroom, por correo o para imprimir.", "Ocho idiomas"),
+                   ("Todas tus guías, a mano", "Búscalas, ábrelas y pásaselas a alguien con un archivo.", "Sin cuenta ni anuncios")],
+        "urls": ("editor", "presentación", "mis guías"),
+        "tile": "Tutoriales automáticos · gratuita",
+        "big": ("Haz la tarea una vez. El tutorial se hace solo.", "Gratuita · PDF, Word, Google Docs y web · ocho idiomas"),
+    },
+    "eu": {
+        "title": "Nola sortu zeregin bat ikasgela birtualean", "step1": "Egin klik «Crea» botoi berdean.",
+        "tip": "Jarri izenburu labur eta argia: ikasleek zerrendan ikusiko dute.",
+        "slides": [("Klik bakoitza, urrats bat", "Egin zeregina beti bezala: Pas a pas-ek argazkia atera eta argibidea idazten du.", "Doakoa · 8 hizkuntza"),
+                   ("Moldatu une batean", "Zenbakiak, geziak eta aholkuak; datu pertsonalak, klik batez lausotuta.", ""),
+                   ("Aurkeztu ikasgelan", "Pantaila osoan, urrats bat aldi bakoitzean.", ""),
+                   ("PDF, Word, Google Docs edo weba", "Classroom-en edo posta bidez partekatzeko edo inprimatzeko prest.", "Zortzi hizkuntza"),
+                   ("Zure gida guztiak eskura", "Bilatu, ireki eta pasa itzazu fitxategi bakar batean.", "Konturik eta iragarkirik gabe")],
+        "urls": ("editorea", "aurkezpena", "nire gidak"),
+        "tile": "Tutorial automatikoak · doakoa",
+        "big": ("Egin zeregina behin. Tutoriala bera egiten da.", "Doakoa · PDF, Word, Google Docs eta weba · zortzi hizkuntza"),
+    },
+    "gl": {
+        "title": "Como crear unha tarefa na aula virtual", "step1": "Fai clic no botón verde «Crea».",
+        "tip": "Pon un título curto e claro: o alumnado verao na lista.",
+        "slides": [("Cada clic, un paso", "Fai a tarefa coma sempre: Pas a pas fai a captura e escribe a instrución.", "De balde · 8 idiomas"),
+                   ("Retócaa nun momento", "Números, frechas e consellos; os datos persoais, esvaídos cun clic.", ""),
+                   ("Preséntaa na aula", "A pantalla completa, un paso cada vez.", ""),
+                   ("PDF, Word, Google Docs ou web", "Lista para compartir en Classroom, por correo ou para imprimir.", "Oito idiomas"),
+                   ("Todas as túas guías, á man", "Búscaas, ábreas e pásallas a alguén cun ficheiro.", "Sen conta nin anuncios")],
+        "urls": ("editor", "presentación", "as miñas guías"),
+        "tile": "Titoriais automáticos · de balde",
+        "big": ("Fai a tarefa unha vez. O titorial faise só.", "De balde · PDF, Word, Google Docs e web · oito idiomas"),
+    },
+    "en": {
+        "title": "How to create an assignment in the virtual classroom", "step1": "Click the green “Crea” button.",
+        "tip": "Use a short, clear title: students will see it in the list.",
+        "slides": [("Every click, a step", "Do the task as usual: Pas a pas takes the screenshot and writes the instruction.", "Free · 8 languages"),
+                   ("Polish it in a moment", "Numbers, arrows and tips; personal data blurred with one click.", ""),
+                   ("Present it in class", "Full screen, one step at a time.", ""),
+                   ("PDF, Word, Google Docs or web", "Ready to share on Classroom, by email or on paper.", "Eight languages"),
+                   ("All your guides at hand", "Search them, open them and share them as a single file.", "No account, no ads")],
+        "urls": ("editor", "presentation", "my guides"),
+        "tile": "Automatic tutorials · free",
+        "big": ("Do the task once. The tutorial makes itself.", "Free · PDF, Word, Google Docs and web · eight languages"),
+    },
+    "fr": {
+        "title": "Comment créer un devoir dans la classe virtuelle", "step1": "Cliquez sur le bouton vert « Crea ».",
+        "tip": "Choisissez un titre court et clair : les élèves le verront dans la liste.",
+        "slides": [("Chaque clic, une étape", "Faites la tâche comme d’habitude : Pas a pas prend la capture et rédige la consigne.", "Gratuit · 8 langues"),
+                   ("Retouchez-le en un instant", "Numéros, flèches et conseils ; données personnelles floutées d’un clic.", ""),
+                   ("Présentez-le en classe", "En plein écran, une étape à la fois.", ""),
+                   ("PDF, Word, Google Docs ou web", "Prêt à partager sur Classroom, par e-mail ou à imprimer.", "Huit langues"),
+                   ("Tous vos guides sous la main", "Cherchez-les, ouvrez-les et partagez-les en un seul fichier.", "Sans compte ni publicité")],
+        "urls": ("éditeur", "présentation", "mes guides"),
+        "tile": "Tutoriels automatiques · gratuit",
+        "big": ("Faites la tâche une fois. Le tutoriel se fait tout seul.", "Gratuit · PDF, Word, Google Docs et web · huit langues"),
+    },
+    "it": {
+        "title": "Come creare un compito nella classe virtuale", "step1": "Fai clic sul pulsante verde «Crea».",
+        "tip": "Scegli un titolo breve e chiaro: gli studenti lo vedranno nell’elenco.",
+        "slides": [("Ogni clic, un passo", "Svolgi l’attività come sempre: Pas a pas cattura lo schermo e scrive l’istruzione.", "Gratuita · 8 lingue"),
+                   ("Ritoccala in un attimo", "Numeri, frecce e consigli; i dati personali sfocati con un clic.", ""),
+                   ("Presentala in classe", "A schermo intero, un passo alla volta.", ""),
+                   ("PDF, Word, Google Docs o web", "Pronta da condividere su Classroom, via e-mail o da stampare.", "Otto lingue"),
+                   ("Tutte le tue guide a portata di mano", "Cercale, aprile e condividile con un solo file.", "Senza account né pubblicità")],
+        "urls": ("editor", "presentazione", "le mie guide"),
+        "tile": "Tutorial automatici · gratuita",
+        "big": ("Svolgi l’attività una volta. Il tutorial si fa da solo.", "Gratuita · PDF, Word, Google Docs e web · otto lingue"),
+    },
+    "pt": {
+        "title": "Como criar uma tarefa na aula virtual", "step1": "Clique no botão verde «Crea».",
+        "tip": "Escolha um título curto e claro: os alunos vão vê-lo na lista.",
+        "slides": [("Cada clique, um passo", "Faça a tarefa como sempre: o Pas a pas faz a captura e escreve a instrução.", "Gratuito · 8 idiomas"),
+                   ("Retoque-o num instante", "Números, setas e dicas; os dados pessoais desfocados com um clique.", ""),
+                   ("Apresente-o na aula", "Em ecrã inteiro, um passo de cada vez.", ""),
+                   ("PDF, Word, Google Docs ou web", "Pronto para partilhar no Classroom, por e-mail ou para imprimir.", "Oito idiomas"),
+                   ("Todos os seus guias à mão", "Pesquise-os, abra-os e partilhe-os num só ficheiro.", "Sem conta nem anúncios")],
+        "urls": ("editor", "apresentação", "os meus guias"),
+        "tile": "Tutoriais automáticos · gratuito",
+        "big": ("Faça a tarefa uma vez. O tutorial faz-se sozinho.", "Gratuito · PDF, Word, Google Docs e web · oito idiomas"),
+    },
+}
+
+
+def setup(lang: str) -> None:
+    """Fixa l'idioma de la tirada: carpetes de sortida i textos."""
+    global LANG, TX, TITLE, OUT, RAW
+    LANG, TX = lang, TEXTS[lang]
+    TITLE = TX["title"]
+    OUT = Path(args.out) if lang == "ca" else Path(args.out) / lang
+    RAW = OUT / "brut"
+    RAW.mkdir(parents=True, exist_ok=True)
 
 
 def serve(folder: Path) -> str:
@@ -62,12 +169,12 @@ def shoot() -> None:
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(
             str(profile), channel="chromium", headless=not args.headed, viewport={"width": W, "height": H},
-            locale="ca-ES", device_scale_factor=DPR, accept_downloads=True,
+            locale={"ca": "ca-ES", "es": "es-ES", "eu": "eu-ES", "gl": "gl-ES", "en": "en-GB", "fr": "fr-FR", "it": "it-IT", "pt": "pt-PT"}[LANG], device_scale_factor=DPR, accept_downloads=True,
             args=[f"--disable-extensions-except={ext}", f"--load-extension={ext}"],
         )
         sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event("serviceworker")
         ext_id = sw.url.split("/")[2]
-        sw.evaluate("() => chrome.storage.local.set({ pasapas_settings_v1: { lang: 'ca' } })")
+        sw.evaluate("(l) => chrome.storage.local.set({ pasapas_settings_v1: { lang: l } })", LANG)
         ctx.pages[0].wait_for_timeout(1500)
         for pg in ctx.pages:
             if pg.url.startswith("chrome-extension://"):
@@ -125,7 +232,7 @@ def shoot() -> None:
             ed.select_option("#guideLang", code)
             ed.wait_for_timeout(250)
             langs[code] = ed.locator(".step").nth(1).locator(".text").text_content()
-        ed.select_option("#guideLang", "ca")
+        ed.select_option("#guideLang", LANG)
         ed.wait_for_timeout(300)
         (RAW / "idiomes.json").write_text(json.dumps(langs, ensure_ascii=False, indent=1), encoding="utf-8")
         # Dades personals: l'avís de la primera captura i el resultat de difuminar-les
@@ -191,10 +298,10 @@ def shoot() -> None:
 
         # Títol, introducció i un consell
         ed.locator("#titleBox").fill(TITLE)
-        ed.locator(".step").nth(1).locator(".text").fill("Fes clic al botó verd «Crea».")
+        ed.locator(".step").nth(1).locator(".text").fill(TX["step1"])
         ed.locator(".step").nth(2).hover()
         ed.locator(".step").nth(2).locator('[data-act="tip"]').click()
-        ed.keyboard.type("Posa un títol curt i clar: l'alumnat el veurà a la llista.")
+        ed.keyboard.type(TX["tip"])
         ed.mouse.click(5, 5)
         ed.wait_for_timeout(800)
         ed.evaluate("() => window.scrollTo(0, 0)")
@@ -277,7 +384,7 @@ def shoot() -> None:
 
 ICON = (ROOT / "favicon.svg").read_text(encoding="utf-8")
 
-FRAME = """<!doctype html><html lang="ca"><head><meta charset="utf-8"><style>
+FRAME = """<!doctype html><html lang="LANG"><head><meta charset="utf-8"><style>
 * { box-sizing: border-box; }
 body { margin: 0; width: 1280px; height: 800px; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; color: #1b1034;
   background: radial-gradient(circle at 10% 6%, #ede9fe 0, transparent 42%), radial-gradient(circle at 94% 0, #fae8ff 0, transparent 38%), #f6f4fb; }
@@ -302,18 +409,20 @@ p { margin: 6px 0 0; font-size: 20px; color: #4b4566; }
 </style></head><body>
 <div class="head">ICON<div><h1>TITLE</h1><p>SUB</p></div>BADGE</div>
 BODY
+<script>/* Si el titular no hi cap en una línia, s'encongeix */
+for (const [sel, min] of [['h1', 28], ['p', 15]]) { const e = document.querySelector(sel); let f = parseFloat(getComputedStyle(e).fontSize);
+  while (e.offsetHeight > f * 1.5 && f > min) { f -= 1; e.style.fontSize = f + 'px'; } }
+</script>
 </body></html>"""
 
 WINDOW = '<div class="win"><div class="chrome"><i></i><i></i><i></i><div class="url">URL</div><div class="ext">ICON</div></div><img class="shot" src="SHOT"></div>'
 
 # (imatge, titular, subtítol, adreça a la barra, finestra emergent superposada, distintiu)
-SLIDES = [
-    ("enregistrant.png", "Cada clic, un pas", "Fes la tasca com sempre: Pas a pas en fa la captura i escriu la instrucció.", "aula.escola.cat", "popup.png", "Gratuïta · en català"),
-    ("editor-pas.png", "Retoca-la en un moment", "Números, fletxes i consells; les dades personals, difuminades amb un clic.", "Pas a pas · editor", "", ""),
-    ("presentacio.png", "Presenta-la a classe", "A pantalla completa, un pas cada vegada.", "Pas a pas · presentació", "", ""),
-    ("PDF", "PDF, Word, Google Docs o web", "A punt per compartir a Classroom, per correu o per imprimir.", "", "", "Vuit idiomes, també en català"),
-    ("biblioteca.png", "Totes les teves guies, a mà", "Cerca-les, obre-les i passa-les a algú amb un fitxer.", "Pas a pas · les meves guies", "", "Sense compte ni anuncis"),
-]
+def slides() -> list:
+    sl, u = TX["slides"], TX["urls"]
+    shots = [("enregistrant.png", "aula.escola.cat", "popup.png"), ("editor-pas.png", f"Pas a pas · {u[0]}", ""),
+             ("presentacio.png", f"Pas a pas · {u[1]}", ""), ("PDF", "", ""), ("biblioteca.png", f"Pas a pas · {u[2]}", "")]
+    return [(shot, t, sub, url, pop, badge) for (shot, url, pop), (t, sub, badge) in zip(shots, sl)]
 
 
 def compose() -> None:
@@ -323,14 +432,14 @@ def compose() -> None:
     with sync_playwright() as p:
         b = p.chromium.launch()
         pg = b.new_page(viewport={"width": 1280, "height": 800}, device_scale_factor=1)
-        for i, (shot, title, sub, url, pop, badge) in enumerate(SLIDES, 1):
+        for i, (shot, title, sub, url, pop, badge) in enumerate(slides(), 1):
             if shot == "PDF":
                 body = '<div class="pages">' + "".join(f'<img src="{(RAW / f"pdf-{k}.png").as_uri()}">' for k in (1, 2)) + "</div>"
             else:
                 body = WINDOW.replace("URL", url).replace("SHOT", (RAW / shot).as_uri())
                 if pop:
                     body += f'<div class="pop"><img src="{(RAW / pop).as_uri()}"></div>'
-            html = (FRAME.replace("BODY", body).replace("ICON", ICON).replace("TITLE", title).replace("SUB", sub)
+            html = (FRAME.replace("LANG", LANG).replace("BODY", body).replace("ICON", ICON).replace("TITLE", title).replace("SUB", sub)
                     .replace("BADGE", f'<span class="badge">{badge}</span>' if badge else ""))
             tmp = RAW / f"_slide{i}.html"
             tmp.write_text(html, encoding="utf-8")
@@ -340,11 +449,14 @@ def compose() -> None:
             pg.screenshot(path=str(out))
             tmp.unlink()
             im = Image.open(out).convert("RGB")
-            im.save(WEB / f"captura-{i}.webp", quality=86)
-            im.resize((320, 200), Image.LANCZOS).save(WEB / f"captura-{i}-petita.webp", quality=82)
+            im.save(out)  # PNG de 24 bits, sense canal alfa (la botiga no l'accepta)
+            if LANG == "ca":
+                im.save(WEB / f"captura-{i}.webp", quality=86)
+                im.resize((320, 200), Image.LANCZOS).save(WEB / f"captura-{i}-petita.webp", quality=82)
 
         # Miniatura de la guia de mostra de la web (portada de l'editor)
-        Image.open(RAW / "editor-portada.png").convert("RGB").resize((320, 190), Image.LANCZOS).save(WEB / "mostra-petita.webp", quality=82)
+        if LANG == "ca":
+            Image.open(RAW / "editor-portada.png").convert("RGB").resize((320, 190), Image.LANCZOS).save(WEB / "mostra-petita.webp", quality=82)
 
         art = ICON.replace("<svg ", "<svg width=SIZE height=SIZE ", 1)
         bg = "background:radial-gradient(circle at 15% 0,rgba(255,255,255,.25),transparent 45%),linear-gradient(135deg,#8b5cf6,#4c1d95);color:#fff"
@@ -354,24 +466,28 @@ def compose() -> None:
           font-family:'Segoe UI',system-ui;{bg}">
           <div style="width:104px;height:104px;border-radius:26px;background:#fff;display:grid;place-items:center;box-shadow:0 10px 24px rgba(0,0,0,.25)">{art.replace('SIZE', '84')}</div>
           <div style="font-size:38px;font-weight:800;letter-spacing:-.02em">Pas a pas</div>
-          <div style="font-size:17px;opacity:.95">Tutorials automàtics · gratuïta i en català</div></body></html>""")
+          <div style="font-size:17px;opacity:.95">{TX["tile"]}</div></body></html>""")
         pg.wait_for_timeout(300)
         pg.screenshot(path=str(OUT / "mosaic-440x280.png"))
+        Image.open(OUT / "mosaic-440x280.png").convert("RGB").save(OUT / "mosaic-440x280.png")
         # Mosaic gran (1400 × 560)
         pg.set_viewport_size({"width": 1400, "height": 560})
         pg.set_content(f"""<html><body style="margin:0;width:1400px;height:560px;display:flex;align-items:center;gap:56px;padding:0 90px;box-sizing:border-box;
           font-family:'Segoe UI',system-ui;{bg}">
           <div style="width:220px;height:220px;flex-shrink:0;border-radius:52px;background:#fff;display:grid;place-items:center;box-shadow:0 18px 40px rgba(0,0,0,.28)">{art.replace('SIZE', '180')}</div>
           <div><div style="font-size:72px;font-weight:800;letter-spacing:-.02em">Pas a pas</div>
-          <div style="font-size:30px;opacity:.95;margin-top:6px">Fes la tasca una vegada. El tutorial es fa sol.</div>
-          <div style="font-size:21px;opacity:.85;margin-top:18px">Gratuïta · PDF, Word, Google Docs i web · vuit idiomes, també en català</div></div></body></html>""")
+          <div style="font-size:30px;opacity:.95;margin-top:6px">{TX["big"][0]}</div>
+          <div style="font-size:21px;opacity:.85;margin-top:18px">{TX["big"][1]}</div></div></body></html>""")
         pg.wait_for_timeout(300)
         pg.screenshot(path=str(OUT / "mosaic-1400x560.png"))
+        Image.open(OUT / "mosaic-1400x560.png").convert("RGB").save(OUT / "mosaic-1400x560.png")
         b.close()
 
 
 if __name__ == "__main__":
-    if not args.only_compose:
-        shoot()
-    compose()
-    print("Captures a", OUT, "i", WEB)
+    for lang in LANGS if args.lang == "tots" else (args.lang,):
+        setup(lang)
+        if not args.only_compose:
+            shoot()
+        compose()
+        print("Captures a", OUT, "" if lang != "ca" else f"i {WEB}")

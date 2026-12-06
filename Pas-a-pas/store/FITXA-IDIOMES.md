@@ -1,6 +1,6 @@
 # Descripció de la fitxa de Chrome Web Store en altres idiomes
 
-Text per al camp **Descripció** de cada idioma (pestanya *Fitxa de la botiga*, desplegable d'idioma de dalt). El nom i el resum breu ja surten traduïts del paquet (`_locales`). Les captures i el vídeo són els mateixos que en català; el vídeo s'ha de posar a «Recursos localitzats» de cada idioma (`https://www.youtube.com/watch?v=qDOZf7f1J60`).
+Text per al camp **Descripció** de cada idioma (pestanya *Fitxa de la botiga*, desplegable d'idioma de dalt). El nom i el resum breu ja surten traduïts del paquet (`_locales`). Les captures i els mosaics de cada idioma són a `store/<idioma>/` (`store/pt/` per als dos portuguesos). El vídeo és el mateix i s'ha de posar a «Recursos localitzats» de cada idioma (`https://www.youtube.com/watch?v=qDOZf7f1J60`).
 
 Si la consola no deixa editar la fitxa mentre l'extensió és pendent de revisió, aquests textos s'hi posen quan ja estigui publicada.
 
@@ -14,6 +14,7 @@ CÓMO FUNCIONA
 • Cada acción es un paso: hacer clic en un campo y escribir, elegir en una lista, marcar una casilla, abrir un enlace o cambiar de pestaña.
 • Una barra flotante permite hacer una pausa, añadir una captura o terminar. No aparece en las imágenes.
 • Al terminar, la guía se abre en el editor.
+• El botón «?» explica con animaciones todo lo que puede hacer.
 
 INSTRUCCIONES AUTOMÁTICAS
 • «Haz clic en el botón «Crear».»: frases claras hechas a partir de los nombres de la página, sin IA.
@@ -47,6 +48,7 @@ NOLA DABILEN
 • Ekintza bakoitza urrats bat da: eremu batean klik egin eta idatzi, zerrenda batean aukeratu, laukitxo bat markatu, esteka bat ireki edo fitxaz aldatu.
 • Barra mugikor batekin pausa egin, argazki bat gehitu edo amaitu dezakezu. Ez da irudietan agertzen.
 • Amaitzean, gida editorean irekitzen da.
+• «?» botoiak animazioekin azaltzen du egin dezakeen guztia.
 
 ARGIBIDE AUTOMATIKOAK
 • «Egin klik «Sortu» botoian.»: orriko izenetatik sortutako esaldi argiak, AArik gabe.
@@ -80,6 +82,7 @@ COMO FUNCIONA
 • Cada acción é un paso: facer clic nun campo e escribir, escoller nunha lista, marcar unha caixa, abrir unha ligazón ou cambiar de lapela.
 • Unha barra flotante permite facer unha pausa, engadir unha captura ou rematar. Non aparece nas imaxes.
 • Ao rematar, a guía ábrese no editor.
+• O botón «?» explica con animacións todo o que pode facer.
 
 INSTRUCIÓNS AUTOMÁTICAS
 • «Fai clic no botón «Crear».»: frases claras feitas a partir dos nomes da páxina, sen IA.
@@ -113,6 +116,7 @@ HOW IT WORKS
 • Each action is a step: clicking a field and typing, choosing from a list, ticking a box, opening a link or switching tabs.
 • A floating bar lets you pause, add a screenshot or finish. It never appears in the images.
 • When you finish, the guide opens in the editor.
+• The “?” button explains everything it can do, with animations.
 
 AUTOMATIC INSTRUCTIONS
 • "Click the "Create" button.": clear sentences built from the names on the page, no AI.
@@ -146,6 +150,7 @@ COMMENT ÇA MARCHE
 • Chaque action est une étape : cliquer dans un champ et écrire, choisir dans une liste, cocher une case, ouvrir un lien ou changer d'onglet.
 • Une barre flottante permet de faire une pause, d'ajouter une capture ou de terminer. Elle n'apparaît pas sur les images.
 • À la fin, le guide s'ouvre dans l'éditeur.
+• Le bouton « ? » explique en animations tout ce qu'elle peut faire.
 
 INSTRUCTIONS AUTOMATIQUES
 • « Cliquez sur le bouton « Créer ». » : des phrases claires créées à partir des noms de la page, sans IA.
@@ -179,6 +184,7 @@ COME FUNZIONA
 • Ogni azione è un passaggio: fare clic su un campo e scrivere, scegliere da un elenco, spuntare una casella, aprire un link o cambiare scheda.
 • Una barra mobile permette di mettere in pausa, aggiungere un'immagine o terminare. Non compare nelle immagini.
 • Alla fine, la guida si apre nell'editor.
+• Il pulsante «?» spiega con animazioni tutto ciò che può fare.
 
 ISTRUZIONI AUTOMATICHE
 • «Fai clic sul pulsante «Crea».»: frasi chiare create a partire dai nomi della pagina, senza IA.
@@ -212,6 +218,7 @@ COMO FUNCIONA
 • Cada ação é um passo: clicar num campo e escrever, escolher numa lista, marcar uma caixa, abrir um link ou mudar de separador.
 • Uma barra flutuante permite pausar, adicionar uma captura ou terminar. Não aparece nas imagens.
 • No fim, o guia abre-se no editor.
+• O botão «?» explica com animações tudo o que pode fazer.
 
 INSTRUÇÕES AUTOMÁTICAS
 • «Clique no botão «Criar».»: frases claras feitas a partir dos nomes da página, sem IA.

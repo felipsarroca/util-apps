@@ -27,6 +27,7 @@ Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa 
 - Menció final discreta a tots els documents: petjada + «Guia creada amb l'extensió Pas a pas» + enllaç a ja.cat/pas-a-pas.
 - A tots: icona del tipus d'acció a cada número (també al PDF, amb els traçats SVG convertits per `src/core/svgpath.ts`); índex clicable a la web i al PDF (amb marcadors) si hi ha dos apartats o més, o entre 6 i 40 passos; a la web, una ona animada on es clica. El PDF encongeix una mica les imatges per no deixar buits, no deixa mai un apartat ni la cloenda sols al final d'un full.
 - Presentació a pantalla completa per projectar.
+- Dates llargues amb `longDate()` (`src/i18n/lang.ts`): si el navegador no porta les dades de l'euskera o del gallec (Chromium escriuria «2026 M12 6»), la data es compon a mà.
 - Instruccions (`src/shared/help.ts` i `help.css`): botó «?» a la finestra emergent i a l'editor, i «Instruccions» a la biblioteca i a la benvinguda (`[data-help]`, `mountHelp()`). Obre una finestra amb vuit diapositives il·lustrades amb SVG animats (començar, fer la tasca, instrucció automàtica, retocar, presentar, compartir, vuit idiomes, gratuïta i privada); les frases d'exemple surten de `autoText()` i la diapositiva dels idiomes les va canviant sola. Es mou amb els botons, els punts i les fletxes del teclat; sense animacions amb `prefers-reduced-motion`. Textos `help_*` als vuit idiomes.
 - Exportació amb codi propi, sense biblioteques: PDF A4 (Helvetica, WinAnsi), Word (OOXML), Google Docs (copia la guia i obre `docs.new` per enganxar-la, sense OAuth ni permisos), HTML autònom, Markdown en .zip, porta-retalls (HTML + text) i `.pasapas` (JSON amb les imatges). Al PDF, la menció va al peu de l'últim full (en lloc del títol) i, si queda més d'una quarta part de full, les imatges s'encongeixen fins a la meitat abans de passar al full següent (`shrinkLimit`).
 - Biblioteca amb miniatures, cercador sense accents i importació de `.pasapas` (amb miniatura nova).
@@ -34,18 +35,18 @@ Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa 
 - Icona: una sola petjada gran, inclinada i en degradat violeta fosc, que omple el quadre, sense fons; a 16 i 32 px, una versió més ampla amb tres dits grossos (`FOOT_BOLD`, la mateixa del camí infantil) (`scripts/generate-icons.py`). Descartades: el quadre lila amb fites numerades i l'escala («massa burdes») i tres petjades petites («es veu poc»).
 - Peus de pàgina sempre a baix (finestra emergent, biblioteca i benvinguda).
 - Web de presentació en vuit idiomes (`index.html`, amb una guia de mostra feta en HTML mentre no hi ha captures; `privadesa.html`), enllaç **`ja.cat/pas-a-pas`** (`pasapas` era d'una altra persona) i targeta al menú d'util-apps.
-- `LICENSE`, `README.md`, `store/FITXA.md`, `store/PUBLICACIO.md` (guia per publicar-la), formulari d'errors (`../.github/ISSUE_TEMPLATE/pas-a-pas.yml`).
+- `LICENSE`, `README.md`, `store/FITXA.md`, `store/PUBLICACIO.md` (guia per publicar-la), `store/publica.html` (assistent de publicació amb un botó «Copia» per camp, imatges per idioma i caselles; el genera `scripts/fitxa.py` a partir de `FITXA*.md`: no l'editeu a mà), formulari d'errors (`../.github/ISSUE_TEMPLATE/pas-a-pas.yml`).
 - Versió **2.3.0** al manifest i a `package.json`: és la que mostrarà la Chrome Web Store. No es mostra enlloc de l'extensió ni del vídeo, perquè anirà canviant.
-- Captures fetes amb `scripts/captures.py`: cinc imatges de la botiga (`store/captura-1..5.png`, 1280 × 800), dos mosaics, les de la web (`img/*.webp`, `SHOTS = 5`) i les preses en brut del vídeo (`store/brut/`).
+- Captures fetes amb `scripts/captures.py` (`--lang tots`): cinc imatges de la botiga (`store/captura-1..5.png`, 1280 × 800, PNG sense canal alfa) i dos mosaics en català, les mateixes en els altres set idiomes a `store/<idioma>/` (titulars traduïts i extensió en aquell idioma; l'aula fictícia sempre és en català; preses en brut fora de git), les de la web (`img/*.webp`, `SHOTS = 5`) i les preses en brut del vídeo (`store/brut/`).
 - Vídeo de presentació fet (`store/pasapas-promocional.mp4`, uns 51 s), ocult a YouTube: <https://www.youtube.com/watch?v=qDOZf7f1J60> (`VIDEO_ID` a `index.html`, miniatures `img/video-miniatura*.webp`): veu d'Àlex verificada amb Whisper `large-v3`, animació `video/animacio.html`, render `video/renderitza.py` i música pròpia `video/mescla.py`; guió a `video/GUIO.md`.
 - Proves:
-  - 53 unitàries (`npm test`, dins de `scripts/build.sh`);
+  - 55 unitàries (`npm test`, dins de `scripts/build.sh`);
   - 111 de reals en Chromium (`tests/e2e/run_e2e.py`) amb una aula virtual i un portal amb menús ficticis (`tests/e2e/fixtures`), també els tres estils, els apartats, l'índex, les indicacions, les instruccions de més, les dades personals, Google Docs i la neteja i les instruccions (també dins de la finestra emergent de 348 px); totes correctes a 1366 × 768 amb l'escalat del 125 % i sense desplaçament horitzontal a 1920, 1280, 1024 i 760 px.
 
 **Pendent**
 
 1. Que Felip la provi al seu Chrome amb Classroom, Drive, Docs i el correu reals: els noms accessibles d'aquestes aplicacions són els que decidiran la qualitat de les instruccions (`src/content/inspect.ts`, `labelOf`).
-2. Publicació a la Chrome Web Store: la fa Felip seguint `store/PUBLICACIO.md` (textos en vuit idiomes a `store/FITXA.md` i `store/FITXA-IDIOMES.md`). Després, `STORE_ID` a `index.html`.
+2. Publicació a la Chrome Web Store: la fa Felip amb `store/publica.html` (o `store/PUBLICACIO.md`) (textos en vuit idiomes a `store/FITXA.md` i `store/FITXA-IDIOMES.md`). Estat (6-12): fitxa completa en esborrany, però el compte té el límit per defecte de **dues extensions publicades** (Captura i Traces); Felip n'ha demanat l'augment al tauler (una sol·licitud cada 24 h). Quan l'aprovin: «Envia per a revisió». Després, `STORE_ID` a `index.html`.
 3. Millores possibles no fetes: crear el document de Google Docs directament amb l'API de Drive (caldria un client OAuth de Google Cloud, `chrome.identity` i el permís `identity`; ara es copia i s'obre `docs.new`); detectar noms d'usuari que no siguin correus.
 
 ## Decisions

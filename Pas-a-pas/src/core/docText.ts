@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /** Textos que apareixen dins dels documents exportats, en l'idioma de la guia (no en el de la interfície). */
-import { INTL_LOCALES, isLang, type Lang } from '../i18n/lang';
+import { isLang, longDate, type Lang } from '../i18n/lang';
 
 interface DocText {
   steps_one: string;
@@ -34,7 +34,7 @@ export function docText(lang: string): DocText & { count: (n: number) => string;
   return {
     ...d,
     count: (n) => (n === 1 || (l === 'fr' && n === 0) ? d.steps_one : d.steps_other).replace('{n}', String(n)),
-    date: (dt) => new Intl.DateTimeFormat(INTL_LOCALES[l], { dateStyle: 'long' }).format(dt),
+    date: (dt) => longDate(dt, l),
     pageOf: (n, total) => d.page.replace('{n}', String(n)).replace('{total}', String(total)),
     stepN: (n) => d.step.replace('{n}', String(n)),
   };

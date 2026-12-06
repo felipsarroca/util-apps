@@ -12,7 +12,7 @@ import { en } from './messages/en';
 import { fr } from './messages/fr';
 import { it } from './messages/it';
 import { pt } from './messages/pt';
-import { INTL_LOCALES, resolveLang, type Lang } from './lang';
+import { INTL_LOCALES, longDate, resolveLang, type Lang } from './lang';
 
 export { LANGUAGES, resolveLang, type Lang } from './lang';
 export type MsgKey = keyof Messages;
@@ -57,7 +57,7 @@ export function formatNumber(n: number): string {
 }
 
 export function formatDate(d: Date, withTime = false): string {
-  return new Intl.DateTimeFormat(intlLocale(), withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'long' }).format(d);
+  return longDate(d, current, withTime);
 }
 
 /** Aplica les traduccions als elements amb data-i18n, data-i18n-title, data-i18n-aria i data-i18n-placeholder. */

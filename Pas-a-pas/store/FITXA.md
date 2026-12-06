@@ -2,9 +2,9 @@
 
 Copieu cada bloc al camp corresponent de la consola de desenvolupador (<https://chrome.google.com/webstore/devconsole>).
 
-La guia per publicar-la, pas a pas, és a [PUBLICACIO.md](PUBLICACIO.md).
+La guia per publicar-la és a [PUBLICACIO.md](PUBLICACIO.md). Més còmode: [publica.html](publica.html), amb un botó «Copia» per a cada camp (es genera amb `python scripts/fitxa.py`).
 
-**Imatges** (es generen amb `python scripts/captures.py`):
+**Imatges** (es generen amb `python scripts/captures.py --lang tots`; les dels altres idiomes, a `store/<idioma>/`):
 
 - Icona de la botiga: `public/icons/icon128.png`.
 - Captures de 1280 × 800: `store/captura-1.png` … `captura-5.png`.
@@ -27,6 +27,7 @@ COM FUNCIONA
 • Cada acció és un pas: clicar un camp i escriure-hi, triar en una llista, marcar una casella, obrir un enllaç o canviar de pestanya.
 • Una barra flotant permet fer una pausa, afegir una captura o acabar. No surt a les imatges.
 • En acabar, la guia s'obre a l'editor.
+• El botó «?» explica amb animacions tot el que pot fer.
 
 INSTRUCCIONS AUTOMÀTIQUES
 • «Fes clic al botó «Crea».», «Escriu al camp «Títol».», «Tria «3r B» a la llista «Grup».»: frases clares fetes a partir dels noms de la pàgina, sense IA.
