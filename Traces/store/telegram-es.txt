@@ -6,8 +6,8 @@ Con un clic sobre un documento de Google ya podías ver cuánto tiempo se ha tra
 📁 **Una carpeta de Drive entera, de una vez**
 Abre la carpeta donde tienes los trabajos, haz clic en el icono de Traces y pulsa **Analizar la carpeta**. Revisa todos los documentos, presentaciones y hojas de cálculo que haya dentro (hasta 120).
 
-🏫 **Una entrega completa de Classroom**
-En la pestaña **Trabajo del alumno** de una tarea, pulsa **Analizar la clase**: se abre la carpeta de la tarea en Drive y, con un clic en el icono de Traces, se analizan todos los trabajos. Una barra te va diciendo por dónde va, y los resultados quedan ordenados por curso y tarea.
+🏫 **Toda una tarea de Classroom**
+En la pestaña **Trabajo del alumno** de una tarea verás el botón azul **Analizar toda la clase** (abajo a la derecha, y también en el panel de Traces). Se abre la carpeta de la tarea en Drive: haz clic en el icono de Traces y el análisis empieza solo. Los resultados quedan ordenados por curso y tarea.
 
 📊 **Nuevo panel de la clase, a pantalla completa**
 • __Una tarea:__ qué días ha trabajado cada alumno, con el día de entrega marcado, y un gráfico de tiempo frente a texto pegado. Los trabajos hechos en un rato y con mucho texto pegado saltan a la vista.
