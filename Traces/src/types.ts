@@ -74,6 +74,14 @@ export interface AnalysisSettings {
   pushDocument: boolean;
   /** Idioma de la interfície ('auto' = el del navegador). */
   lang: string;
+  /** Persones que no es compten com a autors (p. ex. el docent que corregeix dins del document). */
+  excludedAuthors: ExcludedAuthor[];
+}
+
+export interface ExcludedAuthor {
+  /** Identificador de l'usuari de Google a l'historial. */
+  id: string;
+  name: string;
 }
 
 export const DEFAULT_SETTINGS: AnalysisSettings = {
@@ -83,6 +91,7 @@ export const DEFAULT_SETTINGS: AnalysisSettings = {
   showAdvanced: false,
   pushDocument: true,
   lang: 'auto',
+  excludedAuthors: [],
 };
 
 export type AtomicOpType = 'insert' | 'delete';
@@ -151,6 +160,20 @@ export interface ParagraphBlock {
   tabName?: string;
 }
 
+/** Tros de text d'un pas de la reproducció amb el mateix autor i origen. */
+export interface ReplayRun {
+  /** Text */
+  t: string;
+  /** Identificador de l'autor */
+  a: string;
+  /** Origen: plantilla, escrit, enganxat o mogut */
+  k: 'tpl' | 'own' | 'bulk' | 'moved';
+  /** Afegit des del pas anterior */
+  f?: boolean;
+  /** Capçalera de pestanya o diapositiva */
+  h?: boolean;
+}
+
 export interface ReplayCheckpoint {
   stepIndex: number;
   revisionId: number;
@@ -162,6 +185,8 @@ export interface ReplayCheckpoint {
   text: string;
   isBulkStep: boolean;
   deltaSummary: string;
+  /** Només a la pantalla completa: text per trossos amb autor i origen. */
+  runs?: ReplayRun[];
 }
 
 export interface WritingSession {
@@ -307,6 +332,8 @@ export interface DocumentAnalysis {
   finalCharCount: number;
   totalOperations: number;
   mainAuthorName: string;
+  /** Autors exclosos (Opcions) que han escrit en aquest document: el seu text compta com a plantilla. */
+  excludedPresent?: ExcludedAuthor[];
 
   // Composition of final text (excluding whitespace-only structural trailing newline)
   progressiveFinalChars: number;
@@ -369,4 +396,21 @@ export interface StoredSummary {
   coverage: HistoryCoverage['level'];
   analyzedAt: number;
   url?: string;
+  /** Minuts de treball de cada dia (clau: mitjanit local en ms). */
+  dayMinutes?: Record<string, number>;
+  /** Curs i tasca de Classroom, quan s'ha analitzat des de Classroom. */
+  courseId?: string;
+  courseName?: string;
+  taskId?: string;
+  /** Repartiment del text final quan hi ha escrit més d'una persona. */
+  authorShares?: Array<{ name: string; pct: number }>;
+}
+
+/** Context de Classroom que acompanya l'anàlisi d'una tasca. */
+export interface ClassroomContext {
+  courseId?: string;
+  courseName?: string;
+  taskId?: string;
+  /** Nom de la tasca quan no es pot deduir del títol dels fitxers (carpetes de Drive). */
+  taskTitle?: string;
 }

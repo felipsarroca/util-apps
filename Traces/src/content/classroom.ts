@@ -363,6 +363,29 @@ function fillPrivateComment(text: string): boolean {
   return true;
 }
 
+/* ───────── Curs i tasca de la pàgina ───────── */
+
+/** Identificadors de curs i tasca de l'adreça de Classroom (p. ex. /c/CURS/a/TASCA/...). */
+function readClassroomContext(): { courseId?: string; courseName?: string; taskId?: string } {
+  const path = window.location.pathname;
+  const m = path.match(/\/c\/([\w-]{3,64})(?:\/a\/([\w-]{3,64}))?/) || path.match(/\/g\/t[a-z]\/([\w-]{3,64})\/([\w-]{3,64})/);
+  if (!m) return {};
+  const courseId = m[1];
+  const taskId = m[2];
+  // Nom del curs: l'enllaç al curs (menú lateral o capçalera) que porta text
+  let courseName = '';
+  document.querySelectorAll<HTMLAnchorElement>(`a[href*="/c/${courseId}"]`).forEach((a) => {
+    if (courseName || /\/a\//.test(a.getAttribute('href') || '')) return;
+    const text = (a.innerText || a.textContent || '').split('\n').map((l) => l.trim()).find((l) => l.length > 1);
+    if (text && text.length <= 80) courseName = text;
+  });
+  if (!courseName) {
+    const title = document.title.replace(/\s*[-–|]\s*Google Classroom\s*$/i, '').trim();
+    if (title && !/^google classroom$/i.test(title) && title.length <= 80) courseName = title;
+  }
+  return { courseId, courseName: courseName || undefined, taskId };
+}
+
 /* ───────── Botó «Analitza la classe» ───────── */
 
 let analyzing = false;
@@ -406,6 +429,7 @@ function startClassAnalysis(): void {
     .sendMessage({
       type: 'TRACES_BG_ANALYZE_LINKS',
       items: Array.from(links.values()).map((l) => l.item),
+      context: readClassroomContext(),
     })
     .catch(() => {
       analyzing = false;

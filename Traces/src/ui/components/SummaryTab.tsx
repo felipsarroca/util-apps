@@ -72,14 +72,6 @@ function buildSignals(a: DocumentAnalysis): Signal[] {
       hint: t('sig_moved_hint'),
     });
   }
-  if (a.authors.length > 1) {
-    out.push({
-      tone: 'info',
-      icon: 'users',
-      label: tn('authors', a.authors.length),
-      hint: a.authors.map((x) => `${x.name}: ${x.survivingSharePct} %`).join(' · '),
-    });
-  }
   return out;
 }
 
@@ -197,6 +189,46 @@ export function SummaryTab({
         )}
 
         <DayStrip days={a.workDays} deadline={deadline?.deadline ?? null} />
+
+        {a.authors.length > 1 && (
+          <div className="author-split">
+            <div className="author-split-head">
+              <span>
+                <Icon name="users" size={13} /> {t('split_title')}
+              </span>
+              <button type="button" className="link-btn" onClick={onJumpToSessions}>
+                {t('split_detail')}
+              </button>
+            </div>
+            <div
+              className="author-split-bar"
+              role="img"
+              aria-label={t('split_aria', {
+                list: a.authors.map((x) => `${x.name} ${x.survivingSharePct} %`).join(', '),
+              })}
+            >
+              {a.authors
+                .filter((x) => x.survivingSharePct > 0)
+                .map((x) => (
+                  <div
+                    key={x.userId}
+                    className="author-split-seg"
+                    style={{ flexGrow: x.survivingSharePct, backgroundColor: x.color }}
+                    title={`${x.name}: ${x.survivingSharePct} %`}
+                  />
+                ))}
+            </div>
+            <ul className="author-split-list">
+              {a.authors.map((x) => (
+                <li key={x.userId}>
+                  <span className="author-dot" style={{ backgroundColor: x.color }} />
+                  <span className="truncate">{x.name}</span>
+                  <strong className="tabular">{x.survivingSharePct}{' '}%</strong>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {signals.length > 0 && (
           <div className="signal-row">

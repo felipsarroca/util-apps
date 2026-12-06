@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { analyzeDocumentHistory } from '../src/core/metrics';
+import { analyzeDocumentHistory, toStoredSummary } from '../src/core/metrics';
 import { stripXssiPrefix } from '../src/core/parser';
 import { DEMO_SCENARIOS } from '../src/core/demoData';
 import type { RawDocumentHistory } from '../src/types';
@@ -171,5 +171,67 @@ describe('Traces — Motor d’interpretació i mètriques', () => {
         100
       );
     }
+  });
+});
+
+describe('Traces — Reproducció a pantalla completa', () => {
+  it('desa a cada pas els trossos amb l’autor, l’origen i el text nou', () => {
+    const t0 = 1_700_000_000_000;
+    const enganxat = 'Aquest fragment llarg arriba d’un sol cop des d’una altra pàgina web.';
+    const history: RawDocumentHistory = {
+      docId: 'test-rp',
+      title: 'Treball de grup',
+      firstRev: 1,
+      lastRev: 3,
+      fetchedAt: t0,
+      userMap: { u1: { name: 'Alumne A', color: '#0284C7' }, u2: { name: 'Alumne B', color: '#DB2777' } },
+      changelog: [
+        [{ ty: 'is', ibi: 1, s: 'Hola ' }, t0, 'u1', 1],
+        [{ ty: 'is', ibi: 6, s: 'món. ' }, t0 + 2000, 'u2', 2],
+        [{ ty: 'is', ibi: 11, s: enganxat }, t0 + 4000, 'u2', 3],
+      ],
+    };
+
+    const panell = analyzeDocumentHistory(history, { bulkThresholdChars: 40 });
+    expect(panell.replayCheckpoints.every((s) => s.runs === undefined)).toBe(true);
+
+    const res = analyzeDocumentHistory(history, { bulkThresholdChars: 40 }, { checkpoints: 400, withRuns: true });
+    const steps = res.replayCheckpoints;
+    expect(steps).toHaveLength(3);
+
+    // Cada pas es pot reconstruir a partir dels trossos
+    for (const s of steps) expect(s.runs!.map((r) => r.t).join('')).toBe(s.text);
+
+    const [first, second, third] = steps;
+    expect(first.runs).toEqual([{ t: 'Hola ', a: 'u1', k: 'own', f: true }]);
+    expect(second.runs).toEqual([
+      { t: 'Hola ', a: 'u1', k: 'own' },
+      { t: 'món. ', a: 'u2', k: 'own', f: true },
+    ]);
+    expect(third.runs![2]).toEqual({ t: enganxat, a: 'u2', k: 'bulk', f: true });
+    expect(third.isBulkStep).toBe(true);
+  });
+});
+
+describe('Traces — Autors i docent exclòs', () => {
+  const mixt = () => DEMO_SCENARIOS.find((d) => d.id === 'mixt')!.build();
+
+  it('desa el repartiment del text final quan hi ha més d’un autor', () => {
+    const a = analyzeDocumentHistory(mixt());
+    expect(a.authors.length).toBe(2);
+    const s = toStoredSummary(a);
+    expect(s.authorShares?.map((x) => x.name)).toEqual(a.authors.map((x) => x.name));
+    expect(s.authorShares?.reduce((acc, x) => acc + x.pct, 0)).toBeGreaterThanOrEqual(99);
+  });
+
+  it('el text d’una persona exclosa compta com la plantilla', () => {
+    const base = analyzeDocumentHistory(mixt());
+    const second = base.authors[1];
+    const a = analyzeDocumentHistory(mixt(), { excludedAuthors: [{ id: second.userId, name: second.name }] });
+    expect(a.authors.map((x) => x.userId)).not.toContain(second.userId);
+    expect(a.authors[0].survivingSharePct).toBe(100);
+    expect(a.excludedPresent?.map((x) => x.id)).toEqual([second.userId]);
+    expect(a.templatePct).toBeGreaterThan(base.templatePct);
+    expect(a.coverage.level).toBe(base.coverage.level);
   });
 });

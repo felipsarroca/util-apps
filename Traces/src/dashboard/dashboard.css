@@ -1,0 +1,646 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+:root {
+  --bg-page: #f4f6fb;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f8fafc;
+  --border-soft: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-main: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --brand-primary: #0284c7;
+  --brand-primary-hover: #0369a1;
+  --brand-soft: #e0f2fe;
+  --warn: #b45309;
+  --warn-soft: #fef3c7;
+  --due: #d97706;
+  --radius: 12px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg-page);
+  color: var(--text-main);
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.ic {
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.db-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Capçalera ── */
+.db-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-soft);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+
+.db-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.db-brand h1 {
+  font-size: 17px;
+  margin: 0;
+  font-weight: 700;
+}
+
+.db-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  flex: 1;
+  min-width: 0;
+}
+
+.db-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.db-field > span {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.db-field-grow {
+  flex: 1 1 260px;
+}
+
+.db-field select {
+  font: inherit;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  min-width: 0;
+  max-width: 100%;
+  flex: 1;
+}
+
+.db-seg {
+  display: inline-flex;
+  background: #eef2f7;
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.db-seg button {
+  font: inherit;
+  font-size: 12.5px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.db-seg .db-seg-on {
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-weight: 650;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+/* ── Contingut ── */
+.db-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px 24px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.db-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.db-kpi {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.db-kpi-value {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.db-kpi-label {
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+
+.db-kpi-warn .db-kpi-value {
+  color: var(--warn);
+}
+
+.db-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.db-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  min-width: 0;
+}
+
+.db-card-head {
+  margin-bottom: 12px;
+}
+
+.db-card-head h2 {
+  font-size: 15px;
+  margin: 0 0 2px;
+}
+
+.db-card-head p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+
+.db-card-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.db-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.db-muted {
+  color: var(--text-muted);
+}
+
+.db-hint {
+  background: var(--brand-soft);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 0 0 12px;
+  color: #075985;
+  font-size: 12.5px;
+}
+
+.db-foot {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+
+.db-privacy {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12px;
+  margin: 0;
+}
+
+.db-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 12.5px;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border-radius: 8px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.db-btn:hover {
+  background: var(--bg-subtle);
+}
+
+.db-link {
+  font: inherit;
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--text-main);
+  cursor: pointer;
+  text-align: left;
+}
+
+.db-link:hover {
+  color: var(--brand-primary);
+  text-decoration: underline;
+}
+
+.db-sticky {
+  position: sticky;
+  left: 0;
+  background: var(--bg-surface);
+  z-index: 1;
+}
+
+.db-name {
+  text-align: left;
+  font-weight: 500;
+  white-space: nowrap;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 12px;
+}
+
+/* ── Calendari d'activitat ── */
+.db-heat {
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+
+.db-heat td {
+  padding: 0;
+}
+
+.db-day {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  min-width: 20px;
+  padding: 0 0 4px;
+  line-height: 1.15;
+}
+
+.db-day span {
+  display: block;
+}
+
+.db-day-w {
+  text-transform: uppercase;
+}
+
+.db-weekend {
+  color: #a3b1c2;
+}
+
+.db-cell {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+}
+
+.db-due-head {
+  color: var(--due);
+  font-weight: 700;
+}
+
+.db-due-col .db-cell {
+  box-shadow: 0 0 0 2px var(--due);
+}
+
+.db-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.db-cell-legend {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.db-legend-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 12px;
+}
+
+.db-due-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px var(--due);
+}
+
+/* ── Dispersió ── */
+.db-scatter {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.db-zone {
+  fill: #fff7ed;
+}
+
+.db-gridline {
+  stroke: #e2e8f0;
+  stroke-width: 1;
+}
+
+.db-medline {
+  stroke: #94a3b8;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.db-tick {
+  font-size: 11px;
+  fill: var(--text-muted);
+}
+
+.db-axis {
+  font-size: 11.5px;
+  fill: var(--text-secondary);
+  font-weight: 600;
+}
+
+.db-dot {
+  cursor: pointer;
+}
+
+.db-dot-hit {
+  fill: transparent;
+}
+
+.db-dot-mark {
+  fill: #2370cd;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.db-dot:hover .db-dot-mark {
+  fill: #0e3d7e;
+}
+
+.db-dot-label {
+  font-size: 11px;
+  fill: var(--text-main);
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3px;
+}
+
+/* ── Taula de detall ── */
+.db-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.db-table th {
+  text-align: right;
+  border-bottom: 1px solid var(--border-strong);
+  padding: 0;
+  white-space: nowrap;
+}
+
+.db-table th:first-child {
+  text-align: left;
+}
+
+.db-table th button {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+
+.db-table td {
+  text-align: right;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.db-table td.db-name {
+  text-align: left;
+}
+
+.db-table tbody tr:hover {
+  background: var(--bg-subtle);
+}
+
+.db-flag {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.db-mild {
+  color: var(--warn);
+}
+
+/* ── Graella del curs ── */
+.db-matrix {
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 12.5px;
+}
+
+.db-mx-head {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  vertical-align: bottom;
+  padding: 0 2px 4px;
+  min-width: 84px;
+  max-width: 120px;
+}
+
+.db-mx-head span {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-align: center;
+}
+
+.db-mx-total {
+  min-width: 70px;
+  text-align: right;
+}
+
+.db-matrix td {
+  padding: 0;
+}
+
+.db-mx-cell {
+  width: 100%;
+  min-width: 84px;
+  height: 32px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--text-main);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  cursor: pointer;
+}
+
+.db-mx-cell:not(:disabled):hover {
+  border-color: var(--brand-primary);
+}
+
+.db-mx-cell:disabled {
+  cursor: default;
+}
+
+.db-mx-strong {
+  font-weight: 700;
+}
+
+.db-mx-missing {
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+  color: var(--text-muted);
+}
+
+.db-mx-legend {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  min-width: 0;
+  height: 18px;
+}
+
+.db-mx-sum {
+  text-align: right;
+  padding: 0 6px !important;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.db-mx-group {
+  margin-left: 4px;
+  color: var(--text-muted);
+  vertical-align: -1px;
+}
+
+.db-group {
+  white-space: nowrap;
+}
+
+/* ── Estat buit, peu ── */
+.db-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-secondary);
+}
+
+.db-status {
+  min-height: 100vh;
+}
+
+.db-footer {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 10px 12px 12px;
+}
+
+.db-footer a {
+  color: var(--text-secondary);
+}
+
+/* ── Portàtils i pantalles petites ── */
+@media (max-width: 1100px) {
+  .db-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .db-bar {
+    position: static;
+    padding: 10px 12px;
+  }
+  .db-main {
+    padding: 14px 10px 8px;
+  }
+  .db-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .db-kpi-value {
+    font-size: 22px;
+  }
+  .db-controls {
+    flex-basis: 100%;
+  }
+  .db-field,
+  .db-field-grow {
+    flex: 1 1 100%;
+  }
+  .db-name {
+    max-width: 130px;
+  }
+}

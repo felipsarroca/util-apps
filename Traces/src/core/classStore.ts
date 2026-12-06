@@ -28,7 +28,14 @@ export async function loadClassSummaries(): Promise<Record<string, StoredSummary
 export async function saveClassSummary(summary: StoredSummary): Promise<void> {
   if (!hasStorage()) return;
   const all = await loadClassSummaries();
-  all[summary.docId] = summary;
+  // Si el treball ja s'havia analitzat des de Classroom, es conserva el curs i la tasca
+  const prev = all[summary.docId];
+  all[summary.docId] = {
+    ...summary,
+    courseId: summary.courseId ?? prev?.courseId,
+    courseName: summary.courseName ?? prev?.courseName,
+    taskId: summary.taskId ?? prev?.taskId,
+  };
   const entries = Object.values(all);
   if (entries.length > MAX_SUMMARIES) {
     entries.sort((a, b) => b.analyzedAt - a.analyzedAt);
@@ -70,3 +77,20 @@ export async function saveManualDue(docId: string, ts: number | null): Promise<v
   else map[docId] = ts;
   await chrome.storage.local.set({ [MANUAL_DUE_KEY]: map });
 }
+
+/** Dates de lliurament de tots els treballs (text de Classroom i dates posades a mà). */
+export async function loadDueMaps(): Promise<{ auto: Record<string, { text: string }>; manual: Record<string, number> }> {
+  if (!hasStorage()) return { auto: {}, manual: {} };
+  try {
+    const res = await chrome.storage.local.get([DUE_KEY, MANUAL_DUE_KEY]);
+    return {
+      auto: (res?.[DUE_KEY] as Record<string, { text: string }> | undefined) ?? {},
+      manual: (res?.[MANUAL_DUE_KEY] as Record<string, number> | undefined) ?? {},
+    };
+  } catch {
+    return { auto: {}, manual: {} };
+  }
+}
+
+/** Clau de chrome.storage.local on es desa la taula de la classe (per escoltar-ne els canvis). */
+export const CLASS_STORAGE_KEY = CLASS_KEY;

@@ -13,6 +13,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         sidepanel: resolve(__dirname, 'sidepanel.html'),
+        replay: resolve(__dirname, 'replay.html'),
+        classe: resolve(__dirname, 'classe.html'),
         background: resolve(__dirname, 'src/background/background.ts'),
         content: resolve(__dirname, 'src/content/docsToolbarButton.ts'),
         classroom: resolve(__dirname, 'src/content/classroom.ts'),

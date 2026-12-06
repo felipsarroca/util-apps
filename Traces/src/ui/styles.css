@@ -265,6 +265,37 @@ body {
   color: #0c4a6e;
 }
 
+.drive-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  background: #ecfdf5;
+  border-bottom: 1px solid #a7f3d0;
+  font-size: 12px;
+  color: #065f46;
+}
+
+.drive-bar-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.drive-bar .btn {
+  flex-shrink: 0;
+}
+
+.class-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
 .switch-doc-info {
   display: flex;
   align-items: center;
@@ -1637,6 +1668,112 @@ body {
   height: 8px;
 }
 
+/* Repartiment entre autors */
+.author-split {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.author-split-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.author-split-head > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.author-split-bar {
+  display: flex;
+  height: 10px;
+  gap: 2px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+
+.author-split-seg {
+  min-width: 4px;
+  height: 100%;
+}
+
+.author-split-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 3px 12px;
+  font-size: 12.5px;
+}
+
+.author-split-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.author-split-list strong {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.author-name-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.author-exclude {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.author-excluded-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.excluded-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.excluded-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.class-filter {
+  align-self: flex-start;
+}
+
 /* Franja de dies */
 .day-strip {
   display: flex;
@@ -1850,6 +1987,15 @@ body {
 }
 .next-bulk-btn {
   align-self: flex-start;
+}
+.replay-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.full-replay-btn {
+  margin-left: auto;
 }
 .paste-list {
   display: flex;

@@ -353,6 +353,12 @@ ${
 }
 
 /** Taula de la classe en CSV (només resums). */
+/** Text d'ajuda amb el repartiment del text final entre els autors d'un treball. */
+export function shareTitle(r: StoredSummary): string {
+  const list = r.authorShares?.map((x) => `${x.name} ${x.pct} %`).join(' · ');
+  return list ? `${t('group_work')}: ${list}` : t('group_work');
+}
+
 export function exportClassCsv(rows: StoredSummary[], group: string): void {
   const esc = (val: string | number | null | undefined) => {
     const s = String(val ?? '').replace(/\r?\n/g, ' ');
@@ -376,6 +382,7 @@ export function exportClassCsv(rows: StoredSummary[], group: string): void {
         esc(formatDateTime(r.firstEdit)),
         esc(formatDateTime(r.lastEdit)),
         esc(r.url ?? ''),
+        esc(r.authorShares?.map((x) => `${x.name} ${x.pct} %`).join(', ') ?? ''),
       ].join(';')
     ),
   ];

@@ -12,7 +12,7 @@ import {
 import { checkForUpdate } from '../core/updateCheck';
 import { analyzeDocumentHistory, toStoredSummary } from '../core/metrics';
 import { saveClassSummary } from '../core/classStore';
-import { DEFAULT_SETTINGS, type AnalysisSettings, type DocKind } from '../types';
+import { DEFAULT_SETTINGS, type AnalysisSettings, type ClassroomContext, type DocKind } from '../types';
 import { loadStoredLang, setLang, t } from '../i18n';
 
 // Comprova si hi ha una versió nova publicada i ho indica amb una insígnia a la icona
@@ -106,14 +106,29 @@ async function getDocsFetcher(): Promise<Fetcher> {
 interface LinkItem {
   url: string;
   docId: string;
-  kind: DocKind;
+  /** 'unknown': fitxer de Drive de tipus desconegut (es prova com a document, presentació i full) */
+  kind: DocKind | 'unknown';
   userPrefix: string;
 }
 
+const PROBE_KINDS: DocKind[] = ['document', 'presentation', 'spreadsheet'];
+
 let classRunning = false;
 
+/** Només es desen identificadors i noms curts del context de Classroom. */
+function cleanContext(ctx: ClassroomContext): ClassroomContext {
+  const out: ClassroomContext = {};
+  const id = (v: unknown) => (typeof v === 'string' && /^[\w-]{3,64}$/.test(v) ? v : undefined);
+  const name = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 80) : undefined);
+  if (id(ctx.courseId)) out.courseId = id(ctx.courseId);
+  if (id(ctx.taskId)) out.taskId = id(ctx.taskId);
+  if (out.courseId && name(ctx.courseName)) out.courseName = name(ctx.courseName);
+  if (name(ctx.taskTitle)) out.taskTitle = name(ctx.taskTitle);
+  return out;
+}
+
 /** Analitza en sèrie els treballs enllaçats en una pàgina de Classroom. */
-async function analyzeLinks(tabId: number, items: LinkItem[]): Promise<void> {
+async function analyzeLinks(tabId: number, items: LinkItem[], context: ClassroomContext = {}): Promise<void> {
   if (classRunning) return;
   classRunning = true;
   const settings = await loadSettings();
@@ -124,10 +139,15 @@ async function analyzeLinks(tabId: number, items: LinkItem[]): Promise<void> {
       let summary;
       let error: string | undefined;
       try {
-        const target = await resolveTargetFromEditPage(fetcher, item.kind, item.docId, item.userPrefix);
+        const { target, kind } = await resolveAnyKind(fetcher, item);
         const history = await fetchHistory(fetcher, target);
         const analysis = analyzeDocumentHistory(history, settings);
-        summary = toStoredSummary(analysis, docBaseUrl(item.kind, item.docId, item.userPrefix) + '/edit');
+        const { taskTitle, ...ctx } = cleanContext(context);
+        summary = {
+          ...toStoredSummary(analysis, docBaseUrl(kind, item.docId, item.userPrefix) + '/edit'),
+          ...ctx,
+          ...(taskTitle ? { group: taskTitle } : {}),
+        };
         await saveClassSummary(summary);
       } catch (err) {
         error = err instanceof Error ? err.message : String(err);
@@ -136,11 +156,98 @@ async function analyzeLinks(tabId: number, items: LinkItem[]): Promise<void> {
       chrome.tabs
         .sendMessage(tabId, { type: 'TRACES_CLASS_PROGRESS', docId: item.docId, summary, error, done, total: items.length })
         .catch(() => {});
-      chrome.runtime.sendMessage({ type: 'TRACES_CLASS_UPDATED' }).catch(() => {});
+      chrome.runtime.sendMessage({ type: 'TRACES_CLASS_UPDATED', done, total: items.length }).catch(() => {});
     }
   } finally {
     classRunning = false;
   }
+}
+
+/** Troba el tipus d'un fitxer de Drive provant els editors de Google (si no se sap). */
+async function resolveAnyKind(fetcher: Fetcher, item: LinkItem) {
+  const kinds = item.kind === 'unknown' ? PROBE_KINDS : [item.kind];
+  let lastErr: unknown = null;
+  for (const kind of kinds) {
+    try {
+      return { target: await resolveTargetFromEditPage(fetcher, kind, item.docId, item.userPrefix), kind };
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
+}
+
+/**
+ * S'executa dins la pestanya de Google Drive (ha de ser autocontingut): recull els fitxers
+ * visibles de la carpeta amb el seu tipus, si es pot saber.
+ */
+function collectDriveFiles(): { files: Array<{ id: string; kind: string }>; folderName: string } {
+  // Drive escriu el tipus al final del text d'ajuda de cada fila: «Nom del fitxer Documents de Google»
+  const typeAtEnd: Array<[RegExp, string]> = [
+    [/\s(documents de google|documentos de google|google docs|documenti google|documentos google|google dokumentuak)$/i, 'document'],
+    [/\s(presentacions de google|presentaciones de google|presentacións de google|google slides|presentazioni google|apresentações google|google aurkezpenak)$/i, 'presentation'],
+    [/\s(fulls de càlcul de google|hojas de cálculo de google|follas de cálculo de google|google sheets|fogli google|folhas de cálculo google|planilhas google|google kalkulu-orriak)$/i, 'spreadsheet'],
+  ];
+  const rows: Array<{ id: string; kind: string }> = [];
+  const seen = new Set<string>();
+  document.querySelectorAll<HTMLElement>('[data-id]').forEach((el) => {
+    const id = el.getAttribute('data-id') || '';
+    if (id.length < 25 || id.length > 80 || !/^[\w-]+$/.test(id) || seen.has(id)) return;
+    if (el.parentElement?.closest(`[data-id="${id}"]`)) return;
+    seen.add(id);
+    const mime = el.innerHTML.match(/vnd\.google-apps\.(document|presentation|spreadsheet)/);
+    let kind = mime ? mime[1] : '';
+    if (!kind) {
+      const tips = Array.from(el.querySelectorAll('[data-tooltip],[aria-label]')).map((n) =>
+        (n.getAttribute('data-tooltip') || n.getAttribute('aria-label') || '').trim()
+      );
+      for (const tip of tips) {
+        const hit = typeAtEnd.find(([re]) => re.test(tip));
+        if (hit) {
+          kind = hit[1];
+          break;
+        }
+      }
+    }
+    rows.push({ id, kind });
+  });
+  // Si s'ha reconegut algun tipus, la resta de files no són de Google (carpetes, PDF...).
+  // Si no se n'ha reconegut cap (idioma desconegut), es proven totes.
+  const known = rows.filter((r) => r.kind);
+  const files = known.length ? known : rows.map((r) => ({ id: r.id, kind: 'unknown' })).slice(0, 40);
+  const folderName = document.title.replace(/\s*[-–:]\s*Google Drive\s*$/i, '').trim();
+  return { files, folderName };
+}
+
+const DRIVE_FOLDER_RE = /^https:\/\/drive\.google\.com\/drive\/(?:(u\/\d+)\/)?folders\/([\w-]+)/;
+
+/** Analitza els fitxers de Google d'una carpeta de Drive oberta a la pestanya. */
+async function analyzeDriveFolder(tabId: number): Promise<{ ok: boolean; count?: number; error?: string }> {
+  const tab = await chrome.tabs.get(tabId);
+  const m = (tab.url || '').match(DRIVE_FOLDER_RE);
+  if (!m) return { ok: false, error: 'NO_FOLDER' };
+  const userPrefix = m[1] || '';
+  const folderId = m[2];
+  const [res] = await chrome.scripting.executeScript({ target: { tabId }, func: collectDriveFiles });
+  const data = res?.result as ReturnType<typeof collectDriveFiles> | undefined;
+  const files = (data?.files ?? []).slice(0, 120);
+  if (!files.length) return { ok: true, count: 0 };
+  // Primer els de tipus conegut; els desconeguts es proven al final
+  files.sort((a, b) => Number(a.kind === 'unknown') - Number(b.kind === 'unknown'));
+  const items: LinkItem[] = files.map((f) => ({
+    url: '',
+    docId: f.id,
+    kind: f.kind as LinkItem['kind'],
+    userPrefix,
+  }));
+  const folderName = data?.folderName || 'Google Drive';
+  void analyzeLinks(tabId, items, {
+    courseId: `drv-${folderId}`.slice(0, 64),
+    courseName: `Drive · ${folderName}`,
+    taskId: folderId.slice(0, 64),
+    taskTitle: folderName,
+  });
+  return { ok: true, count: items.length };
 }
 
 // La interfície incrustada i els content scripts deleguen aquí les tasques privilegiades
@@ -166,13 +273,40 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  // La reproducció a pantalla completa torna a llegir l'historial si no cabia a la memòria de sessió
+  if (msg?.type === 'TRACES_BG_FETCH_HISTORY') {
+    void (async () => {
+      try {
+        await loadStoredLang();
+        const fetcher = await getDocsFetcher();
+        const target = await resolveTargetFromEditPage(fetcher, msg.kind, String(msg.docId), String(msg.userPrefix || ''));
+        const history = await fetchHistory(fetcher, target);
+        sendResponse({ ok: true, history });
+      } catch (err) {
+        sendResponse({ ok: false, message: err instanceof Error ? err.message : String(err) });
+      }
+    })();
+    return true;
+  }
+
+  if (msg?.type === 'TRACES_BG_ANALYZE_DRIVE' && typeof msg.tabId === 'number') {
+    if (classRunning) {
+      sendResponse({ ok: false, error: 'BUSY' });
+      return false;
+    }
+    analyzeDriveFolder(msg.tabId)
+      .then(sendResponse)
+      .catch((err) => sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) }));
+    return true;
+  }
+
   if (msg?.type === 'TRACES_BG_ANALYZE_LINKS' && sender.tab?.id) {
     const tabId = sender.tab.id;
     // Obre el panell lateral amb la taula de la classe (si Chrome ho permet en aquest moment)
     void chrome.storage.local.set({ traces_open_view: { view: 'classe', at: Date.now() } });
     chrome.sidePanel?.open({ tabId }).catch(() => {});
     chrome.runtime.sendMessage({ type: 'TRACES_SHOW_CLASS' }).catch(() => {});
-    void analyzeLinks(tabId, Array.isArray(msg.items) ? msg.items : []);
+    void analyzeLinks(tabId, Array.isArray(msg.items) ? msg.items : [], msg.context ?? {});
     sendResponse({ ok: true });
     return false;
   }

@@ -75,6 +75,27 @@ export function SettingsDrawer({ settings, isEmbedded, onUpdate, onClose }: Sett
             </label>
           </div>
 
+          {settings.excludedAuthors.length > 0 && (
+            <div className="setting-group">
+              <label>{t('opt_excluded')}</label>
+              <span className="text-muted">{t('opt_excluded_hint')}</span>
+              <ul className="excluded-list">
+                {settings.excludedAuthors.map((x) => (
+                  <li key={x.id}>
+                    <span className="truncate">{x.name}</span>
+                    <button
+                      type="button"
+                      className="link-btn"
+                      onClick={() => onUpdate({ excludedAuthors: settings.excludedAuthors.filter((y) => y.id !== x.id) })}
+                    >
+                      {t('include_btn')}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {settings.showAdvanced && (
             <>
               <div className="setting-group">

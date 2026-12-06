@@ -6,6 +6,7 @@ import type {
   ParagraphBlock,
   RawUserInfo,
   ReplayCheckpoint,
+  ReplayRun,
   RetentionStatus,
   TextSegment,
 } from '../types';
@@ -139,12 +140,21 @@ function charsToText(chars: TrackedChar[]): string {
   return s;
 }
 
+/** Opcions de la reproducció: quantes fotos es fan i si guarden l'autor de cada tros. */
+export interface ReplayOptions {
+  /** Nombre aproximat de passos de la reproducció (per defecte, 80). */
+  checkpoints?: number;
+  /** Desa a cada pas els trossos de text amb l'autor i l'origen (pantalla completa). */
+  withRuns?: boolean;
+}
+
 export function reconstructDocument(
   baseline: string | Map<string, string>,
   operations: NormalizedOp[],
   bulkThresholdChars: number,
   getAuthor: (userId: string) => ResolvedAuthor,
-  placement: PlacementResolver = defaultPlacement
+  placement: PlacementResolver = defaultPlacement,
+  replayOptions: ReplayOptions = {}
 ): ReconstructionResult {
   const buffers = new Map<string, TrackedChar[]>();
   const getBuffer = (objectId: string): TrackedChar[] => {
@@ -203,6 +213,50 @@ export function reconstructDocument(
     return parts.join('\n');
   };
 
+  const runKind = (item: TrackedChar): ReplayRun['k'] =>
+    item.opId === 0 ? 'tpl' : item.moved ? 'moved' : item.insertedLength >= bulkThresholdChars ? 'bulk' : 'own';
+
+  /** Text actual en trossos (autor, origen i si és nou des del pas anterior). */
+  const composeCurrentRuns = (freshAfterOpId: number): ReplayRun[] => {
+    const runs: ReplayRun[] = [];
+    const pushChars = (chars: TrackedChar[]) => {
+      let end = chars.length;
+      while (end > 0 && chars[end - 1].ch === '\n') end--;
+      for (let i = 0; i < end; i++) {
+        const item = chars[i];
+        const k = runKind(item);
+        const f = item.opId > freshAfterOpId;
+        const prev = runs[runs.length - 1];
+        if (prev && !prev.h && prev.a === item.userId && prev.k === k && Boolean(prev.f) === f) prev.t += item.ch;
+        else runs.push({ t: item.ch, a: item.userId, k, ...(f ? { f: true } : {}) });
+      }
+    };
+    if (!hasMultipleObjects()) {
+      const only = buffers.keys().next().value;
+      if (only === undefined || !placement(only)) return runs;
+      pushChars(buffers.get(only) ?? []);
+      return runs;
+    }
+    let lastHeader = '';
+    for (const { id, place } of visibleObjects()) {
+      const chars = buffers.get(id) ?? [];
+      if (!charsToText(chars).trim()) continue;
+      const header =
+        place.slideNumber !== undefined
+          ? `— Diapositiva ${place.slideNumber}${place.isNotes ? ' (notes)' : ''} —`
+          : place.tabName
+            ? `— ${place.tabName} —`
+            : '';
+      if (runs.length > 0) runs.push({ t: '\n', a: TEMPLATE_USER, k: 'tpl' });
+      if (header && header !== lastHeader) {
+        runs.push({ t: header, a: TEMPLATE_USER, k: 'tpl', h: true }, { t: '\n', a: TEMPLATE_USER, k: 'tpl' });
+        lastHeader = header;
+      }
+      pushChars(chars);
+    }
+    return runs;
+  };
+
   let clampedOperations = 0;
   const candidateOps: NormalizedOp[] = [];
   const movedOpIds = new Set<number>();
@@ -211,7 +265,8 @@ export function reconstructDocument(
   const deletedCharsByAuthor = new Map<string, number>();
   const recentDeletes: Array<{ chars: TrackedChar[]; text: string; timestamp: number }> = [];
 
-  const checkpointStride = Math.max(1, Math.ceil(operations.length / 80));
+  const checkpointStride = Math.max(1, Math.ceil(operations.length / Math.max(10, replayOptions.checkpoints ?? 80)));
+  let lastCheckpointOpId = 0;
   const replayCheckpoints: ReplayCheckpoint[] = [];
 
   const initialText = composeCurrentText();
@@ -227,6 +282,7 @@ export function reconstructDocument(
       text: initialText,
       isBulkStep: false,
       deltaSummary: t('delta_template', { n: countWords(initialText) }),
+      ...(replayOptions.withRuns ? { runs: composeCurrentRuns(Number.MAX_SAFE_INTEGER) } : {}),
     });
   }
 
@@ -360,7 +416,9 @@ export function reconstructDocument(
         text: currentText,
         isBulkStep: isBulkOp,
         deltaSummary,
+        ...(replayOptions.withRuns ? { runs: composeCurrentRuns(lastCheckpointOpId) } : {}),
       });
+      lastCheckpointOpId = op.id;
     } else {
       const prevWc =
         opTimelineStates.length > 0 ? opTimelineStates[opTimelineStates.length - 1].wordCount : 0;

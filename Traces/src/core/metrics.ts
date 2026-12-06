@@ -16,6 +16,7 @@ import type {
   TimelinePoint,
   WorkDay,
   WritingSession,
+  ExcludedAuthor,
 } from '../types';
 import { DEFAULT_SETTINGS } from '../types';
 import {
@@ -30,6 +31,7 @@ import {
   reconstructDocument,
   resolveAuthorResolver,
   type PlacementResolver,
+  type ReplayOptions,
   type ResolvedAuthor,
 } from './reconstructor';
 import { parseSheetsHistory, rangeLabel } from './sheetsParser';
@@ -201,9 +203,32 @@ function progressiveWordsFromParagraphs(paragraphs: ParagraphBlock[]): number {
   return words;
 }
 
+/**
+ * Les persones excloses a Opcions (p. ex. el docent) es tracten com la plantilla:
+ * el seu text no compta com a escrit ni enganxat i no surten com a autors.
+ */
+function markExcludedAuthors(
+  ops: Array<{ userId: string; isTemplate?: boolean }>,
+  settings: AnalysisSettings,
+  getAuthor: (id: string) => { name: string },
+  extra: Array<{ userId: string; isTemplate: boolean }> = []
+): ExcludedAuthor[] | undefined {
+  const ids = new Set((settings.excludedAuthors ?? []).map((a) => a.id));
+  if (!ids.size) return undefined;
+  const present = new Map<string, string>();
+  for (const op of ops) {
+    if (!ids.has(op.userId)) continue;
+    op.isTemplate = true;
+    present.set(op.userId, getAuthor(op.userId).name);
+  }
+  for (const item of extra) if (ids.has(item.userId)) item.isTemplate = true;
+  return present.size ? Array.from(present, ([id, name]) => ({ id, name })) : undefined;
+}
+
 export function analyzeDocumentHistory(
   history: RawDocumentHistory,
-  partialSettings?: Partial<AnalysisSettings>
+  partialSettings?: Partial<AnalysisSettings>,
+  replayOptions?: ReplayOptions
 ): DocumentAnalysis {
   const settings: AnalysisSettings = { ...DEFAULT_SETTINGS, ...partialSettings };
   const kind = history.kind ?? 'document';
@@ -247,12 +272,16 @@ export function analyzeDocumentHistory(
     }
   }
 
+  const hasTemplateOps = parsed.operations.some((o) => o.isTemplate && (o.text?.trim().length ?? 0) > 0);
+  const excludedPresent = markExcludedAuthors(parsed.operations, settings, getAuthor, structure?.images);
+
   const recon = reconstructDocument(
     parsed.baselineByObject,
     parsed.operations,
     settings.bulkThresholdChars,
     getAuthor,
-    placement
+    placement,
+    replayOptions
   );
 
   const activeOps = parsed.operations.filter((o) => !o.isTemplate);
@@ -473,7 +502,7 @@ export function analyzeDocumentHistory(
     tabs: parsed.tabs?.length ?? 0,
     hasTemplateBaseline:
       parsed.baselineByObject.size > 0 ||
-      parsed.operations.some((o) => o.isTemplate && (o.text?.trim().length ?? 0) > 0),
+      hasTemplateOps,
     clamped: recon.clampedOperations,
     finalWords: countWords(recon.finalPlainText),
   });
@@ -502,6 +531,7 @@ export function analyzeDocumentHistory(
     finalCharCount: recon.finalPlainText.length,
     totalOperations: activeOps.length,
     mainAuthorName: authors[0]?.name ?? '—',
+    excludedPresent,
 
     progressiveFinalChars,
     bulkFinalChars,
@@ -587,6 +617,7 @@ function buildCoverage(
 function analyzeSpreadsheet(history: RawDocumentHistory, settings: AnalysisSettings): DocumentAnalysis {
   const getAuthor = resolveAuthorResolver(history.userMap || {});
   const parsed = parseSheetsHistory(history);
+  const excludedPresent = markExcludedAuthors(parsed.ops, settings, getAuthor);
   const active = parsed.ops.filter((o) => !o.isTemplate && o.timestamp > 0);
 
   const timed: TimedOp[] = active.map((o) => ({
@@ -740,6 +771,7 @@ function analyzeSpreadsheet(history: RawDocumentHistory, settings: AnalysisSetti
     finalCharCount: 0,
     totalOperations: active.length,
     mainAuthorName: authors[0]?.name ?? '—',
+    excludedPresent,
     progressiveFinalChars: cellsTyped,
     bulkFinalChars: cellsPasted,
     templateFinalChars: parsed.templateCells,
@@ -825,6 +857,9 @@ export function toStoredSummary(analysis: DocumentAnalysis, url?: string): Store
     group: guessAssignmentGroup(analysis.title),
     mainAuthor: analysis.mainAuthorName,
     authors: analysis.authors.length,
+    ...(analysis.authors.length > 1
+      ? { authorShares: analysis.authors.map((a) => ({ name: a.name, pct: a.survivingSharePct })) }
+      : {}),
     activeSeconds: analysis.totalActiveSeconds,
     sessions: analysis.sessionCount,
     days: analysis.workDays.length,
@@ -839,5 +874,10 @@ export function toStoredSummary(analysis: DocumentAnalysis, url?: string): Store
     coverage: analysis.coverage.level,
     analyzedAt: analysis.analyzedAt,
     url,
+    dayMinutes: Object.fromEntries(
+      analysis.workDays
+        .filter((d) => d.activeSeconds > 0)
+        .map((d) => [String(d.dayStart), Math.max(1, Math.round(d.activeSeconds / 60))])
+    ),
   };
 }

@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { DocumentAnalysis } from '../../types';
+import type { DocumentAnalysis, ExcludedAuthor } from '../../types';
 import { formatDuration, formatShortDate, formatShortTime } from '../../core/exporters';
 import { Icon } from './Icon';
 import { intlLocale, t, tn } from '../../i18n';
 
 interface SessionsAuthorsTabProps {
   analysis: DocumentAnalysis;
+  /** Treu una persona del recompte d'autors (p. ex. el docent). */
+  onExcludeAuthor?: (author: ExcludedAuthor) => void;
+  onIncludeAuthor?: (id: string) => void;
 }
 
-export function SessionsAuthorsTab({ analysis }: SessionsAuthorsTabProps) {
+export function SessionsAuthorsTab({ analysis, onExcludeAuthor, onIncludeAuthor }: SessionsAuthorsTabProps) {
+  const pctOf = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+  const excluded = analysis.excludedPresent ?? [];
   const maxSessionSec = Math.max(
     60,
     ...analysis.sessions.map((s) => s.durationSeconds)
@@ -34,7 +39,19 @@ export function SessionsAuthorsTab({ analysis }: SessionsAuthorsTabProps) {
                     {author.name.slice(0, 1).toUpperCase()}
                   </span>
                   <div>
-                    <strong>{author.name}</strong>
+                    <span className="author-name-row">
+                      <strong>{author.name}</strong>
+                      {onExcludeAuthor && analysis.authors.length > 1 && (
+                      <button
+                        type="button"
+                        className="link-btn author-exclude"
+                        title={t('exclude_title')}
+                        onClick={() => onExcludeAuthor({ id: author.userId, name: author.name })}
+                      >
+                          {t('exclude_btn')}
+                        </button>
+                      )}
+                    </span>
                     <span className="author-sub tabular">
                       {t('active_minutes', { n: author.activeMinutes.toLocaleString(intlLocale()) })} ·{' '}
                       {tn('sessions', author.sessionCount)}
@@ -43,7 +60,7 @@ export function SessionsAuthorsTab({ analysis }: SessionsAuthorsTabProps) {
                 </div>
                 <div className="author-pct tabular" title={t('presence_final')}>
                   <strong>{author.survivingSharePct}{'\u00A0'}%</strong>
-                  <span>{t('of_final')}</span>
+                  <span>{t(analysis.kind === 'spreadsheet' ? 'of_final_cells' : 'of_final')}</span>
                 </div>
               </div>
 
@@ -68,9 +85,19 @@ export function SessionsAuthorsTab({ analysis }: SessionsAuthorsTabProps) {
                   </>
                 ) : (
                   <>
-                    <span>{t('written_chars', { n: author.progressiveCharsInserted })}</span>
+                    <span>
+                      {t('written_chars_pct', {
+                        n: author.progressiveCharsInserted,
+                        p: pctOf(author.progressiveCharsInserted, author.progressiveCharsInserted + author.bulkCharsInserted),
+                      })}
+                    </span>
                     {author.bulkCharsInserted > 0 && (
-                      <span className="text-amber">{t('pasted_chars', { n: author.bulkCharsInserted })}</span>
+                      <span className="text-amber">
+                        {t('pasted_chars_pct', {
+                          n: author.bulkCharsInserted,
+                          p: pctOf(author.bulkCharsInserted, author.progressiveCharsInserted + author.bulkCharsInserted),
+                        })}
+                      </span>
                     )}
                     {author.slidesTouched !== undefined && (
                       <span>{tn('slides', author.slidesTouched)}</span>
@@ -84,6 +111,17 @@ export function SessionsAuthorsTab({ analysis }: SessionsAuthorsTabProps) {
 
         {analysis.authors.length > 1 && (
           <p className="pedagogical-hint">{t('authors_hint')}</p>
+        )}
+
+        {excluded.length > 0 && (
+          <p className="author-excluded-note">
+            <span>{t('excluded_note', { names: excluded.map((x) => x.name).join(', ') })}</span>
+            {onIncludeAuthor && (
+              <button type="button" className="link-btn" onClick={() => excluded.forEach((x) => onIncludeAuthor(x.id))}>
+                {t('include_btn')}
+              </button>
+            )}
+          </p>
         )}
       </section>
 

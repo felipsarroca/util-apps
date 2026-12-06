@@ -11,6 +11,8 @@ interface TextTabProps {
   showAdvanced: boolean;
   onFocusOp: (opId: number | null) => void;
   onChangeThreshold: (chars: number) => void;
+  /** Obre la reproducció a pantalla completa (només documents). Rep la posició (0-1). */
+  onOpenFullReplay?: (ratio: number) => void;
 }
 
 const statusLabel = (s: RetentionStatus) => t(`status_${s}` as MsgKey);
@@ -24,7 +26,14 @@ function groupHeader(p: ParagraphBlock, prev: ParagraphBlock | undefined): strin
   return null;
 }
 
-export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onChangeThreshold }: TextTabProps) {
+export function TextTab({
+  analysis: a,
+  focusedOpId,
+  showAdvanced,
+  onFocusOp,
+  onChangeThreshold,
+  onOpenFullReplay,
+}: TextTabProps) {
   const [mode, setMode] = useState<'mapa' | 'reproductor'>('mapa');
   const [listOpen, setListOpen] = useState(true);
   const [expanded, setExpanded] = useState<number | null>(null);
@@ -358,19 +367,37 @@ export function TextTab({ analysis: a, focusedOpId, showAdvanced, onFocusOp, onC
                 </div>
               </div>
 
-              {bulkSteps.length > 0 && (
-                <button
-                  type="button"
-                  className="btn btn-soft btn-xs next-bulk-btn"
-                  disabled={nextBulk === undefined}
-                  onClick={() => {
-                    setPlaying(false);
-                    if (nextBulk !== undefined) setStepIdx(nextBulk);
-                  }}
-                >
-                  <Icon name="skip-forward" size={13} />
-                  {nextBulk === undefined ? t('no_more_pasted') : t('next_pasted')}
-                </button>
+              {(bulkSteps.length > 0 || onOpenFullReplay) && (
+                <div className="replay-extra">
+                  {bulkSteps.length > 0 && (
+                    <button
+                      type="button"
+                      className="btn btn-soft btn-xs next-bulk-btn"
+                      disabled={nextBulk === undefined}
+                      onClick={() => {
+                        setPlaying(false);
+                        if (nextBulk !== undefined) setStepIdx(nextBulk);
+                      }}
+                    >
+                      <Icon name="skip-forward" size={13} />
+                      {nextBulk === undefined ? t('no_more_pasted') : t('next_pasted')}
+                    </button>
+                  )}
+                  {onOpenFullReplay && (
+                    <button
+                      type="button"
+                      className="btn btn-soft btn-xs full-replay-btn"
+                      title={t('full_replay_title')}
+                      onClick={() => {
+                        setPlaying(false);
+                        onOpenFullReplay(steps.length > 1 && stepIdx < steps.length - 1 ? stepIdx / (steps.length - 1) : 0);
+                      }}
+                    >
+                      <Icon name="maximize" size={13} />
+                      {t('full_replay')}
+                    </button>
+                  )}
+                </div>
               )}
 
               {steps[stepIdx] && (

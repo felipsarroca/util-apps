@@ -26,10 +26,22 @@ import { HelpModal } from './components/HelpModal';
 import { ClassView } from './components/ClassView';
 import { setLang, t, type MsgKey } from '../i18n';
 import { Rich } from './rich';
+import { openFullReplay } from '../core/replayHandoff';
 
 type TabKey = 'resum' | 'text' | 'sessions';
 
 const STORAGE_KEY = 'traces_settings_v1';
+
+/** Pestanya activa amb una carpeta de Google Drive (visible quan s'ha clicat la icona de Traces). */
+async function detectDriveFolderTab(): Promise<number | null> {
+  try {
+    if (typeof chrome === 'undefined' || !chrome.tabs?.query) return null;
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    return tab?.id && /^https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\//.test(tab.url || '') ? tab.id : null;
+  } catch {
+    return null;
+  }
+}
 
 async function loadStoredSettings(): Promise<AnalysisSettings> {
   try {
@@ -97,6 +109,8 @@ export function App() {
   const [error, setError] = useState<{ code: string; message: string } | null>(null);
 
   const [view, setView] = useState<'analisi' | 'classe'>('analisi');
+  const [driveTabId, setDriveTabId] = useState<number | null>(null);
+  const [driveNote, setDriveNote] = useState<{ text: string; tone: 'info' | 'warn' } | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>('resum');
   const [focusedOpId, setFocusedOpId] = useState<number | null>(null);
 
@@ -204,6 +218,7 @@ export function App() {
         const candidate = await detectActiveGoogleDoc();
         if (!mounted) return;
         setActiveDocCandidate(candidate);
+        if (!isEmbeddedInDoc) setDriveTabId(await detectDriveFolderTab());
         if (candidate || isEmbeddedInDoc) void runLiveExtraction();
       } else {
         setRawHistory(DEMO_SCENARIOS[0].build());
@@ -235,6 +250,8 @@ export function App() {
       void (async () => {
         const candidate = await detectActiveGoogleDoc();
         setActiveDocCandidate(candidate);
+        setDriveTabId(await detectDriveFolderTab());
+        setDriveNote(null);
         if (!candidate) return;
         const key = `${candidate.docId}:${candidate.tabParam || ''}`;
         if (settings.autoAnalyzeOnSwitch && key !== lastAnalyzedDocKeyRef.current) void runLiveExtraction();
@@ -252,6 +269,23 @@ export function App() {
     setView('analisi');
     setRawHistory(found.build());
     setActiveTab('resum');
+  };
+
+  const analyzeDriveFolder = async () => {
+    if (driveTabId === null) return;
+    try {
+      const resp = await chrome.runtime.sendMessage({ type: 'TRACES_BG_ANALYZE_DRIVE', tabId: driveTabId });
+      if (resp?.ok && resp.count > 0) {
+        setDriveNote({ text: t('drive_started', { n: resp.count }), tone: 'info' });
+        setView('classe');
+      } else if (resp?.ok) {
+        setDriveNote({ text: t('drive_none'), tone: 'warn' });
+      } else {
+        setDriveNote({ text: resp?.error === 'BUSY' ? t('drive_busy') : t('drive_error'), tone: 'warn' });
+      }
+    } catch {
+      setDriveNote({ text: t('drive_error'), tone: 'warn' });
+    }
   };
 
   const summaryText = () => (analysis ? buildSummaryText(analysis, deadlineStats) : '');
@@ -524,6 +558,18 @@ export function App() {
         </div>
       )}
 
+      {driveTabId !== null && !isEmbeddedInDoc && !loading && (
+        <div className="drive-bar">
+          <div className="drive-bar-text">
+            <strong>{t('drive_title')}</strong>
+            <span>{driveNote ? driveNote.text : t('drive_text')}</span>
+          </div>
+          <button type="button" className="btn btn-primary btn-xs" onClick={() => void analyzeDriveFolder()}>
+            <Icon name="layers" size={13} /> {t('drive_button')}
+          </button>
+        </div>
+      )}
+
       {view === 'analisi' && analysis?.isDemo && !loading && (
         <div className="demo-bar">
           <span className="demo-tag">
@@ -677,10 +723,47 @@ export function App() {
                     showAdvanced={settings.showAdvanced}
                     onFocusOp={setFocusedOpId}
                     onChangeThreshold={(chars) => updateSettings({ bulkThresholdChars: chars })}
+                    onOpenFullReplay={
+                      analysis.kind === 'document' && rawHistory
+                        ? (ratio) =>
+                            void openFullReplay({
+                              history: rawHistory,
+                              target: analysis.isDemo
+                                ? undefined
+                                : {
+                                    kind: 'document',
+                                    docId: analysis.docId,
+                                    userPrefix:
+                                      activeDocCandidate?.docId === analysis.docId ? activeDocCandidate.userPrefix : '',
+                                  },
+                              bulkThresholdChars: settings.bulkThresholdChars,
+                              startRatio: ratio,
+                              at: Date.now(),
+                            })
+                        : undefined
+                    }
                   />
                 )}
 
-                {activeTab === 'sessions' && <SessionsAuthorsTab analysis={analysis} />}
+                {activeTab === 'sessions' && (
+                  <SessionsAuthorsTab
+                    analysis={analysis}
+                    onExcludeAuthor={
+                      analysis.isDemo
+                        ? undefined
+                        : (author) =>
+                            updateSettings({
+                              excludedAuthors: [
+                                ...settings.excludedAuthors.filter((x) => x.id !== author.id),
+                                author,
+                              ],
+                            })
+                    }
+                    onIncludeAuthor={(id) =>
+                      updateSettings({ excludedAuthors: settings.excludedAuthors.filter((x) => x.id !== id) })
+                    }
+                  />
+                )}
               </main>
             </>
           )}

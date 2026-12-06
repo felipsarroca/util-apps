@@ -2,10 +2,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { StoredSummary } from '../../types';
 import { loadClassSummaries, removeClassSummaries } from '../../core/classStore';
-import { exportClassCsv, formatDuration, formatShortDate } from '../../core/exporters';
+import { exportClassCsv, formatDuration, formatShortDate, shareTitle } from '../../core/exporters';
 import { Icon } from './Icon';
 import { intlLocale, t, tn, type MsgKey } from '../../i18n';
 import { Rich } from '../rich';
+import { openExtensionPage } from '../../core/replayHandoff';
 
 type SortKey = 'mainAuthor' | 'activeSeconds' | 'days' | 'progressivePct' | 'bulkPct' | 'lastDaySharePct';
 
@@ -27,13 +28,21 @@ export function ClassView({ onClose }: ClassViewProps) {
   const [group, setGroup] = useState<string>('');
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'mainAuthor', dir: 1 });
   const [confirmClear, setConfirmClear] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [onlyGroups, setOnlyGroups] = useState(false);
 
   useEffect(() => {
     const refresh = () => void loadClassSummaries().then(setAll);
     refresh();
     if (typeof chrome === 'undefined' || !chrome.runtime?.onMessage) return;
-    const listener = (msg: { type?: string }) => {
-      if (msg?.type === 'TRACES_CLASS_UPDATED') refresh();
+    const listener = (msg: { type?: string; done?: number; total?: number }) => {
+      if (msg?.type !== 'TRACES_CLASS_UPDATED') return;
+      refresh();
+      if (typeof msg.done === 'number' && typeof msg.total === 'number') {
+        setProgress(msg.done < msg.total ? { done: msg.done, total: msg.total } : null);
+        // Amb el primer resultat, es mostra la tasca que s'està analitzant
+        if (msg.done === 1) setGroup('');
+      }
     };
     chrome.runtime.onMessage.addListener(listener);
     return () => chrome.runtime.onMessage.removeListener(listener);
@@ -50,15 +59,21 @@ export function ClassView({ onClose }: ClassViewProps) {
 
   const activeGroup = group && groups.includes(group) ? group : groups[0] ?? '';
 
+  const groupCount = useMemo(
+    () => Object.values(all).filter((s) => s.group === activeGroup && s.authors > 1).length,
+    [all, activeGroup]
+  );
+  const showOnlyGroups = onlyGroups && groupCount > 0;
+
   const rows = useMemo(() => {
-    const list = Object.values(all).filter((s) => s.group === activeGroup);
+    const list = Object.values(all).filter((s) => s.group === activeGroup && (!showOnlyGroups || s.authors > 1));
     return list.sort((a, b) => {
       const va = a[sort.key];
       const vb = b[sort.key];
       if (typeof va === 'string' && typeof vb === 'string') return va.localeCompare(vb, intlLocale()) * sort.dir;
       return ((va as number) - (vb as number)) * sort.dir;
     });
-  }, [all, activeGroup, sort]);
+  }, [all, activeGroup, sort, showOnlyGroups]);
 
   const median = (vals: number[]) => {
     if (!vals.length) return 0;
@@ -74,6 +89,15 @@ export function ClassView({ onClose }: ClassViewProps) {
           <Icon name="chevron-right" size={15} className="flip" />
         </button>
         <h2>{t('class_title')}</h2>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => void openExtensionPage('classe.html')}
+          aria-label={t('board_open')}
+          title={t('board_open')}
+        >
+          <Icon name="maximize" size={15} />
+        </button>
         {groups.length > 0 && (
           <select value={activeGroup} onChange={(e) => setGroup(e.target.value)} aria-label={t('task')}>
             {groups.map((g) => (
@@ -84,6 +108,22 @@ export function ClassView({ onClose }: ClassViewProps) {
           </select>
         )}
       </div>
+
+      {progress && (
+        <div className="class-progress" role="status">
+          <span className="tabular">{t('class_progress', { a: progress.done, b: progress.total })}</span>
+          <div className="progress-track">
+            <div className="progress-fill" style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }} />
+          </div>
+        </div>
+      )}
+
+      {groupCount > 0 && (
+        <label className="checkbox-row class-filter">
+          <input type="checkbox" checked={showOnlyGroups} onChange={(e) => setOnlyGroups(e.target.checked)} />
+          <span>{t('group_filter', { n: groupCount })}</span>
+        </label>
+      )}
 
       {rows.length === 0 ? (
         <div className="empty-card">
@@ -124,7 +164,12 @@ export function ClassView({ onClose }: ClassViewProps) {
                       ) : (
                         <span title={r.title}>{r.mainAuthor}</span>
                       )}
-                      {r.authors > 1 && <span className="cell-extra"> +{r.authors - 1}</span>}
+                      {r.authors > 1 && (
+                        <span className="cell-extra" title={shareTitle(r)}>
+                          {' '}
+                          <Icon name="users" size={11} /> +{r.authors - 1}
+                        </span>
+                      )}
                     </td>
                     <td className={`tabular ${medTime && r.activeSeconds < medTime / 3 ? 'cell-low' : ''}`}>
                       {formatDuration(r.activeSeconds)}
