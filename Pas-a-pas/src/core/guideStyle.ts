@@ -104,13 +104,13 @@ export function markPoint(step: Step, mode: ImageMode): { x: number; y: number }
 /** Color fosc del degradat de la capçalera, en CSS. */
 export const deepCss = (c: string) => `color-mix(in srgb, ${c} 58%, #1b1034)`;
 
-/** Il·lustració de la capçalera: una escala que puja fins a una bandera, amb els passos marcats. */
+/** Il·lustració de la capçalera: una escala que puja fins a una bandera, en traç fi i del color de la guia (currentColor). */
 export const COVER_ART = `<svg class="cover-art" viewBox="0 0 300 160" aria-hidden="true">
-  <path d="M0 160V132h60V104h60V76h60V48h120v112z" fill="#fff" fill-opacity=".1"/>
-  <path d="M8 132h52V104h60V76h60V48h52" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2" stroke-dasharray="1 8" stroke-linecap="round"/>
-  <g fill="#fff"><circle cx="30" cy="120" r="5.5" fill-opacity=".35"/><circle cx="90" cy="92" r="5.5" fill-opacity=".5"/><circle cx="150" cy="64" r="5.5" fill-opacity=".65"/><circle cx="210" cy="36" r="5.5" fill-opacity=".8"/></g>
-  <path d="M262 48V8" stroke="#fff" stroke-opacity=".9" stroke-width="3" stroke-linecap="round"/>
-  <path d="M263.5 9.5l25 8.5-25 8.5z" fill="#fff" fill-opacity=".9"/>
+  <path d="M0 160V132h60V104h60V76h60V48h120v112z" fill="currentColor" fill-opacity=".05"/>
+  <path d="M8 132h52V104h60V76h60V48h52" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="2" stroke-dasharray="1 8" stroke-linecap="round"/>
+  <g fill="currentColor"><circle cx="30" cy="120" r="5.5" fill-opacity=".22"/><circle cx="90" cy="92" r="5.5" fill-opacity=".38"/><circle cx="150" cy="64" r="5.5" fill-opacity=".55"/><circle cx="210" cy="36" r="5.5" fill-opacity=".72"/></g>
+  <path d="M262 48V8" stroke="currentColor" stroke-opacity=".85" stroke-width="3" stroke-linecap="round"/>
+  <path d="M263.5 9.5l25 8.5-25 8.5z" fill="currentColor" fill-opacity=".85"/>
 </svg>`;
 
 /** Petjada d'un peu dret (la mateixa de la icona), centrada a (0, 0) i d'uns 32 × 80 unitats. */
@@ -123,6 +123,17 @@ export const FOOT =
 export const FOOT_BOLD =
   '<path d="M-9 -21C-2 -27 12 -26 14.5 -15C16.5 -5 12.5 5 10.5 13C8.5 23 8 36 -1 38C-10 40 -12.5 30 -10.5 22C-8.5 14 -2.5 8 -4.5 0C-6.5 -8 -15 -13 -9 -21Z"/>' +
   '<ellipse cx="-6" cy="-34" rx="7" ry="8.5" transform="rotate(-8 -6 -34)"/><circle cx="6.5" cy="-34" r="5.2"/><circle cx="15" cy="-25.5" r="4.6"/>';
+
+/** Transformació de la petjada de la icona petita (la de la barra de Chrome) dins d'un quadre de 128 × 128. */
+export const FOOT_MARK_T = { x: 58.16, y: 64.7, sc: 1.373, rot: 30, widen: 1.25 };
+
+/** La petjada de Pas a pas com a icona en línia (del color del text), per a la capçalera i la menció final. */
+export const footMark = (size: number) =>
+  `<svg class="foot-mark" width="${size}" height="${size}" viewBox="0 0 128 128" aria-hidden="true"><g transform="translate(${FOOT_MARK_T.x} ${FOOT_MARK_T.y}) scale(${FOOT_MARK_T.sc}) rotate(${FOOT_MARK_T.rot}) scale(${FOOT_MARK_T.widen} 1)" fill="currentColor">${FOOT_BOLD}</g></svg>`;
+
+/** Adreça curta de la web de Pas a pas, per a la menció dels documents. */
+export const HOME_SHORT = 'ja.cat/pas-a-pas';
+export const HOME_LINK = 'https://ja.cat/pas-a-pas';
 
 export interface FootPlace {
   x: number;
@@ -161,15 +172,15 @@ export function starPath(cx: number, cy: number, r: number): string {
 export const footGroup = (f: FootPlace, extra = '') =>
   `<g transform="translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) rotate(${f.rot}) scale(${f.left ? -f.sc : f.sc} ${f.sc})"${extra}>${FOOT_BOLD}</g>`;
 
-/** Il·lustració de la capçalera infantil: petjades que porten a una estrella, i confeti. */
-export const KIDS_ART = `<svg class="cover-art" viewBox="0 0 300 160" aria-hidden="true">
-  <g fill="#fff">${KIDS_FEET.map((f) => footGroup(f, ` fill-opacity="${f.o.toFixed(2)}"`)).join('')}</g>
-  <path d="${starPath(KIDS_STAR.x, KIDS_STAR.y, KIDS_STAR.r)}" fill="#fde68a"/>
-  <g fill="#fff" fill-opacity=".55"><circle cx="228" cy="16" r="3"/><circle cx="292" cy="66" r="2.5"/><circle cx="286" cy="14" r="2"/><circle cx="222" cy="60" r="2"/></g>
+/** Il·lustració de la capçalera infantil: petjades de colors que porten a una estrella, i confeti. */
+export const kidsArt = (color: string) => `<svg class="cover-art" viewBox="0 0 300 160" aria-hidden="true">
+  ${KIDS_FEET.map((f, i) => footGroup(f, ` fill="${kidsColor(color, i + 1)}" fill-opacity="${(0.35 + f.o * 0.5).toFixed(2)}"`)).join('')}
+  <path d="${starPath(KIDS_STAR.x, KIDS_STAR.y, KIDS_STAR.r)}" fill="#f59e0b"/>
+  <circle cx="228" cy="16" r="3" fill="#ec4899" fill-opacity=".6"/><circle cx="292" cy="66" r="2.5" fill="#10b981" fill-opacity=".6"/><circle cx="286" cy="14" r="2" fill="#3b82f6" fill-opacity=".6"/><circle cx="222" cy="60" r="2" fill="${color}" fill-opacity=".5"/>
 </svg>`;
 
 /** Art de la capçalera segons l'estil (el sobri no en porta). */
-export const coverArt = (style: GuideStyle) => (style === 'kids' ? KIDS_ART : style === 'sober' ? '' : COVER_ART);
+export const coverArt = (style: GuideStyle, color: string) => (style === 'kids' ? kidsArt(color) : style === 'sober' ? '' : COVER_ART);
 
 /** Colors alegres dels números a l'estil infantil (el primer és el de la guia). */
 export const kidsColor = (brand: string, n: number) => [brand, '#f59e0b', '#10b981', '#3b82f6', '#ec4899'][(n - 1) % 5];

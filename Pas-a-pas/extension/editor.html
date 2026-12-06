@@ -5,25 +5,26 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Pas a pas</title>
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <script type="module" crossorigin src="./assets/editor-CGri9cPO.js"></script>
+    <link rel="icon" href="./icons/icon32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="./icons/icon16.png" sizes="16x16" type="image/png" />
+    <script type="module" crossorigin src="./assets/editor-m7jEHtzI.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/lang-BqN8DfjV.js">
-    <link rel="modulepreload" crossorigin href="./assets/ui-BjtcflLk.js">
+    <link rel="modulepreload" crossorigin href="./assets/ui-BWP3UQXl.js">
     <link rel="modulepreload" crossorigin href="./assets/db-D3x2-srX.js">
-    <link rel="modulepreload" crossorigin href="./assets/guideStyle-DmrDs3r5.js">
-    <link rel="modulepreload" crossorigin href="./assets/export-BlWxc9GN.js">
-    <link rel="stylesheet" crossorigin href="./assets/ui-DV0z-nlj.css">
-    <link rel="stylesheet" crossorigin href="./assets/editor-B-1e0aEa.css">
+    <link rel="modulepreload" crossorigin href="./assets/guideStyle-B8O-rOXQ.js">
+    <link rel="modulepreload" crossorigin href="./assets/export-DNfZqgrB.js">
+    <link rel="stylesheet" crossorigin href="./assets/ui-EppYnt4q.css">
+    <link rel="stylesheet" crossorigin href="./assets/editor-CxcWmRPA.css">
   </head>
   <body>
     <header class="topbar">
-      <a class="logo" href="library.html" data-i18n-title="ed_library"><img src="./favicon.svg" alt="" width="30" height="30" /><span>Pas a pas</span></a>
+      <a class="logo" href="library.html" data-i18n-title="ed_library"><img src="./favicon.svg" alt="" width="45" height="45" /><span>Pas a pas</span></a>
       <span id="status" class="status" aria-live="polite"></span>
       <div class="tb-actions">
         <button id="undo" class="btn ghost icon-only" type="button" data-i18n-title="ed_undo" disabled><span data-icon="undo"></span></button>
         <button id="redo" class="btn ghost icon-only" type="button" data-i18n-title="ed_redo" disabled><span data-icon="redo"></span></button>
         <span class="tb-sep"></span>
-        <label class="guide-lang" data-i18n-title="ed_guideLang"><span data-icon="globe"></span><span class="lbl" data-i18n="ed_guideLang">Idioma de la guia</span><select id="guideLang" data-i18n-aria="ed_guideLang"></select></label>
+        <label class="guide-lang" data-i18n-title="ed_guideLang"><span data-icon="doc"></span><span class="lbl" data-i18n="ed_guideLang">Idioma de la guia</span><select id="guideLang" data-i18n-aria="ed_guideLang"></select></label>
         <button id="lookBtn" class="btn ghost" type="button" aria-expanded="false" aria-controls="look"><span data-icon="palette"></span><span class="lbl" data-i18n="ed_look">Aparença</span></button>
         <button id="presentBtn" class="btn" type="button" data-i18n-title="ed_presentHint"><span data-icon="present"></span><span class="lbl" data-i18n="ed_present">Presenta</span></button>
         <div class="split">
@@ -31,13 +32,17 @@
           <button id="exportMenuBtn" class="btn primary icon-only" type="button" data-i18n-title="ed_exportMore" aria-haspopup="menu" aria-expanded="false"><span data-icon="chevron"></span></button>
           <div id="exportMenu" class="menu" role="menu" hidden></div>
         </div>
-        <span class="lang-slot"></span>
+        <span class="tb-sep"></span>
+        <span class="lang-slot" data-ext></span>
       </div>
     </header>
 
     <div id="look" class="look" hidden>
       <div class="field"><span data-i18n="look_style">Estil</span>
         <div class="seg" id="styleSeg" role="group"><button type="button" data-v="modern" data-i18n="look_modern">Modern</button><button type="button" data-v="sober" data-i18n="look_sober">Sobri</button><button type="button" data-v="kids" data-i18n="look_kids">Infantil</button></div>
+      </div>
+      <div class="field"><span data-i18n="look_layout">Disposició</span>
+        <div class="seg" id="colsSeg" role="group"><button type="button" data-v="1"><span data-icon="col1"></span><span data-i18n="look_one">1 columna</span></button><button type="button" data-v="2"><span data-icon="col2"></span><span data-i18n="look_two">2 columnes</span></button></div>
       </div>
       <div class="field"><span data-i18n="look_images">Imatges</span>
         <div class="seg" id="modeSeg" role="group"><button type="button" data-v="zoom"><span data-icon="shrink"></span><span data-i18n="look_zoom">Apropades</span></button><button type="button" data-v="full"><span data-icon="expand"></span><span data-i18n="look_full">Senceres</span></button></div>
@@ -53,7 +58,7 @@
       <article id="sheet" class="sheet" hidden>
         <header class="cover">
           <span id="coverArt" class="cover-art-slot"></span>
-          <p class="kicker"><span data-icon="steps"></span><span id="kicker"></span></p>
+          <p class="kicker"><span id="kickFoot" class="foot-mark"></span><span id="kicker"></span></p>
           <div id="titleBox" class="title" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-multiline="false"></div>
           <p id="meta" class="meta"></p>
         </header>
@@ -67,6 +72,7 @@
             <button id="addImage" class="btn" type="button"><span data-icon="upload"></span><span data-i18n="ed_addImage">Una imatge de l'ordinador</span></button>
             <p class="hint" data-i18n="ed_addHint">També pots enganxar una imatge (Ctrl+V) en un pas.</p>
           </div>
+          <p id="credit" class="credit"></p>
         </div>
       </article>
       <footer class="cc-foot ed-foot"></footer>

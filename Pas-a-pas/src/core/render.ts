@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Dibuixa la imatge final d'un pas a partir de la captura: enquadrament (sencer, ampliat o triat a mà),
- * zones amagades (pixelades de manera irreversible) i marca del lloc on s'ha fet clic.
+ * zones amagades (difuminades de manera irreversible) i marca del lloc on s'ha fet clic.
  * El mateix resultat es fa servir a l'editor, a la presentació i a totes les exportacions.
  */
 import type { ImageMode, Rect, Step } from '../shared/types';
@@ -61,24 +61,38 @@ function makeCanvas(w: number, h: number): Canvas {
   return c;
 }
 
-/** Pixela una zona amb blocs grans: el text que hi havia no es pot recuperar. */
-function pixelate(ctx: Ctx, src: Canvas, r: Rect): void {
+/**
+ * Difumina una zona de manera irreversible: primer es redueix moltíssim (el text que hi havia es perd)
+ * i després s'amplia suaument i s'hi aplica un desenfocament, perquè quedi borrosa i no a blocs.
+ */
+function blurZone(ctx: Ctx, src: Canvas, r: Rect): void {
   const x = Math.max(0, Math.floor(r.x));
   const y = Math.max(0, Math.floor(r.y));
   const w = Math.min(src.width - x, Math.ceil(r.w));
   const h = Math.min(src.height - y, Math.ceil(r.h));
   if (w <= 0 || h <= 0) return;
-  const block = Math.max(16, Math.min(w, h) / 3);
-  const sw = Math.max(1, Math.round(w / block));
-  const sh = Math.max(1, Math.round(h / block));
+  const f = Math.max(12, Math.min(w, h) / 3);
+  const sw = Math.max(1, Math.round(w / f));
+  const sh = Math.max(1, Math.round(h / f));
   const tiny = makeCanvas(sw, sh);
   const tctx = tiny.getContext('2d') as Ctx;
   tctx.imageSmoothingEnabled = true;
   tctx.imageSmoothingQuality = 'high';
   tctx.drawImage(src as CanvasImageSource, x, y, w, h, 0, 0, sw, sh);
+  // Ampliació suau amb marge, perquè el desenfocament no aclareixi les vores
+  const pad = Math.ceil(f);
+  const mid = makeCanvas(w + 2 * pad, h + 2 * pad);
+  const mctx = mid.getContext('2d') as Ctx;
+  mctx.imageSmoothingEnabled = true;
+  mctx.imageSmoothingQuality = 'high';
+  mctx.drawImage(tiny as CanvasImageSource, 0, 0, sw, sh, 0, 0, w + 2 * pad, h + 2 * pad);
+  mctx.drawImage(tiny as CanvasImageSource, 0, 0, sw, sh, pad, pad, w, h);
   ctx.save();
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(tiny as CanvasImageSource, 0, 0, sw, sh, x, y, w, h);
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.filter = `blur(${Math.round(f / 2.5)}px)`;
+  ctx.drawImage(mid as CanvasImageSource, x - pad, y - pad);
   ctx.restore();
 }
 
@@ -153,7 +167,7 @@ export async function renderStep(step: Step, blob: Blob, opts: RenderOpts): Prom
   const ctx = work.getContext('2d') as Ctx;
   ctx.drawImage(bmp, 0, 0);
   bmp.close();
-  for (const h of step.edits?.hides ?? []) pixelate(ctx, work, { x: h.x * s, y: h.y * s, w: h.w * s, h: h.h * s });
+  for (const h of step.edits?.hides ?? []) blurZone(ctx, work, { x: h.x * s, y: h.y * s, w: h.w * s, h: h.h * s });
   if (opts.showMark && !step.edits?.noMark && step.kind !== 'open' && step.kind !== 'switch' && step.kind !== 'capture') drawMark(ctx, step, s, opts.color);
   // 2. Enquadrament i mida final
   const reg = regionFor(step, opts.mode);

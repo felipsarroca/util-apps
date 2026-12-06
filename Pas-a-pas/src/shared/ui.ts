@@ -44,8 +44,10 @@ export async function initLang(): Promise<void> {
  */
 export function mountChrome(): void {
   document.querySelectorAll<HTMLElement>('.lang-slot').forEach((slot) => {
-    const label = t('settings_lang');
-    slot.innerHTML = `<label class="lang-pick" title="${escapeHtml(label)}"><span data-icon="globe"></span><select aria-label="${escapeHtml(label)}">`
+    // A l'editor hi ha també l'idioma de la guia: aquest s'anomena «Extensió» perquè no es confonguin
+    const ext = slot.dataset.ext !== undefined;
+    const label = ext ? t('lang_extLong') : t('settings_lang');
+    slot.innerHTML = `<label class="lang-pick" title="${escapeHtml(label)}"><span data-icon="globe"></span>${ext ? `<span class="lbl lp-lbl">${escapeHtml(t('lang_ext'))}</span>` : ''}<select aria-label="${escapeHtml(label)}">`
       + LANGUAGES.map((l) => `<option value="${l.code}" lang="${l.code}">${escapeHtml(l.name)}</option>`).join('')
       + `</select></label>`;
     const sel = slot.querySelector('select')!;

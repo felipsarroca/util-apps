@@ -86,6 +86,8 @@ const P: Record<string, string> = {
   section: '<path d="M4 6h16M4 12h10M4 18h13"/>',
   toc: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h1M4 12h1M4 18h1"/>',
   star: '<path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/>',
+  col1: '<rect x="6" y="3.5" width="12" height="17" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+  col2: '<rect x="3" y="3.5" width="18" height="17" rx="2"/><path d="M12 3.5v17M6 8h3.5M6 12h3.5M14.5 8h3.5M14.5 12h3.5"/>',
   style: '<path d="M4 20h4l10.5-10.5a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
 };
 

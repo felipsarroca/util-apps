@@ -15,8 +15,8 @@ Guia per fer-ho quan tot estigui a punt. Ja tens el compte de desenvolupador (el
 ## 1. Prepara el paquet
 
 1. Posa la versió `1.0.0` a `public/manifest.json` i a `package.json`.
-2. Compila: `bash scripts/build.sh`. Han de passar les 45 proves i sortir `PasAPas-Chrome.zip`.
-3. Opcional, però recomanable: `python tests/e2e/run_e2e.py` (69 proves reals).
+2. Compila: `bash scripts/build.sh`. Han de passar les 47 proves i sortir `PasAPas-Chrome.zip`.
+3. Opcional, però recomanable: `python tests/e2e/run_e2e.py` (76 proves reals).
 
 El fitxer que es puja és **`PasAPas-Chrome.zip`**, amb `manifest.json` a l'arrel. No el descomprimeixis.
 

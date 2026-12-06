@@ -10,7 +10,7 @@ import { docText } from './docText';
 import { A4, MM, PdfDoc, hexToRgb, mix, textWidth, tint, wrap, type PdfPage, type Rgb } from './pdf';
 import { canvasToBlob, renderStep } from './render';
 import { makeZip, type ZipEntry } from './zip';
-import { FOOT_BOLD, KIDS_FEET, KIDS_STAR, coverArt, deepCss, FEET_MASK, hostsOf, isSection, kidsColor, kindIcon, markPoint, numbering, starPath, stepCount, styleOf, tocOf } from './guideStyle';
+import { FOOT_BOLD, FOOT_MARK_T, HOME_LINK, HOME_SHORT, footMark, KIDS_FEET, KIDS_STAR, coverArt, deepCss, FEET_MASK, hostsOf, isSection, kidsColor, kindIcon, markPoint, numbering, starPath, stepCount, styleOf, tocOf } from './guideStyle';
 import { IDENTITY, compose, rotate, scale, svgShapes, translate } from './svgpath';
 import { icon, iconPaths } from '../shared/icons';
 
@@ -86,64 +86,76 @@ function fit(text: string, size: number, maxW: number, bold = false): string {
   return t.trimEnd() + '…';
 }
 
-/** Capçalera de la primera pàgina (moderna i infantil): franja amb degradat, il·lustració, títol i dades. Retorna on acaba. */
+/** Petjada de Pas a pas (la de la icona), de `size` punts d'alt, amb el quadre a (x, y). */
+function pdfFootMark(page: PdfPage, x: number, y: number, size: number, color: Rgb): void {
+  const k = size / 128;
+  const T = FOOT_MARK_T;
+  const m = compose(translate(x, y), compose(scale(k), compose(translate(T.x, T.y), compose(scale(T.sc), compose(rotate(T.rot), scale(T.widen, 1))))));
+  page.shapes(svgShapes(FOOT_BOLD, m, { fill: true, stroke: false }), color);
+}
+
+/**
+ * Capçalera de la primera pàgina (moderna i infantil): clara i fina, amb un filet del color de la guia,
+ * la petjada, el títol, les dades i la il·lustració en traç fi. Gasta poca tinta. Retorna on acaba.
+ */
 function pdfCover(page: PdfPage, guide: Guide, brand: Rgb, M: number, CW: number, kids: boolean): number {
   const d = docText(guide.lang);
   const PW = page.width;
-  const deep = deepOf(brand);
-  const TS = kids ? 27 : 25;
-  const titleLines = wrap(titleOf(guide), TS, CW - 140, true);
-  const pillsY = 52 + titleLines.length * (TS + 4) + 12;
-  const H = pillsY + 18 + 28;
-  // Degradat d'esquerra a dreta (franges fines)
-  const N = 90;
-  for (let k = 0; k < N; k++) page.rect((PW / N) * k, 0, PW / N + 0.6, H, { fill: mix(brand, deep, k / (N - 1)) });
-  const bgAt = (x: number) => mix(brand, deep, Math.min(1, Math.max(0, x / PW)));
-  // Il·lustració (viewBox 300 × 160)
-  const sc = 0.6;
-  const ox = PW - 300 * sc + 2;
-  const oy = H - 160 * sc + 1;
+  const TS = kids ? 25 : 23;
+  const titleLines = wrap(titleOf(guide), TS, CW - 150, true);
+  const top = 30;
+  const pillsY = top + 26 + titleLines.length * (TS + 4) + 8;
+  const H = pillsY + 17 + 18;
+  // Fons molt suau que s'esvaeix cap avall, filet de color a dalt i línia fina a baix
+  const N = 24;
+  for (let k = 0; k < N; k++) page.rect(0, (H / N) * k, PW, H / N + 0.6, { fill: tint(brand, 0.055 * (1 - k / N)) });
+  page.rect(0, 0, PW, 4, { fill: brand });
+  page.line(0, H, PW, H, tint(brand, 0.16), 0.7);
+  // Il·lustració (viewBox 300 × 160), del color de la guia
+  const sc = 0.5;
+  const ox = PW - 300 * sc + 1;
+  const oy = H - 160 * sc;
   const P = (x: number, y: number): [number, number] => [ox + x * sc, oy + y * sc];
-  const artBg = bgAt(PW - 90);
   if (kids) {
-    for (const f of KIDS_FEET) {
+    KIDS_FEET.forEach((f, i) => {
       const [fx, fy] = P(f.x, f.y);
-      pdfFoot(page, fx, fy, f.rot, f.sc * sc, f.left, mix(artBg, WHITE, f.o));
-    }
-    page.shapes(svgShapes(`<path d="${starPath(KIDS_STAR.x, KIDS_STAR.y, KIDS_STAR.r)}"/>`, compose(translate(ox, oy), scale(sc)), { fill: true, stroke: false }), STAR);
-    [[228, 16, 3], [292, 66, 2.5], [286, 14, 2], [222, 60, 2]].forEach(([x, y, r]) => {
+      pdfFoot(page, fx, fy, f.rot, f.sc * sc, f.left, tint(hexToRgb(kidsColor(guide.color, i + 1)), 0.35 + f.o * 0.5));
+    });
+    page.shapes(svgShapes(`<path d="${starPath(KIDS_STAR.x, KIDS_STAR.y, KIDS_STAR.r)}"/>`, compose(translate(ox, oy), scale(sc)), { fill: true, stroke: false }), [0.961, 0.62, 0.043]);
+    ([[228, 16, 3, '#ec4899'], [292, 66, 2.5, '#10b981'], [286, 14, 2, '#3b82f6'], [222, 60, 2, guide.color]] as Array<[number, number, number, string]>).forEach(([x, y, r, c]) => {
       const [cx, cy] = P(x, y);
-      page.circle(cx, cy, r * sc, mix(artBg, WHITE, 0.55));
+      page.circle(cx, cy, r * sc, tint(hexToRgb(c), 0.55));
     });
   } else {
-    page.poly([P(0, 160), P(0, 132), P(60, 132), P(60, 104), P(120, 104), P(120, 76), P(180, 76), P(180, 48), P(300, 48), P(300, 160)], { fill: mix(artBg, WHITE, 0.1) });
-    page.poly([P(8, 132), P(60, 132), P(60, 104), P(120, 104), P(120, 76), P(180, 76), P(180, 48), P(232, 48)], { stroke: mix(artBg, WHITE, 0.32), line: 1.2, dash: [0.1, 4.8] });
-    [[30, 120, 0.35], [90, 92, 0.5], [150, 64, 0.65], [210, 36, 0.8]].forEach(([x, y, o]) => {
+    page.poly([P(0, 160), P(0, 132), P(60, 132), P(60, 104), P(120, 104), P(120, 76), P(180, 76), P(180, 48), P(300, 48), P(300, 160)], { fill: tint(brand, 0.07) });
+    page.poly([P(8, 132), P(60, 132), P(60, 104), P(120, 104), P(120, 76), P(180, 76), P(180, 48), P(232, 48)], { stroke: tint(brand, 0.45), line: 1, dash: [0.1, 4] });
+    [[30, 120, 0.22], [90, 92, 0.38], [150, 64, 0.55], [210, 36, 0.72]].forEach(([x, y, o]) => {
       const [cx, cy] = P(x, y);
-      page.circle(cx, cy, 5.5 * sc, mix(artBg, WHITE, o));
+      page.circle(cx, cy, 5.5 * sc, tint(brand, o));
     });
     const [fx1, fy1] = P(262, 48);
     const [, fy2] = P(262, 8);
-    page.line(fx1, fy1, fx1, fy2, mix(artBg, WHITE, 0.9), 3 * sc);
-    page.poly([P(263.5, 9.5), P(288.5, 18), P(263.5, 26.5)], { fill: mix(artBg, WHITE, 0.9) });
+    page.line(fx1, fy1, fx1, fy2, tint(brand, 0.85), 3 * sc);
+    page.poly([P(263.5, 9.5), P(288.5, 18), P(263.5, 26.5)], { fill: tint(brand, 0.85) });
   }
   // Textos
-  page.text(M, 42, d.kicker.toUpperCase(), 8.5, { bold: true, color: mix(brand, WHITE, 0.82) });
-  let y = 52;
+  pdfFootMark(page, M - 2, top - 1, 14, brand);
+  page.text(M + 13, top + 9, d.kicker.toUpperCase(), 8.5, { bold: true, color: brand });
+  let y = top + 14;
+  const titleColor = mix(brand, INK, 0.6);
   for (const line of titleLines) {
     y += TS;
-    page.text(M, y, line, TS, { bold: true, color: WHITE });
+    page.text(M, y, line, TS, { bold: true, color: titleColor });
     y += 4;
   }
   let px = M;
   const pills = [d.count(stepCount(guide)), d.date(new Date(guide.updatedAt || Date.now())), guide.author.trim()].filter(Boolean);
   for (const t of pills) {
-    const w = textWidth(t, 9, true) + 20;
-    if (px + w > M + CW - 150) break;
-    const bg = bgAt(px + w / 2);
-    page.rect(px, pillsY, w, 18, { fill: mix(bg, WHITE, 0.16), stroke: mix(bg, WHITE, 0.3), line: 0.6, radius: 9 });
-    page.text(px + 10, pillsY + 12.4, t, 9, { bold: true, color: WHITE });
-    px += w + 7;
+    const w = textWidth(t, 8.5, true) + 18;
+    if (px + w > M + CW - 160) break;
+    page.rect(px, pillsY, w, 17, { fill: WHITE, stroke: tint(brand, 0.22), line: 0.6, radius: 8.5 });
+    page.text(px + 9, pillsY + 11.6, t, 8.5, { bold: true, color: mix(brand, [0.2, 0.25, 0.33], 0.5) });
+    px += w + 6;
   }
   return H;
 }
@@ -152,7 +164,8 @@ function pdfCover(page: PdfPage, guide: Guide, brand: Rgb, M: number, CW: number
 function pdfCoverSober(page: PdfPage, guide: Guide, brand: Rgb, M: number, CW: number, top: number): number {
   const d = docText(guide.lang);
   let y = top + 4;
-  page.text(M, y, d.kicker.toUpperCase(), 8.5, { bold: true, color: brand });
+  pdfFootMark(page, M - 2, y - 10, 14, brand);
+  page.text(M + 13, y, d.kicker.toUpperCase(), 8.5, { bold: true, color: brand });
   y += 6;
   for (const line of wrap(titleOf(guide), 22, CW, true)) {
     y += 24;
@@ -182,8 +195,13 @@ export function buildPdf(guide: Guide, images: Images): Blob {
   const BOTTOM = PH - 17 * MM;
   const IND = kids ? 46 : 42; // on comencen el text i la imatge
   const CX = M + (kids ? 17 : 15); // centre de la columna dels números (el camí)
+  const two = guide.columns === 2; // dues columnes: pas 1 | pas 2, a sota pas 3 | pas 4...
+  const GAP = 18;
+  const COLW = (CW - GAP) / 2;
   const TS = kids ? 14 : sober ? 12 : 12.5; // mida de la instrucció
-  const TL = TS * 1.32;
+  const STS = two ? TS - 1.5 : TS; // mida de la instrucció als passos (més petita en dues columnes)
+  const STL = STS * 1.32;
+  const paired = new Set<string>();
   const brand = hexToRgb(guide.color);
   const soft = tint(brand, kids ? 0.12 : 0.09);
   const d = docText(guide.lang);
@@ -220,15 +238,149 @@ export function buildPdf(guide: Guide, images: Images): Blob {
   if (tocH && tocY + tocH < BOTTOM - 120) y += tocH + 18;
 
   let inSection = false;
+
+  /** Mides d'un pas dins d'una amplada (tota la pàgina o una columna); la imatge es pot encongir després. */
+  const measure = (step: Step, W: number) => {
+    const n = nums.get(step.id)!;
+    const text = stepText(step, guide.lang);
+    const sc = kids ? hexToRgb(kidsColor(guide.color, n)) : brand;
+    const lines = wrap(text || ' ', STS, W - IND, true);
+    const textH = Math.max(kids ? 36 : 32, lines.length * STL + 12);
+    const warn = step.note?.kind === 'warn';
+    const label = `${warn ? d.warn : d.tip}:`;
+    const noteLines = step.note?.text.trim() ? wrap(`${label} ${step.note.text.trim()}`, 10, W - IND - 34) : [];
+    const noteH = noteLines.length ? noteLines.length * 13.5 + 14 : 0;
+    const img = images.get(step.id);
+    const BAR_H = st === 'modern' ? (two ? 13 : 16) : 0;
+    const fullW = W - IND;
+    let iw = 0;
+    let ih = 0;
+    if (img) {
+      iw = fullW;
+      ih = (iw * img.h) / img.w;
+      const maxH = (two ? 70 : 90) * MM;
+      if (ih > maxH) {
+        ih = maxH;
+        iw = (ih * img.w) / img.h;
+      }
+    }
+    const fixedH = textH + (noteH ? noteH + 8 : 0) + (img ? BAR_H + 12 : 0);
+    return {
+      step, n, text, sc, lines, textH, warn, label, noteLines, noteH, img, BAR_H, W, fixedH,
+      get iw() { return iw; },
+      get ih() { return ih; },
+      shrinkTo(h: number) {
+        ih = h;
+        iw = Math.min(fullW, (ih * img!.w) / img!.h);
+      },
+    };
+  };
+  type Cell = ReturnType<typeof measure>;
+
+  /** Fa cabre una fila de passos al full: si cal, encongeix una mica les imatges (millor que deixar mig full en blanc) o passa al full següent. */
+  const fitRow = (cells: Cell[], tail: number) => {
+    const need = (c: Cell) => c.fixedH + c.ih;
+    let room = BOTTOM - y - tail;
+    if (!cells.every((c) => need(c) <= room)) {
+      const shrinkable = cells.every((c) => need(c) <= room || (c.img && room - c.fixedH >= c.ih * 0.7));
+      if (shrinkable) cells.forEach((c) => need(c) > room && c.shrinkTo(room - c.fixedH));
+      else if (y > TOP + 1) {
+        newPage();
+        room = BOTTOM - y - tail;
+      }
+    }
+    // Si no hi cap ni en un full en blanc, la imatge s'encongeix
+    cells.forEach((c) => c.img && need(c) > room && c.shrinkTo(Math.max(60, room - c.fixedH)));
+  };
+
+  /** Dibuixa un pas a partir de (X0, top). Retorna on acaba i el radi del número. */
+  const drawStep = (c: Cell, X0: number, top: number): { end: number; R: number } => {
+    const { step, n, text, sc, lines, warn, label, noteLines, noteH, img, BAR_H, W } = c;
+    pos.set(step.id, { page: pages.length - 1, y: top });
+    doc.bookmark(`${n}. ${text.length > 90 ? text.slice(0, 89) + '…' : text}`, pages.length - 1, top - 6, inSection ? 1 : 0);
+    let y = top;
+    const cx = X0 + (CX - M);
+    // Número amb anella i, a sota, la icona del tipus d'acció
+    const R = kids ? 15 : 13;
+    const cy = y + 15;
+    if (sober) {
+      page.circle(cx, cy, R, WHITE);
+      page.rect(cx - R, cy - R, R * 2, R * 2, { stroke: brand, line: 1.3, radius: R });
+      page.text(cx, cy + 4.3, String(n), 11.5, { bold: true, color: brand, align: 'center' });
+    } else {
+      page.circle(cx, cy, R + 4, tint(sc, 0.16));
+      page.circle(cx, cy, R, mix(sc, deepOf(sc), 0.22));
+      page.text(cx, cy + (kids ? 5 : 4.5), String(n), kids ? 14 : 12.5, { bold: true, color: WHITE, align: 'center' });
+    }
+    const kx = cx + R * 0.78;
+    const ky = cy + R * 0.82;
+    page.circle(kx, ky, 7, WHITE);
+    page.rect(kx - 7, ky - 7, 14, 14, { stroke: sober ? LINE : tint(sc, 0.3), line: 0.6, radius: 7 });
+    pdfIcon(page, kindIcon(step), kx, ky, 8.4, sober ? MUTED : sc);
+    // Instrucció
+    let ty = y + 15 + STS * 0.36;
+    if (lines.length > 1) ty = y + STS + 4;
+    for (const line of lines) {
+      page.text(X0 + IND, ty, line, STS, { bold: true, color: INK });
+      ty += STL;
+    }
+    y += c.textH;
+    // Consell o avís
+    if (noteLines.length) {
+      const accent = warn ? WARN : brand;
+      if (sober) page.rect(X0 + IND, y, 2.2, noteH, { fill: accent });
+      else page.rect(X0 + IND, y, W - IND, noteH, { fill: warn ? [1, 0.984, 0.922] : soft, stroke: warn ? [0.992, 0.902, 0.541] : tint(brand, 0.2), line: 0.6, radius: kids ? 10 : 7 });
+      page.circle(X0 + IND + 14, y + 14.5, 6.5, accent);
+      page.text(X0 + IND + 14, y + 17.6, warn ? '!' : 'i', 9, { bold: true, color: WHITE, align: 'center' });
+      let ny = y + 7 + 10.5;
+      noteLines.forEach((l, k) => {
+        const x = X0 + IND + 28;
+        if (k === 0 && l.startsWith(label)) {
+          page.text(x, ny, label, 10, { bold: true, color: INK });
+          page.text(x + textWidth(label + ' ', 10, true), ny, l.slice(label.length + 1), 10, { color: INK });
+        } else page.text(x, ny, l, 10, { color: INK });
+        ny += 13.5;
+      });
+      y += noteH + 8;
+    }
+    // Imatge: dins d'una finestra de navegador (moderna), amb una vora de color (infantil) o simple (sòbria)
+    if (img) {
+      const { iw, ih } = c;
+      const fx = X0 + IND;
+      const fw = iw;
+      const fh = BAR_H + ih;
+      const rad = kids ? 12 : sober ? 2 : 7;
+      if (BAR_H) page.rect(fx, y, fw, fh, { fill: BAR, radius: rad });
+      page.image({ data: img.bytes, pxW: img.w, pxH: img.h }, fx, y + BAR_H, iw, ih, { x: fx, y, w: fw, h: fh, radius: rad });
+      if (BAR_H) {
+        page.line(fx, y + BAR_H, fx + fw, y + BAR_H, FRAME, 0.6);
+        const dot = BAR_H / 6.2;
+        ([[0.988, 0.647, 0.647], [0.988, 0.827, 0.302], [0.525, 0.937, 0.675]] as Rgb[]).forEach((col, k) => page.circle(fx + 10 + k * dot * 3, y + BAR_H / 2, dot, col));
+        const host = hosts.get(step.id);
+        if (host) {
+          const hx = fx + 10 + dot * 9 + 4;
+          const hw = Math.min(textWidth(host, 6.8, true) + 16, fw * 0.6);
+          page.rect(hx, y + (BAR_H - 9) / 2, hw, 9, { fill: WHITE, radius: 4.5 });
+          page.text(hx + 8, y + (BAR_H - 9) / 2 + 7, host.length > 60 ? host.slice(0, 59) + '…' : host, 6.8, { bold: true, color: MUTED });
+        }
+      }
+      if (kids) page.rect(fx, y, fw, fh, { stroke: tint(sc, 0.45), line: 2, radius: rad });
+      else page.rect(fx, y, fw, fh, { stroke: sober ? LINE : FRAME, line: sober ? 0.6 : 0.8, radius: rad });
+      y += fh + 12;
+    }
+    return { end: y, R };
+  };
+
   const isLast = (i: number) => !guide.steps.slice(i + 1).some((s) => !isSection(s));
   /** Alçada mínima d'un pas (amb la imatge tan encongida com es permet): un apartat no es queda sol al final d'un full. */
   const minHeight = (step: Step | undefined): number => {
     if (!step || isSection(step)) return 0;
-    const lines = wrap(stepText(step, guide.lang) || ' ', TS, CW - IND, true).length;
-    const note = step.note?.text.trim() ? wrap(step.note.text.trim(), 10, CW - IND - 34).length * 13.5 + 22 : 0;
+    const W = two ? COLW : CW;
+    const lines = wrap(stepText(step, guide.lang) || ' ', STS, W - IND, true).length;
+    const note = step.note?.text.trim() ? wrap(step.note.text.trim(), 10, W - IND - 34).length * 13.5 + 22 : 0;
     const img = images.get(step.id);
-    const ih = img ? Math.min(90 * MM, ((CW - IND) * img.h) / img.w) * 0.7 + (st === 'modern' ? 16 : 0) + 12 : 0;
-    return Math.max(kids ? 36 : 32, lines * TL + 12) + note + ih;
+    const ih = img ? Math.min((two ? 70 : 90) * MM, ((W - IND) * img.h) / img.w) * 0.7 + (st === 'modern' ? 16 : 0) + 12 : 0;
+    return Math.max(kids ? 36 : 32, lines * STL + 12) + note + ih;
   };
   guide.steps.forEach((step, i) => {
     const text = stepText(step, guide.lang);
@@ -254,117 +406,33 @@ export function buildPdf(guide: Guide, images: Images): Blob {
       y = top + h + 12;
       return;
     }
-    const n = nums.get(step.id)!;
-    const sc = kids ? hexToRgb(kidsColor(guide.color, n)) : brand;
-    const lines = wrap(text || ' ', TS, CW - IND, true);
-    const textH = Math.max(kids ? 36 : 32, lines.length * TL + 12);
-    const warn = step.note?.kind === 'warn';
-    const label = `${warn ? d.warn : d.tip}:`;
-    const noteLines = step.note?.text.trim() ? wrap(`${label} ${step.note.text.trim()}`, 10, CW - IND - 34) : [];
-    const noteH = noteLines.length ? noteLines.length * 13.5 + 14 : 0;
-    const img = images.get(step.id);
-    const BAR_H = st === 'modern' ? 16 : 0;
-    const fullW = CW - IND;
-    let iw = 0;
-    let ih = 0;
-    if (img) {
-      iw = fullW;
-      ih = (iw * img.h) / img.w;
-      const maxH = 90 * MM;
-      if (ih > maxH) {
-        ih = maxH;
-        iw = (ih * img.w) / img.h;
+    // Pas: en una sola columna o, en la disposició de dues columnes, en files de dos (1 | 2, 3 | 4...)
+    if (two) {
+      if (paired.has(step.id)) return;
+      const next = guide.steps[i + 1];
+      const partner = next && !isSection(next) ? next : undefined;
+      const cells = [measure(step, COLW)];
+      if (partner) {
+        cells.push(measure(partner, COLW));
+        paired.add(partner.id);
       }
+      fitRow(cells, isLast(partner ? i + 1 : i) ? 66 : 0);
+      const top = y;
+      const ends = cells.map((c, k) => drawStep(c, M + k * (COLW + GAP), top));
+      y = Math.max(...ends.map((e) => e.end)) + 14;
+      return;
     }
-    // La cloenda sempre va amb l'últim pas, perquè no quedi sola en un full
-    const tail = isLast(i) ? 58 : 0;
-    const fixedH = textH + (noteH ? noteH + 8 : 0) + (img ? BAR_H + 12 : 0) + tail;
-    const room = () => BOTTOM - y - fixedH;
-    const shrinkTo = (h: number) => {
-      ih = h;
-      iw = Math.min(fullW, (ih * img!.w) / img!.h);
-    };
-    if (room() < ih) {
-      // Si hi cap encongint una mica la imatge, millor que deixar mig full en blanc
-      if (img && room() >= ih * 0.7) shrinkTo(room());
-      else if (y > TOP + 1) newPage();
-    }
-    // Si no hi cap ni en un full en blanc, la imatge s'encongeix
-    if (img && room() < ih) shrinkTo(Math.max(60, room()));
+    const c = measure(step, CW);
+    fitRow([c], isLast(i) ? 66 : 0);
     const top = y;
-    pos.set(step.id, { page: pages.length - 1, y: top });
-    doc.bookmark(`${n}. ${text.length > 90 ? text.slice(0, 89) + '…' : text}`, pages.length - 1, top - 6, inSection ? 1 : 0);
-    // Número amb anella i, a sota, la icona del tipus d'acció
-    const R = kids ? 15 : 13;
-    const cy = y + 15;
-    if (sober) {
-      page.circle(CX, cy, R, WHITE);
-      page.rect(CX - R, cy - R, R * 2, R * 2, { stroke: brand, line: 1.3, radius: R });
-      page.text(CX, cy + 4.3, String(n), 11.5, { bold: true, color: brand, align: 'center' });
-    } else {
-      page.circle(CX, cy, R + 4, tint(sc, 0.16));
-      page.circle(CX, cy, R, mix(sc, deepOf(sc), 0.22));
-      page.text(CX, cy + (kids ? 5 : 4.5), String(n), kids ? 14 : 12.5, { bold: true, color: WHITE, align: 'center' });
-    }
-    const kx = CX + R * 0.78;
-    const ky = cy + R * 0.82;
-    page.circle(kx, ky, 7, WHITE);
-    page.rect(kx - 7, ky - 7, 14, 14, { stroke: sober ? LINE : tint(sc, 0.3), line: 0.6, radius: 7 });
-    pdfIcon(page, kindIcon(step), kx, ky, 8.4, sober ? MUTED : sc);
-    // Instrucció
-    let ty = y + 15 + TS * 0.36;
-    if (lines.length > 1) ty = y + TS + 4;
-    for (const line of lines) {
-      page.text(M + IND, ty, line, TS, { bold: true, color: INK });
-      ty += TL;
-    }
-    y += textH;
-    // Consell o avís
-    if (noteLines.length) {
-      const accent = warn ? WARN : brand;
-      if (sober) page.rect(M + IND, y, 2.2, noteH, { fill: accent });
-      else page.rect(M + IND, y, CW - IND, noteH, { fill: warn ? [1, 0.984, 0.922] : soft, stroke: warn ? [0.992, 0.902, 0.541] : tint(brand, 0.2), line: 0.6, radius: kids ? 10 : 7 });
-      page.circle(M + IND + 14, y + 14.5, 6.5, accent);
-      page.text(M + IND + 14, y + 17.6, warn ? '!' : 'i', 9, { bold: true, color: WHITE, align: 'center' });
-      let ny = y + 7 + 10.5;
-      noteLines.forEach((l, k) => {
-        const x = M + IND + 28;
-        if (k === 0 && l.startsWith(label)) {
-          page.text(x, ny, label, 10, { bold: true, color: INK });
-          page.text(x + textWidth(label + ' ', 10, true), ny, l.slice(label.length + 1), 10, { color: INK });
-        } else page.text(x, ny, l, 10, { color: INK });
-        ny += 13.5;
-      });
-      y += noteH + 8;
-    }
-    // Imatge: dins d'una finestra de navegador (moderna), amb una vora de color (infantil) o simple (sòbria)
-    if (img) {
-      const fx = M + IND;
-      const fw = iw;
-      const fh = BAR_H + ih;
-      const rad = kids ? 12 : sober ? 2 : 7;
-      if (BAR_H) page.rect(fx, y, fw, fh, { fill: BAR, radius: rad });
-      page.image({ data: img.bytes, pxW: img.w, pxH: img.h }, fx, y + BAR_H, iw, ih, { x: fx, y, w: fw, h: fh, radius: rad });
-      if (BAR_H) {
-        page.line(fx, y + BAR_H, fx + fw, y + BAR_H, FRAME, 0.6);
-        ([[0.988, 0.647, 0.647], [0.988, 0.827, 0.302], [0.525, 0.937, 0.675]] as Rgb[]).forEach((c, k) => page.circle(fx + 10 + k * 8, y + BAR_H / 2, 2.6, c));
-        const host = hosts.get(step.id);
-        if (host) {
-          const hw = Math.min(textWidth(host, 6.8, true) + 16, fw * 0.6);
-          page.rect(fx + 38, y + 3.5, hw, 9, { fill: WHITE, radius: 4.5 });
-          page.text(fx + 46, y + 10.5, host.length > 60 ? host.slice(0, 59) + '…' : host, 6.8, { bold: true, color: MUTED });
-        }
-      }
-      if (kids) page.rect(fx, y, fw, fh, { stroke: tint(sc, 0.45), line: 2, radius: rad });
-      else page.rect(fx, y, fw, fh, { stroke: sober ? LINE : FRAME, line: sober ? 0.6 : 0.8, radius: rad });
-      y += fh + 12;
-    }
+    const { end, R } = drawStep(c, M, top);
+    y = end;
     // Camí fins al pas següent (o fins a la cloenda): punts, petjades o una línia fina
     const from = top + R + 21;
     const to = Math.min(y + 10, BOTTOM);
     if (kids) {
       let k = 0;
-      for (let fy = from + 8; fy < to - 6; fy += 26, k++) pdfFoot(page, CX + (k % 2 ? -4.2 : 4.2), fy, 180, 0.17, k % 2 === 0, tint(sc, 0.45));
+      for (let fy = from + 8; fy < to - 6; fy += 26, k++) pdfFoot(page, CX + (k % 2 ? -4.2 : 4.2), fy, 180, 0.17, k % 2 === 0, tint(c.sc, 0.45));
     } else if (sober) page.line(CX, top + R + 18, CX, to - 2, LINE, 0.8);
     else page.line(CX, top + 36, CX, to, tint(brand, 0.42), 1.4, [0.1, 4.2]);
     y += 14;
@@ -389,6 +457,26 @@ export function buildPdf(guide: Guide, images: Images): Blob {
       page.text(M + IND + 14, y + 19, d.doneTitle, kids ? 14 : 13, { bold: true, color: INK });
       page.text(M + IND + 14, y + 33.5, d.doneText, 10, { color: [0.28, 0.33, 0.41] });
     }
+  }
+
+  // Menció final, discreta i centrada: amb quina extensió s'ha fet la guia i on trobar-la
+  {
+    const SZ = 8;
+    const sep = '  ·  ';
+    const w1 = textWidth(d.madeWith, SZ);
+    const w2 = textWidth(sep, SZ);
+    const w3 = textWidth(HOME_SHORT, SZ, true);
+    const total = 11 + 4 + w1 + w2 + w3;
+    const by = Math.min(y + (stepCount(guide) ? 66 : 14), BOTTOM + 4);
+    let x = M + (CW - total) / 2;
+    pdfFootMark(page, x, by - 9, 11, tint(brand, 0.75));
+    x += 15;
+    page.text(x, by, d.madeWith, SZ, { color: [0.58, 0.64, 0.72] });
+    x += w1;
+    page.text(x, by, sep, SZ, { color: [0.58, 0.64, 0.72] });
+    x += w2;
+    page.text(x, by, HOME_SHORT, SZ, { bold: true, color: mix(brand, [0.2, 0.25, 0.33], 0.3) });
+    page.link(x - 1, by - 8, w3 + 2, 11, HOME_LINK);
   }
 
   // Índex, amb enllaços a cada pas i el número de pàgina
@@ -462,9 +550,6 @@ export function buildDocx(guide: Guide, images: Images): Blob {
     '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>',
   ];
   const body: string[] = [];
-  // Capçalera: tres paràgrafs amb el mateix fons i la mateixa vora formen una sola franja de color
-  const band = (after: number, sides: string[]) =>
-    `<w:pPr><w:keepNext/><w:pBdr>${sides.map((side) => `<w:${side} w:val="single" w:sz="4" w:space="${side === 'top' || side === 'bottom' ? 14 : 12}" w:color="${color}"/>`).join('')}</w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="${color}"/><w:ind w:left="284" w:right="284"/><w:spacing w:before="0" w:after="${after}"/></w:pPr>`;
   const st = styleOf(guide);
   if (st === 'sober') {
     // Sòbria: sense fons de color, amb una línia del color de la guia a sota
@@ -472,29 +557,31 @@ export function buildDocx(guide: Guide, images: Images): Blob {
     body.push(`<w:p><w:pPr><w:keepNext/><w:spacing w:after="60"/></w:pPr>${run(titleOf(guide), { bold: true, color: '111827', size: 44 })}</w:p>`);
     body.push(`<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="12" w:space="8" w:color="${color}"/></w:pBdr></w:pPr>${run(metaLine(guide), { color: '64748B', size: 19 })}</w:p>`);
   } else {
-    body.push(`<w:p>${band(60, ['top', 'left', 'right'])}${run(d.kicker.toUpperCase(), { bold: true, color: 'EDE9FE', size: 17, spacing: 30 })}</w:p>`);
-    body.push(`<w:p>${band(100, ['left', 'right'])}${run(titleOf(guide), { bold: true, color: 'FFFFFF', size: st === 'kids' ? 50 : 46 })}</w:p>`);
-    body.push(`<w:p>${band(0, ['left', 'bottom', 'right'])}${run(metaLine(guide), { color: 'FFFFFF', size: 19 })}</w:p>`);
+    // Moderna i infantil: clara i fina, amb un filet del color de la guia a dalt i una línia suau a baix
+    const deepHex = mix(hexToRgb(guide.color), [0.07, 0.09, 0.16], 0.6).map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+    body.push(`<w:p><w:pPr><w:keepNext/><w:pBdr><w:top w:val="single" w:sz="24" w:space="10" w:color="${color}"/></w:pBdr><w:spacing w:after="40"/></w:pPr>${run(d.kicker.toUpperCase(), { bold: true, color, size: 17, spacing: 30 })}</w:p>`);
+    body.push(`<w:p><w:pPr><w:keepNext/><w:spacing w:after="80"/></w:pPr>${run(titleOf(guide), { bold: true, color: deepHex, size: st === 'kids' ? 48 : 44 })}</w:p>`);
+    body.push(`<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="4" w:space="8" w:color="${softHex(guide.color, 0.3)}"/></w:pBdr></w:pPr>${run(metaLine(guide), { color: '64748B', size: 19 })}</w:p>`);
   }
   body.push(`<w:p><w:pPr><w:spacing w:after="160"/></w:pPr></w:p>`);
   if (guide.intro.trim()) for (const para of guide.intro.trim().split(/\n+/)) body.push(`<w:p><w:pPr><w:spacing w:after="160"/></w:pPr>${run(para, { color: '334155', size: 23 })}</w:p>`);
   let n = 0;
   const nums = numbering(guide);
-  guide.steps.forEach((step) => {
+  const two = guide.columns === 2;
+  /** Paràgrafs d'un pas: el número i la instrucció, el consell i la imatge. En dues columnes, més estrets. */
+  const stepXml = (step: Step): string => {
     const text = stepText(step, guide.lang);
-    if (isSection(step)) {
-      body.push(`<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:keepNext/>${st === 'sober' ? `<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="4" w:color="${color}"/></w:pBdr>` : st === 'kids' ? `<w:shd w:val="clear" w:color="auto" w:fill="${softHex(guide.color)}"/>` : ''}</w:pPr>${run(text.trim() || '…', { bold: true, color: st === 'sober' ? '111827' : color })}</w:p>`);
-      return;
-    }
     const i = nums.get(step.id)! - 1;
+    const ind = two ? 567 : 680;
+    const out: string[] = [];
     const numColor = st === 'kids' ? kidsColor(guide.color, i + 1).replace('#', '').toUpperCase() : color;
-    body.push(
-      `<w:p><w:pPr><w:pStyle w:val="Heading2"/><w:keepNext/><w:tabs><w:tab w:val="left" w:pos="680"/></w:tabs><w:ind w:left="680" w:hanging="680"/></w:pPr>${st === 'sober' ? run(`${i + 1}.`, { bold: true, color }) : run(`\u00a0${i + 1}\u00a0`, { bold: true, color: 'FFFFFF', shade: numColor })}<w:r><w:tab/></w:r>${run(text, { bold: true, ...(st === 'kids' ? { size: 28 } : {}) })}</w:p>`,
+    out.push(
+      `<w:p><w:pPr><w:pStyle w:val="Heading2"/><w:keepNext/><w:tabs><w:tab w:val="left" w:pos="${ind}"/></w:tabs><w:ind w:left="${ind}" w:hanging="${ind}"/></w:pPr>${st === 'sober' ? run(`${i + 1}.`, { bold: true, color }) : run(` ${i + 1} `, { bold: true, color: 'FFFFFF', shade: numColor })}<w:r><w:tab/></w:r>${run(text, { bold: true, ...(st === 'kids' ? { size: two ? 24 : 28 } : two ? { size: 21 } : {}) })}</w:p>`,
     );
     if (step.note?.text.trim()) {
       const warn = step.note.kind === 'warn';
-      body.push(
-        `<w:p><w:pPr><w:keepNext/><w:ind w:left="680"/><w:shd w:val="clear" w:color="auto" w:fill="${warn ? 'FEF3C7' : 'F1EDFE'}"/><w:pBdr><w:left w:val="single" w:sz="18" w:space="6" w:color="${warn ? 'D97706' : color}"/></w:pBdr></w:pPr>${run(`${warn ? d.warn : d.tip}: `, { bold: true })}${run(step.note.text.trim())}</w:p>`,
+      out.push(
+        `<w:p><w:pPr><w:keepNext/><w:ind w:left="${ind}"/><w:shd w:val="clear" w:color="auto" w:fill="${warn ? 'FEF3C7' : 'F1EDFE'}"/><w:pBdr><w:left w:val="single" w:sz="18" w:space="6" w:color="${warn ? 'D97706' : color}"/></w:pBdr></w:pPr>${run(`${warn ? d.warn : d.tip}: `, { bold: true })}${run(step.note.text.trim())}</w:p>`,
       );
     }
     const img = images.get(step.id);
@@ -504,21 +591,61 @@ export function buildDocx(guide: Guide, images: Images): Blob {
       const file = `pas-${String(i + 1).padStart(2, '0')}.jpeg`;
       media.push({ name: `word/media/${file}`, data: img.bytes });
       rels.push(`<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${file}"/>`);
-      let cx = maxW;
+      const mw = two ? 7.2 * EMU_CM : maxW;
+      const mh = two ? 6 * EMU_CM : maxH;
+      let cx = mw;
       let cy = Math.round((cx * img.h) / img.w);
-      if (cy > maxH) {
-        cy = maxH;
+      if (cy > mh) {
+        cy = mh;
         cx = Math.round((cy * img.w) / img.h);
       }
-      body.push(
-        `<w:p><w:pPr><w:ind w:left="680"/><w:spacing w:after="360"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="${xml(d.stepN(i + 1))}" descr="${xml(text)}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="${file}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:ln w="9525"><a:solidFill><a:srgbClr val="D6DEE8"/></a:solidFill></a:ln></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`,
+      out.push(
+        `<w:p><w:pPr><w:ind w:left="${ind}"/><w:spacing w:after="${two ? 240 : 360}"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="${xml(d.stepN(i + 1))}" descr="${xml(text)}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="${file}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:ln w="9525"><a:solidFill><a:srgbClr val="D6DEE8"/></a:solidFill></a:ln></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`,
       );
-    } else body.push('<w:p/>');
+    } else out.push('<w:p/>');
+    return out.join('');
+  };
+  // Dues columnes: una taula sense vores per a cada tram entre apartats, amb dos passos a cada fila (1 | 2, 3 | 4...)
+  const HALF = 4933;
+  const cell = (x: string) => `<w:tc><w:tcPr><w:tcW w:w="${HALF}" w:type="dxa"/></w:tcPr>${x || '<w:p/>'}</w:tc>`;
+  let row: Step[] = [];
+  let rows: string[] = [];
+  const flushRows = () => {
+    if (row.length) rows.push(`<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(stepXml(row[0]))}${cell(row[1] ? stepXml(row[1]) : '')}</w:tr>`);
+    row = [];
+    if (rows.length)
+      body.push(
+        `<w:tbl><w:tblPr><w:tblW w:w="${HALF * 2}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="284" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="${HALF}"/><w:gridCol w:w="${HALF}"/></w:tblGrid>${rows.join('')}</w:tbl><w:p/>`,
+      );
+    rows = [];
+  };
+  guide.steps.forEach((step) => {
+    const text = stepText(step, guide.lang);
+    if (isSection(step)) {
+      if (two) flushRows();
+      body.push(`<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:keepNext/>${st === 'sober' ? `<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="4" w:color="${color}"/></w:pBdr>` : st === 'kids' ? `<w:shd w:val="clear" w:color="auto" w:fill="${softHex(guide.color)}"/>` : ''}</w:pPr>${run(text.trim() || '…', { bold: true, color: st === 'sober' ? '111827' : color })}</w:p>`);
+      return;
+    }
+    if (!two) {
+      body.push(stepXml(step));
+      return;
+    }
+    row.push(step);
+    if (row.length === 2) {
+      rows.push(`<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(stepXml(row[0]))}${cell(stepXml(row[1]))}</w:tr>`);
+      row = [];
+    }
   });
+  if (two) flushRows();
   if (stepCount(guide))
     body.push(
       `<w:p><w:pPr><w:keepLines/><w:ind w:left="680"/><w:pBdr>${['top', 'left', 'bottom', 'right'].map((side) => `<w:${side} w:val="single" w:sz="4" w:space="8" w:color="F1EDFE"/>`).join('')}</w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="F1EDFE"/><w:spacing w:before="120"/></w:pPr>${run(st === 'kids' ? '\u2605 ' : '\u2713 ', { bold: true, color, size: 28 })}${run(d.doneTitle, { bold: true, size: 26 })}<w:r><w:br/></w:r>${run(d.doneText, { color: '475569' })}</w:p>`,
     );
+  // Menció final, discreta i centrada, amb l'enllaç a la web de Pas a pas
+  rels.push(`<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${HOME_LINK}" TargetMode="External"/>`);
+  body.push(
+    `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="480"/></w:pPr>${run(`${d.madeWith} · `, { color: '94A3B8', size: 16 })}<w:hyperlink r:id="rId3">${run(HOME_SHORT, { bold: true, color, size: 16 })}</w:hyperlink></w:p>`,
+  );
   const document =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body.join('')}` +
     `<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1020" w:right="1020" w:bottom="1020" w:left="1020" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
@@ -627,12 +754,14 @@ html { scroll-behavior: smooth; }
 body { margin: 0; background: #f3f1f9; color: #111827; font: 16px/1.5 Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 main { max-width: 880px; margin: 34px auto; background: #fff; border-radius: 22px; box-shadow: 0 1px 2px rgba(17,24,39,.05), 0 18px 50px rgba(46,16,101,.1); }
 .ico { flex-shrink: 0; display: block; }
-header { position: relative; overflow: hidden; border-radius: 22px 22px 0 0; padding: 34px 44px 30px; color: #fff; background: radial-gradient(520px 260px at 92% -30%, rgba(255,255,255,.2), transparent 70%), linear-gradient(135deg, var(--c), var(--deep)); }
-.cover-art { position: absolute; right: -6px; bottom: -2px; width: 300px; height: 160px; }
-.kicker { position: relative; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: rgba(255,255,255,.86); }
-h1 { position: relative; margin: 0; max-width: calc(100% - 210px); font-size: 36px; line-height: 1.15; letter-spacing: -.02em; }
-.meta { position: relative; display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100% - 230px); margin-top: 16px; }
-.pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 9px; border-radius: 99px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.24); font-size: 13px; font-weight: 600; }
+header { position: relative; overflow: hidden; border-radius: 22px 22px 0 0; padding: 28px 44px 24px; color: #111827; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 6%, #fff), #fff 88%); box-shadow: inset 0 4px 0 var(--c); border-bottom: 1px solid color-mix(in srgb, var(--c) 14%, #e5e7eb); }
+.cover-art { position: absolute; right: -2px; bottom: 0; width: 225px; height: 120px; color: var(--c); }
+.foot-mark { display: block; flex-shrink: 0; }
+.kicker { position: relative; margin: 0 0 8px; display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--c); }
+h1 { position: relative; margin: 0; max-width: calc(100% - 220px); font-size: 34px; line-height: 1.15; letter-spacing: -.02em; color: color-mix(in srgb, var(--c) 40%, #111827); }
+.meta { position: relative; display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100% - 230px); margin-top: 14px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 8px; border-radius: 99px; background: #fff; border: 1px solid color-mix(in srgb, var(--c) 20%, #fff); color: color-mix(in srgb, var(--c) 50%, #334155); font-size: 13px; font-weight: 600; }
+.pill .ico { color: var(--c); }
 .content { padding: 26px 44px 34px; }
 .intro { margin: 0 0 10px; font-size: 17px; line-height: 1.6; color: #334155; white-space: pre-line; }
 .toc { margin: 14px 0 8px; padding: 14px 18px 12px; border-radius: 16px; background: #faf9fd; border: 1px solid #ebe7f5; }
@@ -680,15 +809,17 @@ ol.steps { list-style: none; margin: 0; padding: 0; }
 .finish div { padding: 13px 18px; border-radius: 14px; background: var(--soft); }
 .finish strong { display: block; font-size: 18px; }
 .finish span { color: #475569; font-size: 15px; }
-footer { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 44px 26px; color: #94a3b8; font-size: 13px; }
-footer .ico { color: var(--c); }
+footer { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0 44px; padding: 16px 0 24px; border-top: 1px solid #eef0f4; color: #94a3b8; font-size: 12.5px; }
+footer .foot-mark { color: var(--c); opacity: .8; }
+footer a { color: color-mix(in srgb, var(--c) 70%, #334155); font-weight: 600; text-decoration: none; }
+footer a:hover { text-decoration: underline; }
 /* Estil sobri: per imprimir, sense fons de color */
 .st-sober body, body.st-sober { background: #f5f5f7; }
 .st-sober main { box-shadow: 0 1px 3px rgba(15,23,42,.08); border-radius: 12px; }
-.st-sober header { background: #fff; color: #111827; border-radius: 12px 12px 0 0; padding-bottom: 22px; border-bottom: 2px solid var(--c); margin: 0 44px; padding-left: 0; padding-right: 0; }
+.st-sober header { background: #fff; box-shadow: none; color: #111827; border-radius: 12px 12px 0 0; padding-bottom: 22px; border-bottom: 2px solid var(--c); margin: 0 44px; padding-left: 0; padding-right: 0; }
 .st-sober .kicker { color: var(--c); }
 .st-sober h1, .st-sober .meta { max-width: none; }
-.st-sober h1 { font-size: 32px; }
+.st-sober h1 { font-size: 32px; color: #111827; }
 .st-sober .pill { background: none; border: 0; padding: 0 10px 0 0; color: #64748b; }
 .st-sober .num { background: #fff; color: var(--c); border: 2px solid var(--c); box-shadow: none; width: 40px; height: 40px; font-size: 17px; }
 .st-sober .kind { color: #64748b; box-shadow: 0 0 0 1px #cbd5e1; }
@@ -720,16 +851,29 @@ footer .ico { color: var(--c); }
 .st-kids .finish { grid-template-columns: 58px 1fr; }
 .st-kids .finish div { border-radius: 18px; }
 .st-kids .finish strong { font-size: 21px; }
-@media (max-width: 640px) { main { margin: 0; border-radius: 0; } header { border-radius: 0; padding: 24px 18px 22px; } h1 { font-size: 27px; max-width: none; } .meta { max-width: none; } .cover-art { width: 190px; height: 101px; opacity: .55; } .content { padding: 18px 18px 24px; } .step, .finish, .st-kids .step, .st-kids .finish { grid-template-columns: 40px 1fr; gap: 10px; } .num, .st-kids .num, .st-sober .num { width: 34px; height: 34px; font-size: 14px; } .kind { width: 18px; height: 18px; right: -8px; bottom: -6px; } .kind .ico { width: 11px; height: 11px; } .rail::before { top: 40px; } .badge { width: 38px; height: 38px; } .toc ol.two { columns: 1; } .st-sober header { margin: 0 18px; } .st-kids h1 { font-size: 29px; } .st-kids .text { font-size: 18px; } .st-kids .rail::before { top: 44px; } }
+/* Dues columnes: pas 1 | pas 2, a sota pas 3 | pas 4... */
+.cols-2 main { max-width: 1000px; }
+.cols-2 ol.steps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 26px; align-items: start; }
+.cols-2 .section { grid-column: 1 / -1; }
+.cols-2 .step, .cols-2 .finish, .cols-2.st-kids .step, .cols-2.st-kids .finish { grid-template-columns: 42px 1fr; gap: 10px; }
+.cols-2 .rail::before { display: none; }
+.cols-2 .num, .cols-2.st-kids .num, .cols-2.st-sober .num { width: 36px; height: 36px; font-size: 15px; }
+.cols-2 .kind { width: 19px; height: 19px; } .cols-2 .kind .ico { width: 11px; height: 11px; }
+.cols-2 .text, .cols-2.st-kids .text { font-size: 15.5px; margin-top: 6px; }
+.cols-2 .shot { margin-top: 10px; border-radius: 10px; }
+.cols-2 .bar { height: 22px; } .cols-2 .bar i { width: 8px; height: 8px; } .cols-2 .addr { height: 16px; font-size: 10.5px; }
+@media (max-width: 760px) { .cols-2 ol.steps { display: block; } }
+@media print { .cols-2 .shot img { max-height: 70mm; } }
+@media (max-width: 640px) { main { margin: 0; border-radius: 0; } header { border-radius: 0; padding: 24px 18px 22px; } h1 { font-size: 27px; max-width: none; } .meta { max-width: none; } .cover-art { width: 150px; height: 80px; opacity: .45; } footer { margin: 0 18px; } .content { padding: 18px 18px 24px; } .step, .finish, .st-kids .step, .st-kids .finish { grid-template-columns: 40px 1fr; gap: 10px; } .num, .st-kids .num, .st-sober .num { width: 34px; height: 34px; font-size: 14px; } .kind { width: 18px; height: 18px; right: -8px; bottom: -6px; } .kind .ico { width: 11px; height: 11px; } .rail::before { top: 40px; } .badge { width: 38px; height: 38px; } .toc ol.two { columns: 1; } .st-sober header { margin: 0 18px; } .st-kids h1 { font-size: 29px; } .st-kids .text { font-size: 18px; } .st-kids .rail::before { top: 44px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .ping { display: none; } }
 @media print { html { scroll-behavior: auto; } body { background: #fff; } main { margin: 0; box-shadow: none; border-radius: 0; max-width: none; } header { border-radius: 14px; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .num, .badge, .kind, .note, .finish div, .bar, .toc, .section h2, .rail::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .shot { box-shadow: none; } .shot img { max-height: 120mm; width: auto; max-width: 100%; margin: 0 auto; } .ping { display: none; } }
 </style>
 </head>
-<body class="st-${st}">
+<body class="st-${st}${guide.columns === 2 ? ' cols-2' : ''}">
 <main>
 <header>
-${coverArt(st)}
-<p class="kicker">${icon('steps', 16)}<span>${html(d.kicker)}</span></p>
+${coverArt(st, c)}
+<p class="kicker">${footMark(18)}<span>${html(d.kicker)}</span></p>
 <h1>${html(titleOf(guide))}</h1>
 <div class="meta">${pills}</div>
 </header>
@@ -741,7 +885,7 @@ ${steps}
 </ol>
 ${stepCount(guide) ? `<div class="finish"><span class="badge">${icon(st === 'kids' ? 'star' : 'flag', 22)}</span><div><strong>${html(d.doneTitle)}</strong><span>${html(d.doneText)}</span></div></div>` : ''}
 </div>
-<footer>${icon('steps', 15)}<span>${html(d.madeWith)}</span></footer>
+<footer>${footMark(16)}<span>${html(d.madeWith)}</span><span aria-hidden="true">·</span><a href="${HOME_LINK}">${HOME_SHORT}</a></footer>
 </main>
 </body>
 </html>
@@ -774,7 +918,7 @@ export function buildMarkdownZip(guide: Guide, images: Images): Blob {
     }
   });
   if (stepCount(guide)) out.push(`**${mdEscape(d.doneTitle)}** ${mdEscape(d.doneText)}`, '');
-  out.push('---', '', `*${d.madeWith}*`, '');
+  out.push('---', '', `*${d.madeWith} · [${HOME_SHORT}](${HOME_LINK})*`, '');
   return makeZip([{ name: fileName(guide, 'md'), data: out.join('\n') }, ...files]);
 }
 
@@ -813,6 +957,8 @@ export function buildClipboard(guide: Guide, images: Images): { html: string; te
     parts.push(`<p><b><span style="color:${c}">✓</span> ${html(d.doneTitle)}</b> ${html(d.doneText)}</p>`);
     plain.push('', `${d.doneTitle} ${d.doneText}`);
   }
+  parts.push(`<p style="color:#94a3b8;font-size:11px">${html(d.madeWith)} · <a href="${HOME_LINK}" style="color:${c}">${HOME_SHORT}</a></p>`);
+  plain.push('', `${d.madeWith} · ${HOME_LINK}`);
   return { html: parts.join('\n'), text: plain.join('\n') };
 }
 

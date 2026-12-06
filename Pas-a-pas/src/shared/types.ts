@@ -17,7 +17,7 @@ export type Target = 'button' | 'link' | 'field' | 'list' | 'checkbox' | 'radio'
 export interface StepImageEdits {
   /** Enquadrament triat a mà (px CSS de la finestra). */
   crop?: Rect;
-  /** Zones amagades (px CSS de la finestra). Es pixelen de manera irreversible en exportar. */
+  /** Zones amagades (px CSS de la finestra). Es difuminen de manera irreversible en exportar. */
   hides: Rect[];
   /** Marca dibuixada a mà; substitueix la marca automàtica del clic. */
   mark?: Rect;
@@ -80,6 +80,8 @@ export interface Guide {
   author: string;
   /** Estil de la guia (si no n'hi ha, modern). */
   style?: GuideStyle;
+  /** Disposició: una columna (per defecte) o dues, amb els passos d'esquerra a dreta (1 | 2, a sota 3 | 4...). */
+  columns?: 1 | 2;
   /** Miniatura per a la biblioteca. */
   thumb?: Blob;
   /** La guia encara s'està enregistrant. */

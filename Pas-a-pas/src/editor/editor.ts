@@ -16,7 +16,7 @@ import type { ExportFormat, Guide, GuideStyle, Step } from '../shared/types';
 import { escapeHtml, initLang, mountChrome, onBeforeLangReload } from '../shared/ui';
 import { LANGUAGES, applyI18n, t, type MsgKey } from '../i18n';
 import { docText } from '../core/docText';
-import { FEET_MASK, coverArt, hostsOf, isSection, kidsColor, kindIcon, numbering, stepCount, styleOf } from '../core/guideStyle';
+import { FEET_MASK, HOME_LINK, HOME_SHORT, coverArt, footMark, hostsOf, isSection, kidsColor, kindIcon, numbering, stepCount, styleOf } from '../core/guideStyle';
 import { autoText, stepText } from '../core/describe';
 import { canvasToBlob, renderStep } from '../core/render';
 import { buildClipboard, buildDocx, buildGuideFile, buildHtml, buildMarkdownZip, buildPdf, fileName, prepareImages } from '../core/export';
@@ -195,7 +195,9 @@ function applyLook(): void {
   const sheet = $('sheet');
   sheet.classList.remove('st-modern', 'st-sober', 'st-kids');
   sheet.classList.add(`st-${st}`);
-  $('coverArt').innerHTML = coverArt(st);
+  sheet.classList.toggle('cols-2', guide.columns === 2);
+  $('colsSeg').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(guide.columns === 2 ? 2 : 1))));
+  $('coverArt').innerHTML = coverArt(st, guide.color);
   $('finishIcon').innerHTML = icon(st === 'kids' ? 'star' : 'flag', 22);
   $('styleSeg').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === st)));
   ($('showMark') as HTMLInputElement).checked = guide.showMark;
@@ -243,6 +245,13 @@ function bindLook(): void {
       commit();
     }),
   );
+  $('colsSeg').querySelectorAll<HTMLButtonElement>('button').forEach((b) =>
+    b.addEventListener('click', () => {
+      guide.columns = b.dataset.v === '2' ? 2 : 1;
+      applyLook();
+      commit();
+    }),
+  );
   $('modeSeg').querySelectorAll<HTMLButtonElement>('button').forEach((b) =>
     b.addEventListener('click', () => {
       guide.imageMode = b.dataset.v as Guide['imageMode'];
@@ -280,6 +289,8 @@ function renderMeta(): void {
   if (guide.author) pills.push(['user', guide.author]);
   $('meta').innerHTML = pills.map(([i, txt]) => `<span class="pill">${icon(i, 15)}<span>${escapeHtml(txt)}</span></span>`).join('');
   $('kicker').textContent = d.kicker;
+  $('kickFoot').innerHTML = footMark(18);
+  $('credit').innerHTML = `${footMark(16)}<span>${escapeHtml(d.madeWith)}</span><span aria-hidden="true">·</span><a href="${HOME_LINK}" target="_blank" rel="noopener noreferrer">${HOME_SHORT}</a>`;
   $('doneTitle').textContent = d.doneTitle;
   $('doneText').textContent = d.doneText;
   $('finish').hidden = !stepCount(guide);
@@ -432,7 +443,8 @@ function shotFigure(step: Step, n: number): HTMLElement {
   const host = hostsOf(guide).get(step.id);
   fig.innerHTML = `<div class="bar" aria-hidden="true"><i></i><i></i><i></i>${host ? `<span class="addr">${icon('lock', 11)}<span>${escapeHtml(host)}</span></span>` : ''}</div><img alt="" />
     <div class="shot-tools">
-      <button type="button" data-a="edit">${icon('crop', 15)}<span>${t('ed_editImage')}</span></button>
+      <button type="button" data-a="edit" title="${t('ed_editImage')}">${icon('crop', 15)}<span>${t('ed_editImage')}</span></button>
+      <button type="button" data-a="hide" title="${t('ed_hideInfo')}">${icon('hide', 15)}<span>${t('ed_hideInfo')}</span></button>
       ${zoomable ? `<button type="button" data-a="full">${icon(isFull ? 'shrink' : 'expand', 15)}<span>${t(isFull ? 'ed_zoomImage' : 'ed_fullImage')}</span></button>` : ''}
       <button type="button" data-a="replace" title="${t('ed_replaceImage')}" aria-label="${t('ed_replaceImage')}">${icon('upload', 15)}</button>
       <button type="button" data-a="remove" title="${t('ed_removeImage')}" aria-label="${t('ed_removeImage')}">${icon('noimage', 15)}</button>
@@ -444,6 +456,7 @@ function shotFigure(step: Step, n: number): HTMLElement {
     b.addEventListener('click', () => {
       const a = b.dataset.a;
       if (a === 'edit') void editImage(step, n);
+      else if (a === 'hide') void editImage(step, n, 'hide');
       else if (a === 'full') {
         step.edits = { hides: [], ...step.edits, full: !step.edits?.full };
         commit();
@@ -488,10 +501,10 @@ function refreshImages(): void {
   });
 }
 
-async function editImage(step: Step, n: number): Promise<void> {
+async function editImage(step: Step, n: number, start?: 'crop' | 'hide' | 'mark'): Promise<void> {
   const blob = step.shot ? await getShot(step.shot) : undefined;
   if (!blob) return;
-  const edits = await openImageEditor(step, blob, n);
+  const edits = await openImageEditor(step, blob, n, start);
   if (!edits) return;
   step.edits = edits;
   commit();

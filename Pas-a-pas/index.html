@@ -110,11 +110,11 @@
       .thumbs img { width: 100%; height: auto; aspect-ratio: 16 / 10; display: block; }
 
       .mock { line-height: 1.35; aspect-ratio: auto; background: #fff; }
-      .mock-cover { position: relative; overflow: hidden; padding: 20px 24px 18px; color: #fff; background: radial-gradient(circle at 12% 0, rgba(255,255,255,.22), transparent 45%), linear-gradient(135deg, #7c3aed, #3b1a78); }
-      .mock-cover small { display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.85; }
-      .mock-cover b { display: block; font-size: 1.3rem; margin: 4px 0 8px; max-width: 70%; }
-      .mock-cover i { font-style: normal; display: inline-block; font-size: 0.74rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); }
-      .mock-cover svg { position: absolute; right: -4px; bottom: -6px; width: 140px; opacity: 0.9; }
+      .mock-cover { position: relative; overflow: hidden; padding: 18px 24px 16px; color: #1f1147; background: linear-gradient(180deg, #f6f2fe, #fff 88%); box-shadow: inset 0 3px 0 #7c3aed; border-bottom: 1px solid #ece6fb; }
+      .mock-cover small { display: block; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #7c3aed; }
+      .mock-cover b { display: block; font-size: 1.3rem; margin: 4px 0 8px; max-width: 70%; color: #3b1a78; }
+      .mock-cover i { font-style: normal; display: inline-block; font-size: 0.74rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #fff; border: 1px solid #e4dafc; color: #5b3a9e; }
+      .mock-cover svg { position: absolute; right: -2px; bottom: 0; width: 130px; color: #7c3aed; }
       .mock-body { padding: 14px 24px 18px; }
       .mock-step { display: grid; grid-template-columns: 34px 1fr; gap: 12px; position: relative; padding-bottom: 12px; }
       .mock-step::before { content: ''; position: absolute; left: 16px; top: 32px; bottom: 0; border-left: 2px dashed #d4c6fb; }
@@ -471,7 +471,7 @@
       };
       const ICON_ZIP = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
       const ICON_STORE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5 10.5a2 2 0 0 1-2 1.5h-11a2 2 0 0 1-2-1.5z"/><path d="M8 9V7a4 4 0 0 1 8 0v2"/><path d="M12 12.5v5M9.5 15h5"/></svg>';
-      const STAIRS = '<svg viewBox="0 0 300 160" aria-hidden="true"><path d="M0 160V132h60V104h60V76h60V48h120v112z" fill="#fff" fill-opacity=".1"/><path d="M30 130 90 102 150 74 210 46" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.5" stroke-dasharray="0.1 9" stroke-linecap="round"/><g fill="#fff" fill-opacity=".75"><circle cx="30" cy="130" r="5"/><circle cx="90" cy="102" r="5"/><circle cx="150" cy="74" r="5"/><circle cx="210" cy="46" r="5"/></g><path d="M262 48V8" stroke="#fff" stroke-width="3"/><path d="M263.5 9.5l25 8.5-25 8.5z" fill="#fff"/></svg>';
+      const STAIRS = '<svg viewBox="0 0 300 160" aria-hidden="true"><path d="M0 160V132h60V104h60V76h60V48h120v112z" fill="currentColor" fill-opacity=".06"/><path d="M30 130 90 102 150 74 210 46" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="0.1 9" stroke-linecap="round"/><g fill="currentColor" fill-opacity=".75"><circle cx="30" cy="130" r="5"/><circle cx="90" cy="102" r="5"/><circle cx="150" cy="74" r="5"/><circle cx="210" cy="46" r="5"/></g><path d="M262 48V8" stroke="currentColor" stroke-width="3"/><path d="M263.5 9.5l25 8.5-25 8.5z" fill="currentColor"/></svg>';
       function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
       function detectLang() {
         const q = new URLSearchParams(location.search).get('lang');

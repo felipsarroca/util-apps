@@ -214,11 +214,13 @@ def run() -> None:
         t1 = editor.locator(".step").nth(1).locator(".text").text_content()
         check("el text escrit a mà es manté", t1 == "Fes clic al botó verd «Crea».", t1)
         editor.select_option("#guideLang", "ca")
-        # Editor d'imatges: amagar una zona
-        editor.locator(".step").nth(2).locator(".shot img").click()
+        # Amaga informació: el botó de la imatge obre l'editor amb l'eina d'amagar ja triada
+        shot2 = editor.locator(".step").nth(2).locator(".shot")
+        shot2.hover()
+        shot2.locator('[data-a="hide"]').click()
         editor.wait_for_selector("#imgDlg[open]")
         editor.wait_for_timeout(400)
-        editor.locator('#imgTools [data-tool="hide"]').click()
+        check("«Amaga informació» obre l'eina d'amagar", editor.locator('#imgTools [data-tool="hide"][aria-pressed="true"]').count() == 1)
         box = editor.locator("#imgOverlay").bounding_box()
         editor.mouse.move(box["x"] + box["width"] * 0.1, box["y"] + box["height"] * 0.05)
         editor.mouse.down()
@@ -231,6 +233,7 @@ def run() -> None:
         editor.wait_for_timeout(900)
         g2 = editor.evaluate(READ_GUIDE, guide_id)
         check("zona amagada desada", len(g2["steps"][2].get("edits", {}).get("hides", [])) == 1)
+        editor.locator(".step").nth(2).screenshot(path=str(OUT / "editor-difuminat.png"))
         check("consell desat", (g2["steps"][2].get("note") or {}).get("text") == "Posa un títol curt i clar.")
         # Aparença
         editor.locator("#lookBtn").click()
@@ -472,6 +475,54 @@ def run() -> None:
         check("presentació: diapositiva d'apartat", editor.locator("#presenter.is-section").count() == 1 and editor.locator("#prText").text_content() == "Prepara la tasca")
         editor.screenshot(path=str(OUT / "presentacio-apartat.png"))
         editor.keyboard.press("Escape")
+        editor.wait_for_timeout(400)
+
+        # ── 9. Dues columnes ──
+        print("\n9. Dues columnes")
+        editor.locator("#lookBtn").click()
+        editor.locator('#colsSeg [data-v="2"]').click()
+        editor.locator("#lookBtn").click()
+        editor.wait_for_timeout(700)
+        boxes = [editor.locator(".step").nth(k).bounding_box() for k in range(1, 4)]  # el pas 1 va sol abans del primer apartat
+        check("editor: pas 1 | pas 2, a sota el 3", editor.locator("#sheet.cols-2").count() == 1 and abs(boxes[0]["y"] - boxes[1]["y"]) < 2 and boxes[1]["x"] > boxes[0]["x"] + 200 and abs(boxes[2]["x"] - boxes[0]["x"]) < 2)
+        editor.evaluate("() => window.scrollTo(0, 0)")
+        editor.screenshot(path=str(OUT / "columnes-editor.png"))
+        files = {}
+        for fmt in ("pdf", "html", "docx"):
+            editor.locator("#exportMenuBtn").click()
+            with editor.expect_download(timeout=30000) as dl:
+                editor.locator(f'#exportMenu [data-f="{fmt}"]').click()
+            path = OUT / f"columnes.{fmt}"
+            dl.value.save_as(path)
+            files[fmt] = path
+        try:
+            import fitz  # type: ignore
+            doc = fitz.open(files["pdf"])
+            for i in range(min(2, doc.page_count)):
+                doc[i].get_pixmap(dpi=80).save(str(OUT / f"columnes-pdf-{i + 1}.png"))
+            check("PDF en dues columnes, més curt", doc.page_count < pages, f"{doc.page_count} pàgines (abans {pages})")
+        except ImportError:
+            pass
+        hp = ctx.new_page()
+        hp.goto(files["html"].as_uri())
+        hp.wait_for_timeout(400)
+        hb = [hp.locator(".step").nth(k).bounding_box() for k in range(1, 3)]
+        check("web en dues columnes", abs(hb[0]["y"] - hb[1]["y"]) < 2 and hb[1]["x"] > hb[0]["x"] + 200)
+        hp.screenshot(path=str(OUT / "columnes-web.png"))
+        hp.set_viewport_size({"width": 400, "height": 800})
+        hp.wait_for_timeout(200)
+        hb = [hp.locator(".step").nth(k).bounding_box() for k in range(1, 3)]
+        check("web en dues columnes: al mòbil, una", hb[1]["y"] > hb[0]["y"] + 50 and hp.evaluate("() => document.documentElement.scrollWidth <= innerWidth"))
+        hp.close()
+        try:
+            import docx  # type: ignore
+            check("Word en dues columnes", len(docx.Document(str(files["docx"])).tables) >= 1)
+        except ImportError:
+            pass
+        check("menció final a l'editor", "ja.cat/pas-a-pas" in (editor.locator("#credit").text_content() or ""))
+        editor.locator("#lookBtn").click()
+        editor.locator('#colsSeg [data-v="1"]').click()
+        editor.locator("#lookBtn").click()
         ctx.close()
 
 

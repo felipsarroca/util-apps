@@ -56,6 +56,9 @@ export const ca = {
   ed_stepPh: 'Escriu la instrucció…',
   ed_autoText: 'Torna a la instrucció automàtica',
   ed_editImage: 'Edita la imatge',
+  ed_hideInfo: 'Amaga informació',
+  lang_ext: 'Extensió',
+  lang_extLong: "Idioma de l'extensió (menús i botons)",
   ed_fullImage: 'Mostra la pantalla sencera',
   ed_zoomImage: 'Apropa a la zona marcada',
   ed_removeImage: 'Treu la imatge',
@@ -97,6 +100,9 @@ export const ca = {
   look_modern: "Modern",
   look_sober: "Sobri",
   look_kids: "Infantil",
+  look_layout: 'Disposició',
+  look_one: '1 columna',
+  look_two: '2 columnes',
 
   // Exportació
   exp_pdf: 'PDF',
@@ -121,7 +127,7 @@ export const ca = {
   img_crop: 'Enquadra',
   img_cropHint: 'Arrossega per triar la part de la pantalla que es veurà.',
   img_hide: 'Amaga',
-  img_hideHint: 'Arrossega per sobre de noms, correus o dades que no s\'han de veure. Es pixelen de debò en exportar.',
+  img_hideHint: "Arrossega per sobre de noms, correus o dades que no s'han de veure. Queden difuminats de debò en exportar.",
   img_mark: 'Marca',
   img_markHint: 'Arrossega per marcar on cal fer clic.',
   img_noMark: 'Sense marca',

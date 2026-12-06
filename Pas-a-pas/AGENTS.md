@@ -14,11 +14,14 @@ Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa 
   - el text escrit no es desa per defecte (`recordTyping`); mai els camps sensibles (`isSensitive`); la captura del camp es fa abans d'escriure;
   - el permís `<all_urls>` és opcional i es demana el primer cop (finestra emergent o benvinguda); si la finestra es tanca en demanar-lo, `permissions.onAdded` comença la gravació pendent.
 - Instruccions automàtiques (`src/core/describe.ts`) en 8 idiomes, independents de l'idioma de la interfície; el text editat es desa a `step.text` i un botó torna a l'automàtic.
-- Editor: títol, introducció, consells i avisos, ordre (arrossegar o fletxes), esborrar amb «Desfés», inserir text, apartats (`kind: 'section'`, no es numeren) o imatge, enganxar imatges, desfer i refer, desament automàtic, idioma de la guia, aparença (estil, imatges ampliades o senceres, marca, 6 colors, autor) i editor d'imatges (enquadrar, amagar amb pixelat real, marca).
+- Editor: títol, introducció, consells i avisos, ordre (arrossegar o fletxes), esborrar amb «Desfés», inserir text, apartats (`kind: 'section'`, no es numeren) o imatge, enganxar imatges, desfer i refer, desament automàtic, idioma de la guia, aparença (estil, una o dues columnes, imatges ampliades o senceres, marca, 6 colors, autor) i editor d'imatges (enquadrar, amagar dades amb un difuminat irreversible —es redueix la zona i després es desenfoca—, marca). El botó «Amaga informació» de cada imatge obre l'editor amb aquesta eina triada.
+- Barra de l'editor: logotip gran; «Idioma de la guia» (icona de document) i, a part, «Extensió» (idioma dels menús, `data-ext` a `.lang-slot`). Les pestanyes fan servir les PNG de la icona com a favicon.
 - Disseny de la guia (editor, PDF, Word i web, `src/core/guideStyle.ts`), en tres estils (`guide.style`, per defecte el de la configuració):
-  - **Modern:** portada amb degradat i escala amb bandera, camí de punts, captures en un marc de navegador amb l'adreça i cloenda «Ja ho tens!»;
+  - **Modern:** capçalera clara i fina (fons gairebé blanc, filet de color a dalt, petjada al costat de «Guia pas a pas», escala en traç fi), camí de punts, captures en un marc de navegador amb l'adreça i cloenda «Ja ho tens!»;
   - **Sobri** (per imprimir): sense fons de color, números amb contorn, línia fina i vora grisa;
-  - **Infantil:** petjades que porten a una estrella, números de colors, camí de petjades i vores de color.
+  - **Infantil:** la mateixa capçalera clara amb petjades de colors fins a una estrella, números de colors, camí de petjades i vores de color.
+- Dues columnes (`guide.columns = 2`): pas 1 | pas 2, a sota 3 | 4..., amb imatges més petites; a l'editor, al PDF, a la web (una columna al mòbil) i al Word (taules sense vores). Els apartats ocupen tota l'amplada.
+- Menció final discreta a tots els documents: petjada + «Guia creada amb l'extensió Pas a pas» + enllaç a ja.cat/pas-a-pas.
 - A tots: icona del tipus d'acció a cada número (també al PDF, amb els traçats SVG convertits per `src/core/svgpath.ts`); índex clicable a la web i al PDF (amb marcadors) si hi ha dos apartats o més, o entre 6 i 40 passos; a la web, una ona animada on es clica. El PDF encongeix una mica les imatges per no deixar buits, no deixa mai un apartat ni la cloenda sols al final d'un full.
 - Presentació a pantalla completa per projectar.
 - Exportació amb codi propi, sense biblioteques: PDF A4 (Helvetica, WinAnsi), Word (OOXML), HTML autònom, Markdown en .zip, porta-retalls (HTML + text) i `.pasapas` (JSON amb les imatges).
@@ -30,8 +33,8 @@ Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa 
 - `LICENSE`, `README.md`, `store/FITXA.md`, `store/PUBLICACIO.md` (guia per publicar-la), formulari d'errors (`../.github/ISSUE_TEMPLATE/pas-a-pas.yml`).
 - Programat però sense executar: `scripts/captures.py` (captures de la botiga i de la web) i el vídeo (`video/GUIO.md`, `video/veu_elevenlabs.py`).
 - Proves:
-  - 45 unitàries (`npm test`, dins de `scripts/build.sh`);
-  - 69 de reals en Chromium (`tests/e2e/run_e2e.py`) amb una aula virtual i un portal amb menús ficticis (`tests/e2e/fixtures`), també els tres estils, els apartats i l'índex; totes correctes a 1366 × 768 amb l'escalat del 125 % i sense desplaçament horitzontal a 1920, 1280, 1024 i 760 px.
+  - 47 unitàries (`npm test`, dins de `scripts/build.sh`);
+  - 76 de reals en Chromium (`tests/e2e/run_e2e.py`) amb una aula virtual i un portal amb menús ficticis (`tests/e2e/fixtures`), també els tres estils, els apartats i l'índex; totes correctes a 1366 × 768 amb l'escalat del 125 % i sense desplaçament horitzontal a 1920, 1280, 1024 i 760 px.
 
 **Pendent**
 

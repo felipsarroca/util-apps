@@ -28,8 +28,8 @@
 - Títol, introducció i instrucció de cada pas editables directament; un botó torna a la instrucció automàtica.
 - **Consells** i **avisos** destacats en qualsevol pas.
 - Canviar l'ordre (arrossegant o amb fletxes), esborrar amb opció de desfer, inserir passos de text, **apartats** amb subtítol per dividir una guia llarga o imatges de l'ordinador, i enganxar una imatge amb <kbd>Ctrl</kbd>+<kbd>V</kbd>.
-- **Imatges:** ampliades a la zona on es clica o senceres; editor per enquadrar, **amagar dades** (es pixelen de debò en exportar) i moure la marca.
-- **Aparença:** tres estils (**modern**, **sobri** per imprimir i **infantil**, amb petjades i colors), color de la guia, autor o centre, mostrar o no la marca.
+- **Imatges:** ampliades a la zona on es clica o senceres; editor per enquadrar, **amagar informació** (queda difuminada de debò en exportar) i moure la marca.
+- **Aparença:** una o **dues columnes** (per a guies llargues o xuletes), tres estils (**modern**, **sobri** per imprimir i **infantil**, amb petjades i colors), color de la guia, autor o centre, mostrar o no la marca.
 - Desfer i refer (<kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd>), desament automàtic.
 - **Presenta:** la guia pas a pas a pantalla completa, per projectar a classe (fletxes, <kbd>Esc</kbd>).
 

@@ -10,7 +10,8 @@ const HINTS: Record<Tool, MsgKey> = { crop: 'img_cropHint', hide: 'img_hideHint'
 
 let tool: Tool = 'crop';
 
-export function openImageEditor(step: Step, blob: Blob, number: number): Promise<StepImageEdits | null> {
+export function openImageEditor(step: Step, blob: Blob, number: number, start?: Tool): Promise<StepImageEdits | null> {
+  if (start) tool = start;
   const dlg = $('imgDlg') as HTMLDialogElement;
   const img = $('imgRaw') as HTMLImageElement;
   const overlay = $('imgOverlay');

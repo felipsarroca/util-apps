@@ -78,4 +78,28 @@ describe('apartats, índex i estils', () => {
     expect(md).toContain('## Publica-la');
     expect(md).toContain('### 4. ');
   });
+  test('dues columnes: passos en files de dos al PDF, la web i el Word', async () => {
+    const one = guide('modern', withSections());
+    const two: Guide = { ...one, columns: 2 };
+    const pages = async (g: Guide) => Number((await latin(buildPdf(g, images(g)))).match(/\/Type \/Pages \/Kids \[[^\]]*\] \/Count (\d+)/)![1]);
+    expect(await pages(two)).toBeLessThan(await pages(one));
+    const html = buildHtml(two, images(two));
+    expect(html).toContain('class="st-modern cols-2"');
+    expect(buildHtml(one, images(one))).not.toContain('cols-2"');
+    const docx = await latin(buildDocx(two, images(two)));
+    expect((docx.match(/<w:tbl>/g) ?? []).length).toBe(2);
+    expect((docx.match(/<w:tr>/g) ?? []).length).toBe(4);
+  });
+  test('menció final amb l’enllaç a Pas a pas a tots els documents', async () => {
+    for (const st of ['modern', 'sober', 'kids'] as GuideStyle[]) {
+      const g = guide(st, withSections());
+      expect(buildHtml(g, images(g))).toContain('Guia creada amb l&#39;extensió Pas a pas');
+      expect(buildHtml(g, images(g))).toContain('href="https://ja.cat/pas-a-pas"');
+      const pdf = await latin(buildPdf(g, images(g)));
+      expect(pdf).toContain('/URI (https://ja.cat/pas-a-pas)');
+      const docx = await latin(buildDocx(g, images(g)));
+      expect(docx).toContain('Target="https://ja.cat/pas-a-pas" TargetMode="External"');
+      expect(await latin(buildMarkdownZip(g, images(g)))).toContain('[ja.cat/pas-a-pas](https://ja.cat/pas-a-pas)');
+    }
+  });
 });
