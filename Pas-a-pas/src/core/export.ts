@@ -5,7 +5,7 @@
  * Tot es genera a l'ordinador, sense biblioteques externes.
  */
 import type { Guide, GuideFile, Step } from '../shared/types';
-import { stepText } from './describe';
+import { moreOf, stepText } from './describe';
 import { docText } from './docText';
 import { A4, MM, PdfDoc, hexToRgb, mix, textWidth, tint, wrap, type PdfPage, type Rgb } from './pdf';
 import { canvasToBlob, renderStep } from './render';
@@ -201,6 +201,8 @@ export function buildPdf(guide: Guide, images: Images): Blob {
   const TS = kids ? 14 : sober ? 12 : 12.5; // mida de la instrucció
   const STS = two ? TS - 1.5 : TS; // mida de la instrucció als passos (més petita en dues columnes)
   const STL = STS * 1.32;
+  const MS = STS - 1.5; // instruccions de més dins d'un pas
+  const MSL = MS * 1.32;
   const paired = new Set<string>();
   const brand = hexToRgb(guide.color);
   const soft = tint(brand, kids ? 0.12 : 0.09);
@@ -245,7 +247,10 @@ export function buildPdf(guide: Guide, images: Images): Blob {
     const text = stepText(step, guide.lang);
     const sc = kids ? hexToRgb(kidsColor(guide.color, n)) : brand;
     const lines = wrap(text || ' ', STS, W - IND, true);
-    const textH = Math.max(kids ? 36 : 32, lines.length * STL + 12);
+    // Instruccions de més: en lletra normal, amb una fletxa petita
+    const extra = moreOf(step).map((l) => wrap(l, MS, W - IND - 12));
+    const extraH = extra.reduce((a, ls) => a + ls.length * MSL + 3, 0);
+    const textH = Math.max(kids ? 36 : 32, lines.length * STL + 12 + extraH);
     const warn = step.note?.kind === 'warn';
     const label = `${warn ? d.warn : d.tip}:`;
     const noteLines = step.note?.text.trim() ? wrap(`${label} ${step.note.text.trim()}`, 10, W - IND - 34) : [];
@@ -266,7 +271,7 @@ export function buildPdf(guide: Guide, images: Images): Blob {
     }
     const fixedH = textH + (noteH ? noteH + 8 : 0) + (img ? BAR_H + 12 : 0);
     return {
-      step, n, text, sc, lines, textH, warn, label, noteLines, noteH, img, BAR_H, W, fixedH,
+      step, n, text, sc, lines, extra, textH, warn, label, noteLines, noteH, img, BAR_H, W, fixedH,
       get iw() { return iw; },
       get ih() { return ih; },
       shrinkTo(h: number) {
@@ -282,7 +287,8 @@ export function buildPdf(guide: Guide, images: Images): Blob {
     const need = (c: Cell) => c.fixedH + c.ih;
     let room = BOTTOM - y - tail;
     if (!cells.every((c) => need(c) <= room)) {
-      const shrinkable = cells.every((c) => need(c) <= room || (c.img && room - c.fixedH >= c.ih * 0.7));
+      const minK = shrinkLimit(room);
+      const shrinkable = cells.every((c) => need(c) <= room || (c.img && room - c.fixedH >= c.ih * minK));
       if (shrinkable) cells.forEach((c) => need(c) > room && c.shrinkTo(room - c.fixedH));
       else if (y > TOP + 1) {
         newPage();
@@ -295,7 +301,7 @@ export function buildPdf(guide: Guide, images: Images): Blob {
 
   /** Dibuixa un pas a partir de (X0, top). Retorna on acaba i el radi del número. */
   const drawStep = (c: Cell, X0: number, top: number): { end: number; R: number } => {
-    const { step, n, text, sc, lines, warn, label, noteLines, noteH, img, BAR_H, W } = c;
+    const { step, n, text, sc, lines, extra, warn, label, noteLines, noteH, img, BAR_H, W } = c;
     pos.set(step.id, { page: pages.length - 1, y: top });
     doc.bookmark(`${n}. ${text.length > 90 ? text.slice(0, 89) + '…' : text}`, pages.length - 1, top - 6, inSection ? 1 : 0);
     let y = top;
@@ -323,6 +329,15 @@ export function buildPdf(guide: Guide, images: Images): Blob {
     for (const line of lines) {
       page.text(X0 + IND, ty, line, STS, { bold: true, color: INK });
       ty += STL;
+    }
+    ty += 2;
+    for (const ls of extra) {
+      page.text(X0 + IND, ty, '›', MS + 1, { bold: true, color: sober ? MUTED : sc });
+      for (const l of ls) {
+        page.text(X0 + IND + 12, ty, l, MS, { color: INK });
+        ty += MSL;
+      }
+      ty += 3;
     }
     y += c.textH;
     // Consell o avís
@@ -372,14 +387,18 @@ export function buildPdf(guide: Guide, images: Images): Blob {
   };
 
   const isLast = (i: number) => !guide.steps.slice(i + 1).some((s) => !isSection(s));
+  /** Quant es pot encongir una imatge: si queda molt de full (més d'una quarta part), més, per no deixar-hi un gran buit en blanc. */
+  function shrinkLimit(room: number): number {
+    return room > (BOTTOM - TOP) / 4 ? 0.5 : 0.7;
+  }
   /** Alçada mínima d'un pas (amb la imatge tan encongida com es permet): un apartat no es queda sol al final d'un full. */
-  const minHeight = (step: Step | undefined): number => {
+  const minHeight = (step: Step | undefined, k = 0.7): number => {
     if (!step || isSection(step)) return 0;
     const W = two ? COLW : CW;
-    const lines = wrap(stepText(step, guide.lang) || ' ', STS, W - IND, true).length;
+    const lines = wrap(stepText(step, guide.lang) || ' ', STS, W - IND, true).length + moreOf(step).reduce((a, l) => a + wrap(l, MS, W - IND - 12).length, 0);
     const note = step.note?.text.trim() ? wrap(step.note.text.trim(), 10, W - IND - 34).length * 13.5 + 22 : 0;
     const img = images.get(step.id);
-    const ih = img ? Math.min((two ? 70 : 90) * MM, ((W - IND) * img.h) / img.w) * 0.7 + (st === 'modern' ? 16 : 0) + 12 : 0;
+    const ih = img ? Math.min((two ? 70 : 90) * MM, ((W - IND) * img.h) / img.w) * k + (st === 'modern' ? 16 : 0) + 12 : 0;
     return Math.max(kids ? 36 : 32, lines * STL + 12) + note + ih;
   };
   guide.steps.forEach((step, i) => {
@@ -389,7 +408,8 @@ export function buildPdf(guide: Guide, images: Images): Blob {
       const SS = kids ? 17 : 16;
       const lines = wrap(text.trim() || '…', SS, CW - 24, true);
       const h = lines.length * (SS + 5) + (kids ? 22 : 16);
-      if (y + h + 16 + minHeight(guide.steps[i + 1]) > BOTTOM && y > TOP + 1) newPage();
+      const after = BOTTOM - y - h - 16;
+      if (h + 16 + minHeight(guide.steps[i + 1], shrinkLimit(after)) > BOTTOM - y && y > TOP + 1) newPage();
       pos.set(step.id, { page: pages.length - 1, y });
       doc.bookmark(text.trim() || '…', pages.length - 1, y - 6, 0);
       inSection = true;
@@ -459,26 +479,6 @@ export function buildPdf(guide: Guide, images: Images): Blob {
     }
   }
 
-  // Menció final, discreta i centrada: amb quina extensió s'ha fet la guia i on trobar-la
-  {
-    const SZ = 8;
-    const sep = '  ·  ';
-    const w1 = textWidth(d.madeWith, SZ);
-    const w2 = textWidth(sep, SZ);
-    const w3 = textWidth(HOME_SHORT, SZ, true);
-    const total = 11 + 4 + w1 + w2 + w3;
-    const by = Math.min(y + (stepCount(guide) ? 66 : 14), BOTTOM + 4);
-    let x = M + (CW - total) / 2;
-    pdfFootMark(page, x, by - 9, 11, tint(brand, 0.75));
-    x += 15;
-    page.text(x, by, d.madeWith, SZ, { color: [0.58, 0.64, 0.72] });
-    x += w1;
-    page.text(x, by, sep, SZ, { color: [0.58, 0.64, 0.72] });
-    x += w2;
-    page.text(x, by, HOME_SHORT, SZ, { bold: true, color: mix(brand, [0.2, 0.25, 0.33], 0.3) });
-    page.link(x - 1, by - 8, w3 + 2, 11, HOME_LINK);
-  }
-
   // Índex, amb enllaços a cada pas i el número de pàgina
   if (tocH && tocY + tocH < BOTTOM - 120) {
     const p0 = pages[0];
@@ -517,10 +517,25 @@ export function buildPdf(guide: Guide, images: Images): Blob {
   pages.forEach((p, i) => {
     const fy = PH - 9 * MM;
     p.line(M, fy - 12, M + CW, fy - 12, LINE, 0.6);
-    p.circle(M + 3, fy - 3, 3, brand);
-    const t = titleOf(guide);
-    p.text(M + 11, fy, t.length > 70 ? t.slice(0, 69) + '…' : t, 8.5, { color: MUTED });
+    if (i < total - 1) p.circle(M + 3, fy - 3, 3, brand);
+    else pdfFootMark(p, M - 2.5, fy - 10, 12, brand);
     p.text(PW - M, fy, d.pageOf(i + 1, total), 8.5, { color: MUTED, align: 'right' });
+    if (i < total - 1) {
+      const t = titleOf(guide);
+      p.text(M + 11, fy, t.length > 70 ? t.slice(0, 69) + '…' : t, 8.5, { color: MUTED });
+      return;
+    }
+    // Últim full: al peu, en lloc del títol, la menció discreta de l'extensió amb què s'ha fet la guia
+    const SZ = 8.5;
+    const sep = '  ·  ';
+    let x = M + 11;
+    p.text(x, fy, d.madeWith, SZ, { color: MUTED });
+    x += textWidth(d.madeWith, SZ);
+    p.text(x, fy, sep, SZ, { color: MUTED });
+    x += textWidth(sep, SZ);
+    const w = textWidth(HOME_SHORT, SZ, true);
+    p.text(x, fy, HOME_SHORT, SZ, { bold: true, color: mix(brand, [0.2, 0.25, 0.33], 0.3) });
+    p.link(x - 1, fy - 8, w + 2, 11, HOME_LINK);
   });
   return doc.finish();
 }
@@ -578,6 +593,8 @@ export function buildDocx(guide: Guide, images: Images): Blob {
     out.push(
       `<w:p><w:pPr><w:pStyle w:val="Heading2"/><w:keepNext/><w:tabs><w:tab w:val="left" w:pos="${ind}"/></w:tabs><w:ind w:left="${ind}" w:hanging="${ind}"/></w:pPr>${st === 'sober' ? run(`${i + 1}.`, { bold: true, color }) : run(` ${i + 1} `, { bold: true, color: 'FFFFFF', shade: numColor })}<w:r><w:tab/></w:r>${run(text, { bold: true, ...(st === 'kids' ? { size: two ? 24 : 28 } : two ? { size: 21 } : {}) })}</w:p>`,
     );
+    for (const l of moreOf(step))
+      out.push(`<w:p><w:pPr><w:keepNext/><w:tabs><w:tab w:val="left" w:pos="${ind + 280}"/></w:tabs><w:ind w:left="${ind + 280}" w:hanging="280"/><w:spacing w:after="60"/></w:pPr>${run('›', { bold: true, color: numColor })}<w:r><w:tab/></w:r>${run(l, { size: two ? 20 : 22 })}</w:p>`);
     if (step.note?.text.trim()) {
       const warn = step.note.kind === 'warn';
       out.push(
@@ -725,7 +742,9 @@ export function buildHtml(guide: Guide, images: Images): string {
         ? `<figure class="shot"><div class="bar" aria-hidden="true"><i></i><i></i><i></i>${host ? `<span class="addr">${icon('lock', 11)}<span>${html(host)}</span></span>` : ''}</div><div class="pic"><img src="${dataUrl(img)}" width="${img.w}" height="${img.h}" alt="${html(text)}" loading="lazy" />${mp ? `<span class="ping" style="left:${mp.x}%;top:${mp.y}%" aria-hidden="true"></span>` : ''}</div></figure>`
         : '';
       const color = st === 'kids' ? ` style="--sc:${kidsColor(c, n)}"` : '';
-      return `<li class="step" id="pas-${n}"${color}><div class="rail"><span class="num">${n}<span class="kind">${icon(kindIcon(s), 13)}</span></span></div><div class="body"><p class="text">${html(text)}</p>${note}${shot}</div></li>`;
+      const more = moreOf(s);
+      const extra = more.length ? `<ul class="more">${more.map((l) => `<li>${html(l)}</li>`).join('')}</ul>` : '';
+      return `<li class="step" id="pas-${n}"${color}><div class="rail"><span class="num">${n}<span class="kind">${icon(kindIcon(s), 13)}</span></span></div><div class="body"><p class="text">${html(text)}</p>${extra}${note}${shot}</div></li>`;
     })
     .join('\n');
   const toc = tocOf(guide, (s) => stepText(s, guide.lang));
@@ -786,6 +805,11 @@ ol.steps { list-style: none; margin: 0; padding: 0; }
 .kind { position: absolute; right: -8px; bottom: -6px; width: 23px; height: 23px; border-radius: 50%; background: #fff; color: var(--sc); display: grid; place-items: center; box-shadow: 0 1px 4px rgba(15,23,42,.2); }
 .body { min-width: 0; }
 .text { margin: 9px 0 0; font-weight: 700; font-size: 18px; line-height: 1.4; }
+.more { list-style: none; margin: 6px 0 0; padding: 0; }
+.more li { position: relative; padding-left: 20px; margin-top: 3px; font-size: 16.5px; line-height: 1.45; }
+.more li::before { content: '›'; position: absolute; left: 4px; top: -1px; color: var(--c); font-weight: 800; font-size: 19px; }
+.st-kids .more li::before { color: var(--sc, var(--c)); }
+.cols-2 .more li { font-size: 14.5px; }
 .note { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0 0; padding: 10px 14px 10px 10px; border-radius: 12px; background: var(--soft); border: 1px solid color-mix(in srgb, var(--c) 18%, #fff); font-size: 15px; }
 .note > .ico { box-sizing: content-box; padding: 5px; border-radius: 50%; background: var(--c); color: #fff; }
 .note.warn { background: #fffbeb; border-color: #fde68a; }
@@ -909,6 +933,8 @@ export function buildMarkdownZip(guide: Guide, images: Images): Blob {
     }
     const n = nums.get(s.id)!;
     out.push(`${hasSections ? '###' : '##'} ${n}. ${mdEscape(text)}`, '');
+    const more = moreOf(s);
+    if (more.length) out.push(...more.map((l) => `- ${mdEscape(l)}`), '');
     if (s.note?.text.trim()) out.push(`> **${s.note.kind === 'warn' ? d.warn : d.tip}:** ${mdEscape(s.note.text.trim())}`, '');
     const img = images.get(s.id);
     if (img) {
@@ -943,6 +969,11 @@ export function buildClipboard(guide: Guide, images: Images): { html: string; te
     const n = nums.get(s.id)!;
     parts.push(`<p><b><span style="color:${c}">${n}.</span> ${html(text)}</b></p>`);
     plain.push(`${n}. ${text}`);
+    const more = moreOf(s);
+    if (more.length) {
+      parts.push(`<ul>${more.map((l) => `<li>${html(l)}</li>`).join('')}</ul>`);
+      plain.push(...more.map((l) => `   - ${l}`));
+    }
     if (s.note?.text.trim()) {
       parts.push(`<p><i><b>${html(s.note.kind === 'warn' ? d.warn : d.tip)}:</b> ${html(s.note.text.trim())}</i></p>`);
       plain.push(`   ${s.note.kind === 'warn' ? d.warn : d.tip}: ${s.note.text.trim()}`);

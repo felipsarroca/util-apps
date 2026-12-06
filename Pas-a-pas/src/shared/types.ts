@@ -14,6 +14,16 @@ export type StepKind = 'open' | 'click' | 'type' | 'select' | 'check' | 'uncheck
 /** Quin tipus d'element ha tocat (serveix per escriure bé la instrucció). */
 export type Target = 'button' | 'link' | 'field' | 'list' | 'checkbox' | 'radio' | 'tab' | 'menu' | 'option' | 'image' | 'text' | 'other';
 
+/**
+ * Indicacions dibuixades sobre la imatge (px CSS de la finestra): requadres, fletxes, números (amb un text opcional)
+ * i etiquetes de text. Serveixen, per exemple, per assenyalar en una sola pantalla els camps que cal omplir.
+ */
+export type Annotation =
+  | { kind: 'box'; x: number; y: number; w: number; h: number }
+  | { kind: 'arrow'; x1: number; y1: number; x2: number; y2: number }
+  | { kind: 'num'; x: number; y: number; n: number; text?: string }
+  | { kind: 'text'; x: number; y: number; text: string };
+
 export interface StepImageEdits {
   /** Enquadrament triat a mà (px CSS de la finestra). */
   crop?: Rect;
@@ -25,6 +35,8 @@ export interface StepImageEdits {
   noMark?: boolean;
   /** Imatge sencera en aquest pas, encara que la guia faci servir imatges ampliades. */
   full?: boolean;
+  /** Requadres, fletxes, números i textos dibuixats a sobre. */
+  annots?: Annotation[];
 }
 
 export interface Step {
@@ -53,6 +65,10 @@ export interface Step {
   /** Punt exacte del clic (px CSS). */
   point?: { x: number; y: number };
   edits?: StepImageEdits;
+  /** Instruccions de més dins del mateix pas (per exemple, després d'ajuntar-ne dos). */
+  more?: string[];
+  /** Zones de la captura on s'han trobat dades personals (correus, telèfons, DNI...): l'editor proposa difuminar-les. */
+  found?: Rect[];
   at: number;
 }
 
@@ -84,6 +100,8 @@ export interface Guide {
   columns?: 1 | 2;
   /** Miniatura per a la biblioteca. */
   thumb?: Blob;
+  /** De quina imatge (i amb quins retocs) s'ha fet la miniatura: si canvia, es torna a fer. */
+  thumbKey?: string;
   /** La guia encara s'està enregistrant. */
   recording?: boolean;
 }
@@ -102,7 +120,7 @@ export interface Settings {
   exportFormat: ExportFormat;
 }
 
-export type ExportFormat = 'pdf' | 'docx' | 'html' | 'md' | 'copy' | 'pasapas';
+export type ExportFormat = 'pdf' | 'docx' | 'gdocs' | 'html' | 'md' | 'copy' | 'pasapas';
 
 /** Estat de l'enregistrament en curs (es guarda a storage.session per si el Service Worker es reinicia). */
 export interface Recording {

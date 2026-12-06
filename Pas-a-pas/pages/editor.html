@@ -16,7 +16,7 @@
         <button id="undo" class="btn ghost icon-only" type="button" data-i18n-title="ed_undo" disabled><span data-icon="undo"></span></button>
         <button id="redo" class="btn ghost icon-only" type="button" data-i18n-title="ed_redo" disabled><span data-icon="redo"></span></button>
         <span class="tb-sep"></span>
-        <label class="guide-lang" data-i18n-title="ed_guideLang"><span data-icon="doc"></span><span class="lbl" data-i18n="ed_guideLang">Idioma de la guia</span><select id="guideLang" data-i18n-aria="ed_guideLang"></select></label>
+        <label class="guide-lang" data-i18n-title="ed_guideLang"><span data-icon="doc"></span><span class="lbl" data-i18n="ed_guideLang">Idioma de la guia</span><span class="lbl-short" data-i18n="ed_guideLangShort">Guia</span><select id="guideLang" data-i18n-aria="ed_guideLang"></select></label>
         <button id="lookBtn" class="btn ghost" type="button" aria-expanded="false" aria-controls="look"><span data-icon="palette"></span><span class="lbl" data-i18n="ed_look">Aparença</span></button>
         <button id="presentBtn" class="btn" type="button" data-i18n-title="ed_presentHint"><span data-icon="present"></span><span class="lbl" data-i18n="ed_present">Presenta</span></button>
         <div class="split">
@@ -56,6 +56,7 @@
         </header>
         <div class="sheet-body">
           <div id="intro" class="intro" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-multiline="true"></div>
+          <div id="foundAll" class="found found-all" role="note" hidden></div>
           <ol id="steps" class="steps"></ol>
           <div id="finish" class="finish"><span id="finishIcon" class="finish-badge"><span data-icon="flag"></span></span><div class="finish-text"><strong id="doneTitle"></strong><span id="doneText"></span></div></div>
           <div class="add-end">
@@ -76,15 +77,22 @@
       <div class="img-head">
         <h2 id="imgTitle"></h2>
         <div class="seg" id="imgTools" role="group">
-          <button type="button" data-tool="crop"><span data-icon="crop"></span><span data-i18n="img_crop">Enquadra</span></button>
-          <button type="button" data-tool="hide"><span data-icon="hide"></span><span data-i18n="img_hide">Amaga</span></button>
-          <button type="button" data-tool="mark"><span data-icon="mark"></span><span data-i18n="img_mark">Marca</span></button>
+          <button type="button" data-tool="crop" data-i18n-title="img_crop"><span data-icon="crop"></span><span data-i18n="img_crop">Enquadra</span></button>
+          <button type="button" data-tool="hide" data-i18n-title="img_hide"><span data-icon="hide"></span><span data-i18n="img_hide">Amaga</span></button>
+          <button type="button" data-tool="mark" data-i18n-title="img_mark"><span data-icon="mark"></span><span data-i18n="img_mark">Marca</span></button>
+        </div>
+        <div class="seg" id="imgDraw" role="group">
+          <button type="button" data-tool="box" data-i18n-title="img_box"><span data-icon="rect"></span><span data-i18n="img_box">Requadre</span></button>
+          <button type="button" data-tool="arrow" data-i18n-title="img_arrow"><span data-icon="arrow"></span><span data-i18n="img_arrow">Fletxa</span></button>
+          <button type="button" data-tool="num" data-i18n-title="img_num"><span data-icon="step"></span><span data-i18n="img_num">Número</span></button>
+          <button type="button" data-tool="text" data-i18n-title="img_text"><span data-icon="text"></span><span data-i18n="img_text">Text</span></button>
         </div>
         <label class="check"><input type="checkbox" id="imgNoMark" /><span data-i18n="img_noMark">Sense marca</span></label>
       </div>
       <p id="imgHint" class="img-hint"></p>
       <div id="imgStage" class="img-stage"><div id="imgFrame" class="img-frame"><img id="imgRaw" alt="" draggable="false" /><div id="imgOverlay" class="img-overlay"></div></div></div>
       <div class="img-foot">
+        <button id="imgUndo" class="btn ghost" type="button" data-i18n-title="img_undo"><span data-icon="undo"></span><span data-i18n="img_undo">Desfés</span></button>
         <button id="imgReset" class="btn ghost" type="button"><span data-icon="reset"></span><span data-i18n="img_reset">Restableix</span></button>
         <span class="grow"></span>
         <button id="imgCancel" class="btn" type="button" data-i18n="img_cancel">Cancel·la</button>
@@ -105,7 +113,7 @@
       <div class="pr-stage"><img id="prImg" alt="" /></div>
       <div class="pr-caption">
         <button id="prPrev" class="pr-nav" type="button" data-i18n-title="pr_prev"><span data-icon="left"></span></button>
-        <div class="pr-text"><span id="prNum" class="pr-num"></span><div><p id="prText"></p><p id="prNote" class="pr-note" hidden></p></div></div>
+        <div class="pr-text"><span id="prNum" class="pr-num"></span><div><p id="prText"></p><ul id="prMore" class="pr-more" hidden></ul><p id="prNote" class="pr-note" hidden></p></div></div>
         <button id="prNext" class="pr-nav" type="button" data-i18n-title="pr_next"><span data-icon="right"></span></button>
       </div>
       <span id="prCount" class="pr-count"></span>

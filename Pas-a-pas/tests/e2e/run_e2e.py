@@ -167,6 +167,7 @@ def run() -> None:
         check("llista: opció triada", any(s.get("value") == "3r B" for s in g["steps"]))
         check("captures dels passos", sum(1 for s in g["steps"] if s.get("shot")) == 13, str(sum(1 for s in g["steps"] if s.get("shot"))))
         check("la tecla no porta captura (no mostra el text escrit)", not next(s for s in g["steps"] if s["kind"] == "key").get("shot"))
+        check("dades personals trobades a les captures", sum(1 for s in g["steps"] if s.get("found")) >= 5, str(sum(1 for s in g["steps"] if s.get("found"))))
         check("títol automàtic", g["title"] == "Aula virtual · Ciències socials 3r", g["title"])
         texts = editor.eval_on_selector_all(".step .text", "els => els.map(e => e.textContent)")
         check("instruccions en català", texts[1] == "Fes clic al botó «Crea»." and texts[2] == "Escriu al camp «Títol»." and texts[4] == "Tria «3r B» a la llista «Grup».", " | ".join(texts[:5]))
@@ -523,6 +524,198 @@ def run() -> None:
         editor.locator("#lookBtn").click()
         editor.locator('#colsSeg [data-v="1"]').click()
         editor.locator("#lookBtn").click()
+
+        # ── 10. Indicacions, diverses instructions, dades personals i més ──
+        print("\n10. Indicacions, instruccions de més i dades personals")
+        editor.evaluate("() => window.scrollTo(0, 0)")
+        editor.wait_for_timeout(300)
+        check("avís de dades personals a dalt", editor.locator("#foundAll").is_visible())
+        check("avís a cada captura", editor.locator(".shot .found").count() >= 5, str(editor.locator(".shot .found").count()))
+        editor.screenshot(path=str(OUT / "dades-personals.png"))
+        editor.locator('#foundAll [data-f="blur"]').click()
+        editor.wait_for_timeout(1200)
+        g3 = editor.evaluate(READ_GUIDE, guide_id)
+        blurred = [s for s in g3["steps"] if s.get("shot") and len((s.get("edits") or {}).get("hides", [])) >= 1]
+        check("difuminar-les totes d'un cop", not any(s.get("found") for s in g3["steps"]) and len(blurred) >= 5 and editor.locator(".shot .found").count() == 0, f"{len(blurred)} captures")
+        check("la miniatura es refà amb els retocs", '"hides":[]' not in (g3.get("thumbKey") or '"hides":[]'), (g3.get("thumbKey") or "")[:60])
+        # Menú «⋯» del pas: una instrucció de més, duplicar i ajuntar
+        steps = editor.locator(".step")
+        k = editor.evaluate("() => [...document.querySelectorAll('.step')].findIndex((e, i) => i >= 2 && e.querySelector('.shot'))")
+        st = steps.nth(k)
+        st.hover()
+        st.locator('[data-act="more"]').click()
+        check("menú del pas", editor.locator(".pop-menu").is_visible())
+        editor.screenshot(path=str(OUT / "menu-pas.png"))
+        editor.locator('.pop-menu [data-m="line"]').click()
+        editor.keyboard.type("Escriu també la data de lliurament.")
+        editor.wait_for_timeout(300)
+        check("instrucció de més al pas", st.locator(".more-lines .more-text").count() == 1)
+        n0 = steps.count()
+        st.hover()
+        st.locator('[data-act="more"]').click()
+        editor.locator('.pop-menu [data-m="dup"]').click()
+        editor.wait_for_timeout(500)
+        check("duplicar el pas", steps.count() == n0 + 1 and steps.nth(k + 1).locator(".more-text").count() == 1)
+        steps.nth(k + 1).locator(".text").fill("Comprova que la data és correcta.")
+        steps.nth(k).hover()
+        steps.nth(k).locator('[data-act="more"]').click()
+        editor.locator('.pop-menu [data-m="merge"]').click()
+        editor.wait_for_timeout(500)
+        merged = steps.nth(k).locator(".more-text").all_text_contents()
+        check("ajuntar amb el pas següent", steps.count() == n0 and merged == ["Escriu també la data de lliurament.", "Comprova que la data és correcta.", "Escriu també la data de lliurament."], " | ".join(merged))
+        steps.nth(k).locator(".more-lines li").nth(2).hover()
+        steps.nth(k).locator(".more-lines li").nth(2).locator("button").click()
+        editor.wait_for_timeout(300)
+        check("treure una instrucció", steps.nth(k).locator(".more-text").count() == 2)
+        steps.nth(k).screenshot(path=str(OUT / "pas-diverses-instruccions.png"))
+        # Indicacions a la imatge: requadre, fletxa, número amb text i etiqueta; i «Desfés»
+        shot = steps.nth(k).locator(".shot")
+        shot.hover()
+        shot.locator('[data-a="edit"]').click()
+        editor.wait_for_selector("#imgDlg[open]")
+        editor.wait_for_timeout(400)
+        ob = editor.locator("#imgOverlay").bounding_box()
+        P = lambda fx, fy: (ob["x"] + ob["width"] * fx, ob["y"] + ob["height"] * fy)
+        def drag(a, b):
+            editor.mouse.move(*P(*a))
+            editor.mouse.down()
+            editor.mouse.move(*P(*b), steps=6)
+            editor.mouse.up()
+            editor.wait_for_timeout(150)
+        editor.locator('#imgDraw [data-tool="box"]').click()
+        drag((0.30, 0.30), (0.55, 0.40))
+        editor.locator('#imgDraw [data-tool="arrow"]').click()
+        drag((0.80, 0.70), (0.58, 0.42))
+        editor.locator('#imgDraw [data-tool="num"]').click()
+        editor.mouse.click(*P(0.30, 0.55))
+        editor.wait_for_timeout(150)
+        editor.keyboard.type("El títol de la tasca")
+        editor.keyboard.press("Enter")
+        editor.locator('#imgDraw [data-tool="text"]').click()
+        editor.mouse.click(*P(0.62, 0.20))
+        editor.wait_for_timeout(150)
+        editor.keyboard.type("Aquí")
+        editor.keyboard.press("Enter")
+        editor.locator('#imgDraw [data-tool="num"]').click()
+        editor.mouse.click(*P(0.30, 0.70))
+        editor.wait_for_timeout(150)
+        editor.keyboard.press("Enter")
+        editor.wait_for_timeout(200)
+        nums = editor.locator("#imgOverlay .ov-annots text").all_text_contents()
+        check("indicacions dibuixades", editor.locator("#imgOverlay .ov-annots").count() == 1 and "1" in nums and "2" in nums and "El títol de la tasca" in nums and "Aquí" in nums, " · ".join(nums))
+        editor.screenshot(path=str(OUT / "editor-indicacions.png"))
+        editor.locator("#imgUndo").click()
+        editor.wait_for_timeout(200)
+        nums2 = editor.locator("#imgOverlay .ov-annots text").all_text_contents()
+        check("desfer dins de l'editor d'imatges", "2" not in nums2 and "Aquí" in nums2, " · ".join(nums2))
+        editor.locator("#imgDone").click()
+        editor.wait_for_timeout(1200)
+        g4 = editor.evaluate(READ_GUIDE, guide_id)
+        sid = editor.locator(".step").nth(k).get_attribute("data-id")
+        ann = next(s for s in g4["steps"] if s["id"] == sid).get("edits", {}).get("annots", [])
+        check("indicacions desades", [a["kind"] for a in ann] == ["box", "arrow", "num", "text"], str([a["kind"] for a in ann]))
+        editor.locator(".step").nth(k).screenshot(path=str(OUT / "pas-indicacions.png"))
+        # Exportacions amb les instruccions de més
+        files = {}
+        for fmt in ("pdf", "html", "docx"):
+            editor.locator("#exportMenuBtn").click()
+            with editor.expect_download(timeout=30000) as dl:
+                editor.locator(f'#exportMenu [data-f="{fmt}"]').click()
+            path = OUT / f"novetats.{fmt}"
+            dl.value.save_as(path)
+            files[fmt] = path
+        check("web: instruccions de més", "Comprova que la data és correcta." in files["html"].read_text(encoding="utf-8"))
+        try:
+            import fitz  # type: ignore
+            doc = fitz.open(files["pdf"])
+            text = "".join(pg.get_text() for pg in doc)
+            last = doc[-1]
+            foot = [b for b in last.get_text("blocks") if "Guia creada" in b[4]]
+            check("PDF: instruccions de més", "Comprova que la data és correcta." in text)
+            check("PDF: menció al peu de l'últim full", bool(foot) and foot[0][1] > last.rect.height - 40 and "Guia creada" not in doc[0].get_text(), f"y={foot[0][1]:.0f} de {last.rect.height:.0f}" if foot else "no hi és")
+            for i in range(doc.page_count):
+                doc[i].get_pixmap(dpi=80).save(str(OUT / f"novetats-pdf-{i + 1}.png"))
+            # Fulls sense grans buits: a cada full (menys l'últim), el contingut arriba a prop del peu
+            gaps = []
+            for i in range(doc.page_count - 1):
+                ys = [b[3] for b in doc[i].get_text("blocks") if b[3] < doc[i].rect.height - 45] + [im["bbox"][3] for im in doc[i].get_image_info()]
+                gaps.append(doc[i].rect.height - 45 - max(ys))
+            check("PDF sense grans espais en blanc", all(gp < doc[0].rect.height / 3 for gp in gaps), " · ".join(f"{gp:.0f}" for gp in gaps))
+        except ImportError:
+            pass
+        try:
+            import docx  # type: ignore
+            check("Word: instruccions de més", "Comprova que la data és correcta." in "\n".join(p.text for p in docx.Document(str(files["docx"])).paragraphs))
+        except ImportError:
+            pass
+        # Google Docs: copia la guia i obre un document nou
+        ctx.route("https://docs.new/**", lambda r: r.fulfill(status=200, content_type="text/html", body="<title>Google Docs</title>"))
+        ctx.route("https://docs.new/", lambda r: r.fulfill(status=200, content_type="text/html", body="<title>Google Docs</title>"))
+        editor.evaluate("() => navigator.clipboard.writeText('')")
+        editor.locator("#exportMenuBtn").click()
+        with ctx.expect_page(timeout=30000) as gd:
+            editor.locator('#exportMenu [data-f="gdocs"]').click()
+        check("Google Docs: obre un document nou", "docs.new" in gd.value.url, gd.value.url)
+        gd.value.close()
+        editor.bring_to_front()
+        clip = editor.evaluate("async () => { const items = await navigator.clipboard.read(); if (!items[0]?.types.includes('text/html')) return 0; return (await (await items[0].getType('text/html')).text()).length; }")
+        check("Google Docs: guia a punt per enganxar", clip > 10000, f"{clip // 1024} kB")
+        editor.wait_for_timeout(500)
+        # Dues columnes: inserir sota d'un pas
+        editor.locator("#lookBtn").click()
+        editor.locator('#colsSeg [data-v="2"]').click()
+        editor.locator("#lookBtn").click()
+        editor.wait_for_timeout(600)
+        n1 = editor.locator("#steps > li.step, #steps > li.section").count()
+        target = editor.locator(".step").nth(2)
+        target.scroll_into_view_if_needed()
+        target.hover()
+        editor.wait_for_timeout(250)
+        ins = target.locator(":scope > .ins-after")
+        check("dues columnes: botons per inserir en passar-hi el ratolí", ins.is_visible() and float(ins.evaluate("e => getComputedStyle(e).opacity")) > 0.9)
+        editor.screenshot(path=str(OUT / "columnes-inserir.png"))
+        ins.locator('[data-k="text"]').click()
+        editor.wait_for_timeout(400)
+        check("dues columnes: pas de text inserit", editor.locator("#steps > li.step, #steps > li.section").count() == n1 + 1)
+        editor.locator("#undo").click()
+        editor.locator("#lookBtn").click()
+        editor.locator('#colsSeg [data-v="1"]').click()
+        editor.locator("#lookBtn").click()
+        editor.wait_for_timeout(400)
+        # Etiquetes curtes de l'idioma (entre 821 i 1180 px) i menú «⋯» de les imatges al mòbil
+        editor.set_viewport_size({"width": 1024, "height": 700})
+        editor.wait_for_timeout(300)
+        check("1024 px: «Guia:» i «Menús:» a la barra", editor.locator(".guide-lang .lbl-short").is_visible() and editor.locator(".lang-pick .lbl-short").is_visible())
+        editor.locator(".topbar").screenshot(path=str(OUT / "barra-1024.png"))
+        editor.set_viewport_size({"width": 400, "height": 820})
+        editor.wait_for_timeout(300)
+        shot = editor.locator(".step .shot").nth(1)
+        shot.scroll_into_view_if_needed()
+        check("mòbil: eines de la imatge amagades", shot.locator(".shot-more").is_visible() and shot.locator(".shot-tools").is_hidden())
+        shot.locator(".shot-more").click()
+        editor.wait_for_timeout(200)
+        check("mòbil: el botó «⋯» les mostra", shot.locator(".shot-tools").is_visible())
+        editor.screenshot(path=str(OUT / "mobil-imatge.png"))
+        ov = editor.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        check("mòbil sense desplaçament horitzontal", ov <= 0, str(ov))
+        editor.set_viewport_size({"width": 1366, "height": 768})
+        # Neteja de captures òrfenes (en obrir la biblioteca, sense cap editor obert)
+        editor.close()
+        lib2 = ctx.new_page()
+        lib2.goto(f"{ext_url}/library.html")
+        lib2.wait_for_timeout(500)
+        lib2.evaluate("""async () => {
+          const db = await new Promise((res) => { const r = indexedDB.open('pasapas'); r.onsuccess = () => res(r.result); });
+          await new Promise((res) => { const tx = db.transaction('shots', 'readwrite'); tx.objectStore('shots').put(new Blob(['x']), 'shot-20200101-000000-orfe'); tx.objectStore('shots').put(new Blob(['x']), 'shot-29990101-000000-recent'); tx.oncomplete = res; });
+        }""")
+        lib2.reload()
+        lib2.wait_for_timeout(1200)
+        left = lib2.evaluate("""async () => {
+          const db = await new Promise((res) => { const r = indexedDB.open('pasapas'); r.onsuccess = () => res(r.result); });
+          return await new Promise((res) => { const r = db.transaction('shots').objectStore('shots').getAllKeys(); r.onsuccess = () => res(r.result); });
+        }""")
+        check("neteja: s'esborren les captures òrfenes antigues", "shot-20200101-000000-orfe" not in left and "shot-29990101-000000-recent" in left and len(left) > 10, f"{len(left)} captures")
+        lib2.close()
         ctx.close()
 
 

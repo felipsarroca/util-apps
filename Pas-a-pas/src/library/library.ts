@@ -2,8 +2,8 @@
 /** «Les meves guies»: totes les guies desades en aquest ordinador. Cercar, obrir, esborrar i importar. */
 import '../shared/base.css';
 import './library.css';
-import { deleteGuide, listGuides, newId, putGuide, putShot } from '../shared/db';
-import { makeThumb } from '../core/thumb';
+import { cleanOrphanShots, deleteGuide, listGuides, newId, putGuide, putShot } from '../shared/db';
+import { makeThumb, thumbKeyOf } from '../core/thumb';
 import { icon } from '../shared/icons';
 import type { Guide } from '../shared/types';
 import { escapeHtml, initLang, mountChrome, toast } from '../shared/ui';
@@ -26,6 +26,22 @@ async function init(): Promise<void> {
   $('import').addEventListener('click', () => $('importFile').click());
   $('importFile').addEventListener('change', () => void importFile());
   await load();
+  void tidy();
+}
+
+/**
+ * Neteja discreta de la base de dades: esborra les captures que ja no fa servir cap guia.
+ * No es fa mentre s'enregistra ni si hi ha algun editor obert (el seu «Desfés» encara les podria necessitar).
+ */
+async function tidy(): Promise<void> {
+  try {
+    if (guides.some((g) => g.recording)) return;
+    const editors = chrome.extension?.getViews?.({ type: 'tab' }).filter((v) => v.location.pathname.includes('editor')) ?? [];
+    if (editors.length) return;
+    await cleanOrphanShots();
+  } catch (err) {
+    console.warn('Pas a pas: neteja', err);
+  }
 }
 
 async function load(): Promise<void> {
@@ -85,6 +101,7 @@ async function importFile(): Promise<void> {
     steps: data.guide.steps.map((s) => ({ ...s, shot: s.shot ? map.get(s.shot) : undefined })),
   };
   guide.thumb = await makeThumb(guide).catch(() => undefined);
+  guide.thumbKey = thumbKeyOf(guide);
   await putGuide(guide);
   toast(t('lib_importDone'));
   location.href = chrome.runtime.getURL(`editor.html#${guide.id}`);

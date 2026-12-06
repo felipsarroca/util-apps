@@ -47,7 +47,7 @@ export function mountChrome(): void {
     // A l'editor hi ha també l'idioma de la guia: aquest s'anomena «Extensió» perquè no es confonguin
     const ext = slot.dataset.ext !== undefined;
     const label = ext ? t('lang_extLong') : t('settings_lang');
-    slot.innerHTML = `<label class="lang-pick" title="${escapeHtml(label)}"><span data-icon="globe"></span>${ext ? `<span class="lbl lp-lbl">${escapeHtml(t('lang_ext'))}</span>` : ''}<select aria-label="${escapeHtml(label)}">`
+    slot.innerHTML = `<label class="lang-pick" title="${escapeHtml(label)}"><span data-icon="globe"></span>${ext ? `<span class="lbl lp-lbl">${escapeHtml(t('lang_ext'))}</span><span class="lbl-short">${escapeHtml(t('lang_extShort'))}</span>` : ''}<select aria-label="${escapeHtml(label)}">`
       + LANGUAGES.map((l) => `<option value="${l.code}" lang="${l.code}">${escapeHtml(l.name)}</option>`).join('')
       + `</select></label>`;
     const sel = slot.querySelector('select')!;

@@ -12,9 +12,12 @@ Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa 
   - un pas per acció: clic + escriptura = un pas; llistes, caselles, ràdios, Retorn, pestanyes, enllaços, URL escrites a mà i canvis de pestanya;
   - desplaçaments i menús que s'obren passant-hi el ratolí, com a passos sense captura que es posen just abans de l'acció que els necessita: el desplaçament només compta si el fa l'usuari (roda, tecles, arrossegar) i és de mitja pantalla com a mínim; el menú, si conté l'element clicat (`li` amb submenú, `aria-controls`/`aria-owns` o `role=menu` obert);
   - el text escrit no es desa per defecte (`recordTyping`); mai els camps sensibles (`isSensitive`); la captura del camp es fa abans d'escriure;
+  - en cada captura es busquen dades personals visibles (correus, telèfons, DNI/NIE, IBAN, targetes i camps sensibles amb valor: `src/core/personal.ts` i `src/content/personal.ts`) i se'n desen les caixes a `step.found`; l'editor proposa difuminar-les (a cada captura o totes d'un cop);
   - el permís `<all_urls>` és opcional i es demana el primer cop (finestra emergent o benvinguda); si la finestra es tanca en demanar-lo, `permissions.onAdded` comença la gravació pendent.
 - Instruccions automàtiques (`src/core/describe.ts`) en 8 idiomes, independents de l'idioma de la interfície; el text editat es desa a `step.text` i un botó torna a l'automàtic.
-- Editor: títol, introducció, consells i avisos, ordre (arrossegar o fletxes), esborrar amb «Desfés», inserir text, apartats (`kind: 'section'`, no es numeren) o imatge, enganxar imatges, desfer i refer, desament automàtic, idioma de la guia, aparença (estil, una o dues columnes, imatges ampliades o senceres, marca, 6 colors, autor) i editor d'imatges (enquadrar, amagar dades amb un difuminat irreversible —es redueix la zona i després es desenfoca—, marca). El botó «Amaga informació» de cada imatge obre l'editor amb aquesta eina triada.
+- Editor: títol, introducció, consells i avisos, ordre (arrossegar o fletxes), esborrar amb «Desfés», inserir text, apartats (`kind: 'section'`, no es numeren) o imatge, enganxar imatges, desfer i refer, desament automàtic, idioma de la guia, aparença (estil, una o dues columnes, imatges ampliades o senceres, marca, 6 colors, autor) i editor d'imatges (enquadrar, amagar dades amb un difuminat irreversible —es redueix la zona i després es desenfoca—, marca i indicacions: requadres, fletxes, números amb un text opcional i etiquetes, a `edits.annots`, dibuixades per `drawAnnots` a totes les sortides; té el seu propi «Desfés» i una × per treure cada element). El botó «Amaga informació» de cada imatge obre l'editor amb aquesta eina triada.
+- Menú «⋯» de cada pas: afegir una instrucció (`step.more`, línies amb «›» sota la principal, a l'editor, la presentació i totes les exportacions), duplicar el pas (mateixa captura i retocs) i ajuntar-lo amb el següent (el text del següent passa a `more`, es queda la primera imatge i els consells s'uneixen). En dues columnes, els botons per inserir surten sota cada pas en passar-hi el ratolí. Al mòbil, les eines de la imatge van darrere d'un botó «⋯». Entre 821 i 1180 px, la barra mostra «Guia:» i «Menús:».
+- Base de dades: la miniatura de la biblioteca es refà quan canvia la primera imatge o els seus retocs (`thumbKey`, amb les zones difuminades); en obrir la biblioteca, sense cap editor obert ni gravació, s'esborren les captures òrfenes de fa més d'un dia (`cleanOrphanShots`).
 - Barra de l'editor: logotip gran; «Idioma de la guia» (icona de document) i, a part, «Extensió» (idioma dels menús, `data-ext` a `.lang-slot`). Les pestanyes fan servir les PNG de la icona com a favicon.
 - Disseny de la guia (editor, PDF, Word i web, `src/core/guideStyle.ts`), en tres estils (`guide.style`, per defecte el de la configuració):
   - **Modern:** capçalera clara i fina (fons gairebé blanc, filet de color a dalt, petjada al costat de «Guia pas a pas», escala en traç fi), camí de punts, captures en un marc de navegador amb l'adreça i cloenda «Ja ho tens!»;
@@ -24,7 +27,7 @@ Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa 
 - Menció final discreta a tots els documents: petjada + «Guia creada amb l'extensió Pas a pas» + enllaç a ja.cat/pas-a-pas.
 - A tots: icona del tipus d'acció a cada número (també al PDF, amb els traçats SVG convertits per `src/core/svgpath.ts`); índex clicable a la web i al PDF (amb marcadors) si hi ha dos apartats o més, o entre 6 i 40 passos; a la web, una ona animada on es clica. El PDF encongeix una mica les imatges per no deixar buits, no deixa mai un apartat ni la cloenda sols al final d'un full.
 - Presentació a pantalla completa per projectar.
-- Exportació amb codi propi, sense biblioteques: PDF A4 (Helvetica, WinAnsi), Word (OOXML), HTML autònom, Markdown en .zip, porta-retalls (HTML + text) i `.pasapas` (JSON amb les imatges).
+- Exportació amb codi propi, sense biblioteques: PDF A4 (Helvetica, WinAnsi), Word (OOXML), Google Docs (copia la guia i obre `docs.new` per enganxar-la, sense OAuth ni permisos), HTML autònom, Markdown en .zip, porta-retalls (HTML + text) i `.pasapas` (JSON amb les imatges). Al PDF, la menció va al peu de l'últim full (en lloc del títol) i, si queda més d'una quarta part de full, les imatges s'encongeixen fins a la meitat abans de passar al full següent (`shrinkLimit`).
 - Biblioteca amb miniatures, cercador sense accents i importació de `.pasapas` (amb miniatura nova).
 - Vuit idiomes (ca, es, eu, gl, en, fr, it, pt) a la interfície, a la barra, a les instruccions, als documents i al manifest (`_locales`, també `pt_BR`).
 - Icona: una sola petjada gran, inclinada i en degradat violeta fosc, que omple el quadre, sense fons; a 16 i 32 px, una versió més ampla amb tres dits grossos (`FOOT_BOLD`, la mateixa del camí infantil) (`scripts/generate-icons.py`). Descartades: el quadre lila amb fites numerades i l'escala («massa burdes») i tres petjades petites («es veu poc»).
@@ -33,8 +36,8 @@ Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa 
 - `LICENSE`, `README.md`, `store/FITXA.md`, `store/PUBLICACIO.md` (guia per publicar-la), formulari d'errors (`../.github/ISSUE_TEMPLATE/pas-a-pas.yml`).
 - Programat però sense executar: `scripts/captures.py` (captures de la botiga i de la web) i el vídeo (`video/GUIO.md`, `video/veu_elevenlabs.py`).
 - Proves:
-  - 47 unitàries (`npm test`, dins de `scripts/build.sh`);
-  - 76 de reals en Chromium (`tests/e2e/run_e2e.py`) amb una aula virtual i un portal amb menús ficticis (`tests/e2e/fixtures`), també els tres estils, els apartats i l'índex; totes correctes a 1366 × 768 amb l'escalat del 125 % i sense desplaçament horitzontal a 1920, 1280, 1024 i 760 px.
+  - 53 unitàries (`npm test`, dins de `scripts/build.sh`);
+  - 103 de reals en Chromium (`tests/e2e/run_e2e.py`) amb una aula virtual i un portal amb menús ficticis (`tests/e2e/fixtures`), també els tres estils, els apartats, l'índex, les indicacions, les instruccions de més, les dades personals, Google Docs i la neteja; totes correctes a 1366 × 768 amb l'escalat del 125 % i sense desplaçament horitzontal a 1920, 1280, 1024 i 760 px.
 
 **Pendent**
 
@@ -42,7 +45,7 @@ Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa 
 2. Captures: `python scripts/captures.py`, i després `SHOTS = 5` a `index.html`.
 3. Vídeo: animació i muntatge segons `video/GUIO.md` (adaptar `../Captura/video/renderitza.py` i `mescla.py`); `VIDEO_ID` a `index.html`.
 4. Publicació a la Chrome Web Store: la fa Felip seguint `store/PUBLICACIO.md`. Després, `STORE_ID` a `index.html`.
-5. Millores possibles no fetes: esborrar captures òrfenes de la base de dades, miniatura nova quan es canvia la imatge d'un pas, exportar a Google Docs directament.
+5. Millores possibles no fetes: crear el document de Google Docs directament amb l'API de Drive (caldria un client OAuth de Google Cloud, `chrome.identity` i el permís `identity`; ara es copia i s'obre `docs.new`); detectar noms d'usuari que no siguin correus.
 
 ## Decisions
 

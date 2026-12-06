@@ -4,7 +4,7 @@
  * zones amagades (difuminades de manera irreversible) i marca del lloc on s'ha fet clic.
  * El mateix resultat es fa servir a l'editor, a la presentació i a totes les exportacions.
  */
-import type { ImageMode, Rect, Step } from '../shared/types';
+import type { Annotation, ImageMode, Rect, Step } from '../shared/types';
 
 export interface RenderOpts {
   mode: ImageMode;
@@ -24,13 +24,51 @@ export function focusOf(step: Step): Rect | undefined {
   return undefined;
 }
 
+/** Requadre que inclou totes les indicacions dibuixades (amb marge per als números i els textos). */
+export function annotBounds(annots: Annotation[] | undefined): Rect | undefined {
+  if (!annots?.length) return undefined;
+  let x1 = Infinity;
+  let y1 = Infinity;
+  let x2 = -Infinity;
+  let y2 = -Infinity;
+  const add = (x: number, y: number) => {
+    x1 = Math.min(x1, x);
+    y1 = Math.min(y1, y);
+    x2 = Math.max(x2, x);
+    y2 = Math.max(y2, y);
+  };
+  for (const a of annots) {
+    if (a.kind === 'box') {
+      add(a.x, a.y);
+      add(a.x + a.w, a.y + a.h);
+    } else if (a.kind === 'arrow') {
+      add(a.x1, a.y1);
+      add(a.x2, a.y2);
+    } else {
+      const tw = a.text ? Math.min(420, a.text.length * 10.5 + 26) : 0;
+      add(a.x - 20, a.y - 20);
+      add(a.x + 20 + tw, a.y + 20);
+    }
+  }
+  return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+}
+
+const union = (a: Rect, b: Rect): Rect => {
+  const x = Math.min(a.x, b.x);
+  const y = Math.min(a.y, b.y);
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+};
+
 /** Part de la captura que es mostra (px CSS de la finestra). */
 export function regionFor(step: Step, mode: ImageMode): Rect {
   const vw = step.vw || 1280;
   const vh = step.vh || 720;
   const full = { x: 0, y: 0, w: vw, h: vh };
   if (step.edits?.crop) return step.edits.crop;
-  const focus = focusOf(step);
+  // Si s'hi han dibuixat indicacions, la imatge ampliada les ha d'incloure totes
+  const marks = annotBounds(step.edits?.annots);
+  const auto = focusOf(step);
+  const focus = auto && marks ? union(auto, marks) : (auto ?? marks);
   if (mode === 'full' || step.edits?.full || !focus || step.kind === 'open' || step.kind === 'switch' || step.kind === 'capture') return full;
   const ratio = 16 / 9;
   let w = Math.max(focus.w * 2.6, focus.h * 2.6 * ratio, 620);
@@ -157,6 +195,97 @@ function drawMark(ctx: Ctx, step: Step, s: number, color: string): void {
   ctx.restore();
 }
 
+/** Mides de les indicacions (px CSS de la captura). */
+const ANN = { line: 4, arrow: 5, head: 22, r: 17, font: 18, pad: 8 };
+
+/**
+ * Dibuixa les indicacions al llenç de treball (escala `s`, px reals per px CSS):
+ * requadres i fletxes del color de la guia, números en un cercle i textos en una etiqueta.
+ */
+export function drawAnnots(ctx: Ctx, annots: Annotation[], s: number, color: string): void {
+  const font = (w: number) => `${w} ${ANN.font * s}px Inter, system-ui, "Segoe UI", Roboto, Arial, sans-serif`;
+  const label = (x: number, y: number, text: string, solid: boolean) => {
+    ctx.font = font(700);
+    const tw = ctx.measureText(text).width;
+    const h = (ANN.font + ANN.pad * 2 - 2) * s;
+    const w = tw + ANN.pad * 2 * s;
+    roundRect(ctx, x, y - h / 2, w, h, 7 * s);
+    ctx.fillStyle = solid ? color : 'rgba(255,255,255,0.96)';
+    ctx.shadowColor = 'rgba(15,23,42,0.28)';
+    ctx.shadowBlur = 6 * s;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    if (!solid) {
+      ctx.lineWidth = 2 * s;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+    }
+    ctx.fillStyle = solid ? '#fff' : '#111827';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + ANN.pad * s, y + 0.5 * s);
+  };
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const a of annots) {
+    if (a.kind === 'box') {
+      roundRect(ctx, a.x * s, a.y * s, a.w * s, a.h * s, 6 * s);
+      ctx.lineWidth = ANN.line * s * 2.2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.stroke();
+      ctx.lineWidth = ANN.line * s;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+    } else if (a.kind === 'arrow') {
+      const ang = Math.atan2(a.y2 - a.y1, a.x2 - a.x1);
+      const hl = ANN.head * s;
+      const ex = a.x2 * s - Math.cos(ang) * hl * 0.6;
+      const ey = a.y2 * s - Math.sin(ang) * hl * 0.6;
+      const head = () => {
+        ctx.beginPath();
+        ctx.moveTo(a.x2 * s, a.y2 * s);
+        ctx.lineTo(a.x2 * s - Math.cos(ang - 0.45) * hl, a.y2 * s - Math.sin(ang - 0.45) * hl);
+        ctx.lineTo(a.x2 * s - Math.cos(ang + 0.45) * hl, a.y2 * s - Math.sin(ang + 0.45) * hl);
+        ctx.closePath();
+      };
+      for (const [w, c] of [[ANN.arrow * 2.2, 'rgba(255,255,255,0.75)'], [ANN.arrow, color]] as Array<[number, string]>) {
+        ctx.beginPath();
+        ctx.moveTo(a.x1 * s, a.y1 * s);
+        ctx.lineTo(ex, ey);
+        ctx.lineWidth = w * s;
+        ctx.strokeStyle = c;
+        ctx.stroke();
+        head();
+        ctx.lineWidth = (w - ANN.arrow) * s;
+        ctx.fillStyle = c;
+        if (w > ANN.arrow) ctx.stroke();
+        ctx.fill();
+      }
+    } else if (a.kind === 'num') {
+      const r = ANN.r * s;
+      ctx.beginPath();
+      ctx.arc(a.x * s, a.y * s, r + 2.5 * s, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = 'rgba(15,23,42,0.3)';
+      ctx.shadowBlur = 6 * s;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.arc(a.x * s, a.y * s, r, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.font = font(800);
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(a.n), a.x * s, a.y * s + 0.5 * s);
+      ctx.textAlign = 'left';
+      if (a.text) label(a.x * s + r + 6 * s, a.y * s, a.text, false);
+    } else if (a.text) label(a.x * s, a.y * s, a.text, true);
+  }
+  ctx.restore();
+}
+
 /** Imatge final del pas. Torna null si el pas no té captura. */
 export async function renderStep(step: Step, blob: Blob, opts: RenderOpts): Promise<Canvas> {
   const bmp = await createImageBitmap(blob);
@@ -169,6 +298,7 @@ export async function renderStep(step: Step, blob: Blob, opts: RenderOpts): Prom
   bmp.close();
   for (const h of step.edits?.hides ?? []) blurZone(ctx, work, { x: h.x * s, y: h.y * s, w: h.w * s, h: h.h * s });
   if (opts.showMark && !step.edits?.noMark && step.kind !== 'open' && step.kind !== 'switch' && step.kind !== 'capture') drawMark(ctx, step, s, opts.color);
+  if (step.edits?.annots?.length) drawAnnots(ctx, step.edits.annots, s, opts.color);
   // 2. Enquadrament i mida final
   const reg = regionFor(step, opts.mode);
   const sx = clamp(reg.x * s, 0, work.width - 1);

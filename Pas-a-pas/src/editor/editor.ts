@@ -17,10 +17,11 @@ import { escapeHtml, initLang, mountChrome, onBeforeLangReload } from '../shared
 import { LANGUAGES, applyI18n, t, type MsgKey } from '../i18n';
 import { docText } from '../core/docText';
 import { FEET_MASK, HOME_LINK, HOME_SHORT, coverArt, footMark, hostsOf, isSection, kidsColor, kindIcon, numbering, stepCount, styleOf } from '../core/guideStyle';
-import { autoText, stepText } from '../core/describe';
+import { autoText, moreOf, stepText } from '../core/describe';
 import { canvasToBlob, renderStep } from '../core/render';
 import { buildClipboard, buildDocx, buildGuideFile, buildHtml, buildMarkdownZip, buildPdf, fileName, prepareImages } from '../core/export';
-import { openImageEditor } from './imageEditor';
+import { openImageEditor, type Tool } from './imageEditor';
+import { makeThumb, thumbKeyOf } from '../core/thumb';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -71,13 +72,13 @@ async function init(): Promise<void> {
 // ─── Estat, desament i desfer ───────────────────────────────────────────────────────────
 
 function snapshot(): string {
-  const { thumb: _t, ...rest } = guide;
+  const { thumb: _t, thumbKey: _k, ...rest } = guide;
   return JSON.stringify(rest);
 }
 
 function restore(snap: string): void {
-  const thumb = guide.thumb;
-  guide = { ...(JSON.parse(snap) as Guide), thumb };
+  const { thumb, thumbKey } = guide;
+  guide = { ...(JSON.parse(snap) as Guide), thumb, thumbKey };
   $('titleBox').textContent = guide.title;
   $('intro').textContent = guide.intro;
   applyLook();
@@ -135,6 +136,12 @@ function scheduleSave(): void {
 async function saveNow(): Promise<void> {
   window.clearTimeout(saveTimer);
   guide.updatedAt = Date.now();
+  // Miniatura de la biblioteca: es torna a fer si ha canviat la primera imatge o els seus retocs
+  const key = thumbKeyOf(guide);
+  if (key !== (guide.thumbKey ?? '')) {
+    guide.thumb = await makeThumb(guide).catch(() => guide.thumb);
+    guide.thumbKey = key;
+  }
   await putGuide(guide);
   setStatus(t('ed_saved'));
   renderMeta();
@@ -307,19 +314,59 @@ function renderSteps(): void {
     return;
   }
   const nums = numbering(guide);
+  const last = guide.steps.length - 1;
   guide.steps.forEach((step, i) => {
     if (i > 0) list.appendChild(inserter(i));
-    list.appendChild(isSection(step) ? sectionItem(step, i) : stepItem(step, i, nums.get(step.id)!));
+    const li = isSection(step) ? sectionItem(step, i) : stepItem(step, i, nums.get(step.id)!);
+    // En dues columnes, els botons per inserir van a sota de cada pas i surten en passar-hi el ratolí
+    if (i < last) li.appendChild(insButtons(i + 1, 'ins ins-after'));
+    list.appendChild(li);
   });
   renderMeta();
+  renderFoundAll();
+}
+
+function insButtons(index: number, cls = 'ins'): HTMLElement {
+  const span = document.createElement('span');
+  span.className = cls;
+  span.innerHTML = `<button type="button" data-k="text">${icon('plus', 14)}<span>${t('ed_insert')}</span></button><button type="button" data-k="section">${icon('section', 14)}<span>${t('ed_insertSection')}</span></button>`;
+  span.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.addEventListener('click', () => insertStep(index, b.dataset.k === 'section' ? sectionStep() : textStep())));
+  return span;
 }
 
 function inserter(index: number): HTMLLIElement {
   const li = document.createElement('li');
   li.className = 'inserter';
-  li.innerHTML = `<span class="ins"><button type="button" data-k="text">${icon('plus', 14)}<span>${t('ed_insert')}</span></button><button type="button" data-k="section">${icon('section', 14)}<span>${t('ed_insertSection')}</span></button></span>`;
-  li.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.addEventListener('click', () => insertStep(index, b.dataset.k === 'section' ? sectionStep() : textStep())));
+  li.appendChild(insButtons(index));
   return li;
+}
+
+/** Avís a dalt de la guia quan diverses captures semblen tenir dades personals: es poden difuminar totes d'un cop. */
+function renderFoundAll(): void {
+  const bar = $('foundAll');
+  const list = guide.steps.filter((s) => s.shot && s.found?.length);
+  bar.hidden = list.length < 2;
+  if (bar.hidden) return;
+  bar.innerHTML = `${icon('shield', 18)}<span>${escapeHtml(t('ed_foundAll', { n: list.length }))}</span><button type="button" class="btn small primary" data-f="blur">${icon('hide', 15)}<span>${escapeHtml(t('ed_foundAllBlur'))}</span></button><button type="button" class="btn small ghost" data-f="no">${escapeHtml(t('ed_dismiss'))}</button>`;
+  bar.querySelector('[data-f="blur"]')!.addEventListener('click', () => {
+    list.forEach(blurFound);
+    commit();
+    renderSteps();
+  });
+  bar.querySelector('[data-f="no"]')!.addEventListener('click', () => {
+    list.forEach((s) => delete s.found);
+    commit();
+    renderSteps();
+  });
+}
+
+/** Difumina les dades personals trobades en una captura (com amb «Amaga informació»). */
+function blurFound(step: Step): void {
+  const found = step.found ?? [];
+  const hides = [...(step.edits?.hides ?? [])];
+  for (const r of found) if (!hides.some((h) => h.x === r.x && h.y === r.y && h.w === r.w && h.h === r.h)) hides.push(r);
+  step.edits = { ...step.edits, hides };
+  delete step.found;
 }
 
 function toolBtn(name: string, label: MsgKey, cls = ''): string {
@@ -370,7 +417,7 @@ function stepItem(step: Step, i: number, n: number): HTMLLIElement {
   // Sense imatge, les eines van en fila al costat del text: en columna allargarien el pas amb un buit
   const tools = `<div class="tools">
         <button type="button" class="handle" draggable="true" data-act="drag" title="${t('ed_drag')}" aria-label="${t('ed_drag')}">${icon('grip', 17)}</button>
-        ${toolBtn('up', 'ed_moveUp')}${toolBtn('down', 'ed_moveDown')}${toolBtn('tip', 'ed_addTip')}${toolBtn('warn', 'ed_addWarn')}${toolBtn('del', 'ed_delete', 'del')}
+        ${toolBtn('up', 'ed_moveUp')}${toolBtn('down', 'ed_moveDown')}${toolBtn('tip', 'ed_addTip')}${toolBtn('warn', 'ed_addWarn')}<button type="button" data-act="more" title="${t('ed_more')}" aria-label="${t('ed_more')}" aria-haspopup="menu">${icon('dots', 17)}</button>${toolBtn('del', 'ed_delete', 'del')}
       </div>`;
   li.innerHTML = `
     <div class="gutter">
@@ -404,15 +451,160 @@ function stepItem(step: Step, i: number, n: number): HTMLLIElement {
     commit();
   });
   const content = li.querySelector<HTMLElement>('.content')!;
+  if (step.more?.length) content.appendChild(moreBox(step));
   if (step.note) content.appendChild(noteBox(step));
   if (step.shot) content.appendChild(shotFigure(step, n));
   li.querySelector<HTMLButtonElement>('[data-act="up"]')!.disabled = i === 0;
   li.querySelector<HTMLButtonElement>('[data-act="down"]')!.disabled = i === guide.steps.length - 1;
-  li.querySelectorAll<HTMLButtonElement>('.tools [data-act]').forEach((b) => b.addEventListener('click', () => stepAction(step, b.dataset.act!)));
+  li.querySelector<HTMLButtonElement>('[data-act="more"]')!.addEventListener('click', (e) => stepMenu(step, e.currentTarget as HTMLButtonElement));
+  li.querySelectorAll<HTMLButtonElement>('.tools [data-act]:not([data-act="more"])').forEach((b) => b.addEventListener('click', () => stepAction(step, b.dataset.act!)));
   li.addEventListener('focusin', () => (currentStep = step.id));
   li.addEventListener('pointerdown', () => (currentStep = step.id));
   bindDrag(li, step);
   return li;
+}
+
+/** Instruccions de més del pas: una línia editable per a cadascuna, amb un botó per treure-la. */
+function moreBox(step: Step): HTMLElement {
+  const box = document.createElement('ul');
+  box.className = 'more-lines';
+  (step.more ?? []).forEach((line, k) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="bullet" aria-hidden="true">›</span><div class="more-text" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-label="${t('ed_linePh')}"></div><button type="button" title="${t('ed_removeLine')}" aria-label="${t('ed_removeLine')}">${icon('close', 14)}</button>`;
+    const txt = li.querySelector<HTMLElement>('.more-text')!;
+    txt.dataset.ph = t('ed_linePh');
+    txt.textContent = line;
+    txt.addEventListener('input', () => {
+      step.more![k] = txt.innerText.replace(/\s+/g, ' ').trim();
+      softCommit();
+    });
+    txt.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addLine(step, k + 1);
+      } else if (e.key === 'Backspace' && !txt.textContent) {
+        e.preventDefault();
+        removeLine(step, k);
+      }
+    });
+    li.querySelector('button')!.addEventListener('click', () => removeLine(step, k));
+    box.appendChild(li);
+  });
+  return box;
+}
+
+function addLine(step: Step, at?: number): void {
+  step.more = [...(step.more ?? [])];
+  const k = at ?? step.more.length;
+  step.more.splice(k, 0, '');
+  commit();
+  renderSteps();
+  document.querySelectorAll<HTMLElement>(`.step[data-id="${step.id}"] .more-text`)[k]?.focus();
+}
+
+function removeLine(step: Step, k: number): void {
+  step.more = (step.more ?? []).filter((_, i) => i !== k);
+  if (!step.more.length) delete step.more;
+  commit();
+  renderSteps();
+  const rest = document.querySelectorAll<HTMLElement>(`.step[data-id="${step.id}"] .more-text`);
+  (rest[Math.max(0, k - 1)] ?? document.querySelector<HTMLElement>(`.step[data-id="${step.id}"] .text`))?.focus();
+}
+
+/** Menú «⋯» d'un pas: afegir una instrucció, duplicar-lo o ajuntar-lo amb el següent. */
+function stepMenu(step: Step, anchor: HTMLButtonElement): void {
+  document.querySelector('.pop-menu')?.remove();
+  const idx = guide.steps.indexOf(step);
+  const next = guide.steps[idx + 1];
+  const canMerge = !!next && !isSection(next);
+  const menu = document.createElement('div');
+  menu.className = 'pop-menu';
+  menu.setAttribute('role', 'menu');
+  menu.innerHTML = `
+    <button type="button" role="menuitem" data-m="line">${icon('addline', 17)}<span>${t('ed_addLine')}</span></button>
+    <button type="button" role="menuitem" data-m="dup">${icon('copy', 17)}<span>${t('ed_duplicate')}</span></button>
+    <button type="button" role="menuitem" data-m="merge"${canMerge ? '' : ' disabled'}>${icon('merge', 17)}<span>${t('ed_merge')}</span></button>`;
+  document.body.appendChild(menu);
+  const r = anchor.getBoundingClientRect();
+  const mw = menu.offsetWidth;
+  const mh = menu.offsetHeight;
+  const left = Math.min(window.innerWidth - mw - 8, Math.max(8, r.right + 6));
+  const top = Math.min(window.innerHeight - mh - 8, Math.max(8, r.top - 4));
+  Object.assign(menu.style, { left: `${left}px`, top: `${top}px` });
+  anchor.setAttribute('aria-expanded', 'true');
+  const close = () => {
+    menu.remove();
+    anchor.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', outside, true);
+    window.removeEventListener('resize', close);
+    window.removeEventListener('scroll', close, true);
+  };
+  const outside = (e: Event) => {
+    if (!menu.contains(e.target as Node) && e.target !== anchor && !anchor.contains(e.target as Node)) close();
+  };
+  document.addEventListener('pointerdown', outside, true);
+  window.addEventListener('resize', close);
+  window.addEventListener('scroll', close, true);
+  menu.addEventListener('keydown', (e) => {
+    const items = [...menu.querySelectorAll<HTMLButtonElement>('button:not([disabled])')];
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === 'Escape') {
+      close();
+      anchor.focus();
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      items[(at + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
+    }
+  });
+  menu.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) =>
+    b.addEventListener('click', () => {
+      close();
+      const m = b.dataset.m;
+      if (m === 'line') addLine(step);
+      else if (m === 'dup') duplicateStep(step);
+      else if (m === 'merge') mergeStep(step);
+    }),
+  );
+  menu.querySelector<HTMLButtonElement>('button')!.focus();
+}
+
+/** Còpia del pas just a sota (la mateixa captura, amb els seus retocs), per fer-hi una altra indicació. */
+function duplicateStep(step: Step): void {
+  const copy: Step = { ...structuredClone(step), id: newId(), at: Date.now() };
+  if (!copy.text) copy.text = stepText(step, guide.lang);
+  insertStep(guide.steps.indexOf(step) + 1, copy);
+}
+
+/**
+ * Ajunta el pas amb el següent: el text del següent (i les seves instruccions de més) passen a ser instruccions
+ * de més d'aquest pas. Es queda la imatge del primer pas que en tingui; els consells s'uneixen.
+ */
+function mergeStep(step: Step): void {
+  const idx = guide.steps.indexOf(step);
+  const next = guide.steps[idx + 1];
+  if (!next || isSection(next)) return;
+  const nextText = stepText(next, guide.lang).trim();
+  step.text = stepText(step, guide.lang);
+  step.more = [...(step.more ?? []), ...(nextText ? [nextText] : []), ...moreOf(next)];
+  if (!step.more.length) delete step.more;
+  if (!step.shot && next.shot) {
+    step.shot = next.shot;
+    step.vw = next.vw;
+    step.vh = next.vh;
+    step.box = next.box;
+    step.point = next.point;
+    step.edits = next.edits;
+    step.found = next.found;
+    step.url = step.url ?? next.url;
+  }
+  if (next.note?.text.trim()) {
+    if (!step.note?.text.trim()) step.note = next.note;
+    else if (step.note.kind === next.note.kind && step.note.text.trim() !== next.note.text.trim()) step.note = { ...step.note, text: `${step.note.text.trim()} ${next.note.text.trim()}` };
+  }
+  guide.steps.splice(idx + 1, 1);
+  commit();
+  renderSteps();
+  actionToast(t('ed_merged'), t('ed_undo'), undo);
 }
 
 function noteBox(step: Step): HTMLElement {
@@ -441,13 +633,17 @@ function shotFigure(step: Step, n: number): HTMLElement {
   const zoomable = guide.imageMode === 'zoom' && !step.edits?.crop && !!(step.box || step.point) && !['open', 'switch', 'capture'].includes(step.kind);
   const isFull = !!step.edits?.full;
   const host = hostsOf(guide).get(step.id);
-  fig.innerHTML = `<div class="bar" aria-hidden="true"><i></i><i></i><i></i>${host ? `<span class="addr">${icon('lock', 11)}<span>${escapeHtml(host)}</span></span>` : ''}</div><img alt="" />
+  const found = step.found?.length
+    ? `<div class="found" role="note">${icon('shield', 16)}<span>${t('ed_found')}</span><button type="button" class="btn small primary" data-a="blurFound">${icon('hide', 14)}<span>${t('ed_foundBlur')}</span></button><button type="button" class="btn small ghost" data-a="keep">${t('ed_dismiss')}</button></div>`
+    : '';
+  fig.innerHTML = `${found}<div class="bar" aria-hidden="true"><i></i><i></i><i></i>${host ? `<span class="addr">${icon('lock', 11)}<span>${escapeHtml(host)}</span></span>` : ''}</div><img alt="" />
+    <button type="button" class="shot-more" aria-expanded="false" title="${t('ed_imageMore')}" aria-label="${t('ed_imageMore')}">${icon('dots', 18)}</button>
     <div class="shot-tools">
       <button type="button" data-a="edit" title="${t('ed_editImage')}">${icon('crop', 15)}<span>${t('ed_editImage')}</span></button>
       <button type="button" data-a="hide" title="${t('ed_hideInfo')}">${icon('hide', 15)}<span>${t('ed_hideInfo')}</span></button>
       ${zoomable ? `<button type="button" data-a="full">${icon(isFull ? 'shrink' : 'expand', 15)}<span>${t(isFull ? 'ed_zoomImage' : 'ed_fullImage')}</span></button>` : ''}
-      <button type="button" data-a="replace" title="${t('ed_replaceImage')}" aria-label="${t('ed_replaceImage')}">${icon('upload', 15)}</button>
-      <button type="button" data-a="remove" title="${t('ed_removeImage')}" aria-label="${t('ed_removeImage')}">${icon('noimage', 15)}</button>
+      <button type="button" data-a="replace" title="${t('ed_replaceImage')}" aria-label="${t('ed_replaceImage')}">${icon('upload', 15)}<span class="m-only">${t('ed_replaceImage')}</span></button>
+      <button type="button" data-a="remove" title="${t('ed_removeImage')}" aria-label="${t('ed_removeImage')}">${icon('noimage', 15)}<span class="m-only">${t('ed_removeImage')}</span></button>
     </div>`;
   const img = fig.querySelector('img')!;
   img.alt = stepText(step, guide.lang);
@@ -455,8 +651,18 @@ function shotFigure(step: Step, n: number): HTMLElement {
   fig.querySelectorAll<HTMLButtonElement>('[data-a]').forEach((b) =>
     b.addEventListener('click', () => {
       const a = b.dataset.a;
+      fig.classList.remove('tools-open');
       if (a === 'edit') void editImage(step, n);
       else if (a === 'hide') void editImage(step, n, 'hide');
+      else if (a === 'blurFound') {
+        blurFound(step);
+        commit();
+        renderSteps();
+      } else if (a === 'keep') {
+        delete step.found;
+        commit();
+        renderSteps();
+      }
       else if (a === 'full') {
         step.edits = { hides: [], ...step.edits, full: !step.edits?.full };
         commit();
@@ -469,6 +675,13 @@ function shotFigure(step: Step, n: number): HTMLElement {
       }
     }),
   );
+  // Al mòbil, les eines de la imatge s'amaguen darrere d'un botó «⋯» per no tapar la captura
+  const more = fig.querySelector<HTMLButtonElement>('.shot-more')!;
+  more.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = fig.classList.toggle('tools-open');
+    more.setAttribute('aria-expanded', String(open));
+  });
   void paintImage(step, img);
   return fig;
 }
@@ -501,7 +714,7 @@ function refreshImages(): void {
   });
 }
 
-async function editImage(step: Step, n: number, start?: 'crop' | 'hide' | 'mark'): Promise<void> {
+async function editImage(step: Step, n: number, start?: Tool): Promise<void> {
   const blob = step.shot ? await getShot(step.shot) : undefined;
   if (!blob) return;
   const edits = await openImageEditor(step, blob, n, start);
@@ -662,6 +875,7 @@ function bindDrag(li: HTMLLIElement, step: Step): void {
 const FORMATS: Array<{ id: ExportFormat; icon: string; label: MsgKey; hint: MsgKey }> = [
   { id: 'pdf', icon: 'pdf', label: 'exp_pdf', hint: 'exp_pdfHint' },
   { id: 'docx', icon: 'word', label: 'exp_docx', hint: 'exp_docxHint' },
+  { id: 'gdocs', icon: 'gdoc', label: 'exp_gdocs', hint: 'exp_gdocsHint' },
   { id: 'html', icon: 'html', label: 'exp_html', hint: 'exp_htmlHint' },
   { id: 'copy', icon: 'copy', label: 'exp_copy', hint: 'exp_copyHint' },
   { id: 'md', icon: 'markdown', label: 'exp_md', hint: 'exp_mdHint' },
@@ -675,7 +889,7 @@ function bindExport(): void {
   const btn = $('exportMenuBtn');
   menu.innerHTML = FORMATS.map(
     (f, i) =>
-      `${i === 4 ? '<div class="menu-sep"></div>' : ''}<button type="button" role="menuitem" data-f="${f.id}"><span class="mi">${icon(f.icon, 20)}</span><span><strong>${t(f.label)}</strong><small>${t(f.hint)}</small></span></button>`,
+      `${i === 5 ? '<div class="menu-sep"></div>' : ''}<button type="button" role="menuitem" data-f="${f.id}"><span class="mi">${icon(f.icon, 20)}</span><span><strong>${t(f.label)}</strong><small>${t(f.hint)}</small></span></button>`,
   ).join('');
   const toggle = (open: boolean) => {
     menu.hidden = !open;
@@ -712,7 +926,7 @@ function setMainFormat(f: ExportFormat): void {
   const def = FORMATS.find((x) => x.id === f)!;
   $('exportMainLabel').textContent = t(def.label);
   const ico = $('exportMain').querySelector('svg');
-  if (ico) ico.outerHTML = icon(f === 'copy' ? 'copy' : 'download', 18);
+  if (ico) ico.outerHTML = icon(f === 'copy' ? 'copy' : f === 'gdocs' ? 'external' : 'download', 18);
   void saveSettings({ exportFormat: f });
 }
 
@@ -738,7 +952,7 @@ async function doExport(format: ExportFormat): Promise<void> {
       actionToast(t('exp_done', { file: name }));
       return;
     }
-    const images = await prepareImages(guide, getShot, format === 'copy' ? 1000 : 1500);
+    const images = await prepareImages(guide, getShot, format === 'copy' || format === 'gdocs' ? 1000 : 1500);
     let blob: Blob;
     let name: string;
     switch (format) {
@@ -754,10 +968,15 @@ async function doExport(format: ExportFormat): Promise<void> {
         blob = buildMarkdownZip(guide, images);
         name = fileName(guide, 'zip');
         break;
-      case 'copy': {
+      case 'copy':
+      case 'gdocs': {
         const { html, text } = buildClipboard(guide, images);
         await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
-        actionToast(t('exp_copied'));
+        if (format === 'gdocs') {
+          // Google Docs: un document nou al compte de l'usuari, on només cal enganxar (sense cap permís ni connexió de l'extensió)
+          window.open('https://docs.new', '_blank', 'noopener');
+          actionToast(t('exp_gdocsDone'), '', null, 9000);
+        } else actionToast(t('exp_copied'));
         return;
       }
       default:
@@ -820,6 +1039,10 @@ async function showSlide(i: number): Promise<void> {
   $('prNum').hidden = sec;
   $('prNum').textContent = sec ? '' : String(numbering(guide).get(step.id));
   $('prText').textContent = sec ? step.text?.trim() || '' : stepText(step, guide.lang);
+  const more = sec ? [] : moreOf(step);
+  const prMore = $('prMore');
+  prMore.hidden = !more.length;
+  prMore.innerHTML = more.map((l) => `<li>${escapeHtml(l)}</li>`).join('');
   const note = $('prNote');
   note.hidden = !step.note?.text.trim();
   note.textContent = step.note?.text.trim() ?? '';

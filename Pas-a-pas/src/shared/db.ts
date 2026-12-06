@@ -74,6 +74,40 @@ export async function listGuides(): Promise<Guide[]> {
   return all.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
+/** Moment en què es va desar una captura, a partir del seu identificador (`shot-AAAAMMDD-HHMMSS-...`). */
+function shotTime(id: string): number | null {
+  const m = /^shot-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/.exec(id);
+  if (!m) return null;
+  return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime();
+}
+
+/**
+ * Esborra les captures que ja no fa servir cap guia (imatges substituïdes, passos esborrats o ajuntats...).
+ * Només les que fa més de `minAgeMs` que es van desar, perquè «Desfés» encara pugui recuperar les recents.
+ * Torna quantes se n'han esborrat.
+ */
+export async function cleanOrphanShots(minAgeMs = 24 * 3600 * 1000): Promise<number> {
+  const guides = await listGuides();
+  const used = new Set<string>();
+  for (const g of guides) for (const s of g.steps) if (s.shot) used.add(s.shot);
+  const keys = (await done((await store('shots')).getAllKeys())) as string[];
+  const limit = Date.now() - minAgeMs;
+  const old = keys.filter((k) => {
+    if (used.has(k)) return false;
+    const at = shotTime(String(k));
+    return at !== null && at < limit;
+  });
+  if (!old.length) return 0;
+  const db = await openDb();
+  const tx = db.transaction('shots', 'readwrite');
+  for (const k of old) tx.objectStore('shots').delete(k);
+  await new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  return old.length;
+}
+
 /** Esborra la guia i les seves captures. */
 export async function deleteGuide(id: string): Promise<void> {
   const guide = await getGuide(id);

@@ -13,6 +13,7 @@ import { actionable, boxOf, fieldKey, isSensitive, isTextField, labelOf, targetO
 import { BAR_TEXT, type BarText } from './uiText';
 import { isLang } from '../i18n/lang';
 import type { Step, StepEvent } from '../shared/types';
+import { findPersonal } from './personal';
 
 interface HelloState {
   recording: boolean;
@@ -168,6 +169,11 @@ function start(): void {
   async function emitNow(step: Omit<Step, 'shot' | 'at'>, shoot: boolean): Promise<void> {
     if (shoot) hideBar(true);
     if (shoot) await new Promise((r) => requestAnimationFrame(() => r(null)));
+    // Dades personals visibles a la captura: l'editor proposarà difuminar-les
+    if (shoot) {
+      const found = findPersonal();
+      if (found.length) step = { ...step, found };
+    }
     const res = await send<{ ok: boolean; steps?: number }>({ type: 'pap:step', step, shoot } satisfies StepEvent & { type: string });
     if (shoot) hideBar(false);
     if (res?.ok && state) {

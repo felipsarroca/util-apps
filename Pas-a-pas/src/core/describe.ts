@@ -361,6 +361,11 @@ export function stepText(step: Step, lang: string): string {
   return step.text?.trim() ? step.text : autoText(step, lang);
 }
 
+/** Instruccions de més d'un pas (per exemple, després d'ajuntar-ne dos), sense les buides. */
+export function moreOf(step: Step): string[] {
+  return (step.more ?? []).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+
 export function hostOf(url?: string): string {
   if (!url) return '';
   try {

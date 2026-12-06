@@ -8,7 +8,7 @@
  * No es comunica amb cap servidor.
  */
 import { deleteGuide, deleteShot, getGuide, newId, putGuide, putShot } from '../shared/db';
-import { makeThumb } from '../core/thumb';
+import { makeThumb, thumbKeyOf } from '../core/thumb';
 import { loadSettings } from '../shared/settings';
 import type { Guide, Recording, Step, StepEvent } from '../shared/types';
 import { isLang, resolveLang } from '../i18n/lang';
@@ -166,6 +166,7 @@ async function finish(): Promise<{ ok: boolean; guideId?: string }> {
   guide.updatedAt = Date.now();
   if (!guide.title) guide.title = guide.steps.find((s) => s.pageTitle)?.pageTitle?.slice(0, 90) || '';
   guide.thumb = await makeThumb(guide).catch(() => undefined);
+  guide.thumbKey = thumbKeyOf(guide);
   await putGuide(guide);
   const tab = await chrome.tabs.get(r.tabId).catch(() => null);
   await chrome.tabs.create({

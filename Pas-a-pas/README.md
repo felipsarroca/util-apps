@@ -28,7 +28,9 @@
 - Títol, introducció i instrucció de cada pas editables directament; un botó torna a la instrucció automàtica.
 - **Consells** i **avisos** destacats en qualsevol pas.
 - Canviar l'ordre (arrossegant o amb fletxes), esborrar amb opció de desfer, inserir passos de text, **apartats** amb subtítol per dividir una guia llarga o imatges de l'ordinador, i enganxar una imatge amb <kbd>Ctrl</kbd>+<kbd>V</kbd>.
-- **Imatges:** ampliades a la zona on es clica o senceres; editor per enquadrar, **amagar informació** (queda difuminada de debò en exportar) i moure la marca.
+- **Imatges:** ampliades a la zona on es clica o senceres; editor per enquadrar, **amagar informació** (queda difuminada de debò en exportar), moure la marca i afegir **indicacions** (requadres, fletxes, números amb el que cal escriure i etiquetes), amb el seu propi «Desfés».
+- **Dades personals:** en enregistrar, es busquen correus, telèfons, DNI/NIE, IBAN i targetes visibles a les captures, i l'editor proposa difuminar-los amb un clic.
+- **Diverses instruccions en un pas:** menú «⋯» per afegir-ne, duplicar un pas o ajuntar-lo amb el següent.
 - **Aparença:** una o **dues columnes** (per a guies llargues o xuletes), tres estils (**modern**, **sobri** per imprimir i **infantil**, amb petjades i colors), color de la guia, autor o centre, mostrar o no la marca.
 - Desfer i refer (<kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd>), desament automàtic.
 - **Presenta:** la guia pas a pas a pantalla completa, per projectar a classe (fletxes, <kbd>Esc</kbd>).
@@ -37,7 +39,8 @@
 
 - **PDF** DIN A4 amb portada, índex clicable i marcadors, passos numerats amb la icona de cada acció, captures emmarcades, consells i avisos destacats, cloenda i peu amb el número de pàgina. Els passos no es parteixen entre fulls.
 - **Word** (.docx) editable, **pàgina web** d'un sol fitxer (amb índex i una ona animada on cal clicar), **Markdown** amb les imatges en un .zip.
-- **Copia** per enganxar a Google Docs, Classroom o un correu, amb imatges.
+- **Google Docs:** copia la guia i obre un document nou on només cal enganxar-la.
+- **Copia** per enganxar a Classroom, un correu o qualsevol document, amb imatges.
 - **Fitxer de Pas a pas** (.pasapas) per continuar editant la guia en un altre ordinador o passar-la a algú.
 - **Les meves guies:** biblioteca amb miniatures, cercador sense accents i obertura de fitxers .pasapas.
 
