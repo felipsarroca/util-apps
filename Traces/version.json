@@ -1,10 +1,11 @@
 {
-  "version": "2.1.0",
-  "date": "2026-11-30",
+  "version": "2.2.0",
+  "date": "2026-12-06",
   "notes": [
-    "Disponible en vuit idiomes: català, castellà, euskera, gallec, anglès, francès, italià i portuguès",
-    "Selector d'idioma a Opcions",
-    "Llegeix la data de lliurament de Classroom en tots aquests idiomes"
+    "Analitza d'un cop una carpeta de Google Drive",
+    "Tauler de la classe: una tasca o tot el curs",
+    "Reproducció gran en DIN A4, amb colors per autor",
+    "Treballs en grup: qui ha escrit què i «No comptar» per al docent"
   ],
   "url": "https://felipsarroca.github.io/util-apps/Traces/#actualitzar"
 }
