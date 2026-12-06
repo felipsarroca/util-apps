@@ -14,6 +14,7 @@ import { icon } from '../shared/icons';
 import { COLORS, loadSettings, saveSettings } from '../shared/settings';
 import type { ExportFormat, Guide, GuideStyle, Step } from '../shared/types';
 import { escapeHtml, initLang, mountChrome, onBeforeLangReload } from '../shared/ui';
+import { mountHelp } from '../shared/help';
 import { LANGUAGES, applyI18n, t, type MsgKey } from '../i18n';
 import { docText } from '../core/docText';
 import { FEET_MASK, HOME_LINK, HOME_SHORT, coverArt, footMark, hostsOf, isSection, kidsColor, kindIcon, numbering, stepCount, styleOf } from '../core/guideStyle';
@@ -41,6 +42,7 @@ async function init(): Promise<void> {
   applyI18n();
   mountChrome();
   document.querySelectorAll<HTMLElement>('[data-icon]').forEach((e) => (e.outerHTML = icon(e.dataset.icon!, e.closest('.pr-nav') ? 28 : 18)));
+  mountHelp();
   const id = decodeURIComponent(location.hash.slice(1));
   const g = id ? await getGuide(id) : undefined;
   if (!g) {

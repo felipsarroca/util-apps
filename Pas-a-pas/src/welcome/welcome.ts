@@ -4,6 +4,7 @@ import '../shared/base.css';
 import './welcome.css';
 import { icon } from '../shared/icons';
 import { initLang, mountChrome } from '../shared/ui';
+import { mountHelp } from '../shared/help';
 import { applyI18n } from '../i18n';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -15,6 +16,7 @@ async function init(): Promise<void> {
   applyI18n();
   mountChrome();
   document.querySelectorAll<HTMLElement>('[data-icon]').forEach((e) => (e.outerHTML = icon(e.dataset.icon!, e.closest('.chip, .perm-ico') ? 26 : 20)));
+  mountHelp();
   $('library').addEventListener('click', () => (location.href = chrome.runtime.getURL('library.html')));
   $('grant').addEventListener('click', async () => {
     await chrome.permissions.request({ origins: ['<all_urls>'] }).catch(() => false);

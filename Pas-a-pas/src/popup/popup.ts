@@ -8,6 +8,7 @@ import { icon } from '../shared/icons';
 import { loadSettings, saveSettings } from '../shared/settings';
 import type { Recording, Settings } from '../shared/types';
 import { FEEDBACK_URL, escapeHtml, initLang, mountChrome } from '../shared/ui';
+import { mountHelp } from '../shared/help';
 import { LANGUAGES, applyI18n, formatDate, t, tn, type MsgKey } from '../i18n';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -23,6 +24,7 @@ async function init(): Promise<void> {
   applyI18n();
   mountChrome();
   document.querySelectorAll<HTMLElement>('[data-icon]').forEach((e) => (e.outerHTML = icon(e.dataset.icon!, e.closest('.msg-ico') ? 26 : 18)));
+  mountHelp();
   settings = await loadSettings();
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   tabId = tab?.id ?? -1;

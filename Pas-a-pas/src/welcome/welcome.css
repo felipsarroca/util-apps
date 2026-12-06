@@ -38,3 +38,4 @@ body { background: radial-gradient(1200px 500px at 50% -120px, #ede9fe, transpar
   .hero { flex-wrap: wrap; }
   .perm { flex-wrap: wrap; }
 }
+.foot-btns { display: flex; flex-wrap: wrap; gap: 8px; }

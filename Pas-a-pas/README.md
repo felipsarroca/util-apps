@@ -36,6 +36,7 @@
 - **Aparença:** una o **dues columnes** (per a guies llargues o xuletes), tres estils (**modern**, **sobri** per imprimir i **infantil**, amb petjades i colors), color de la guia, autor o centre, mostrar o no la marca.
 - Desfer i refer (<kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd>), desament automàtic.
 - **Presenta:** la guia pas a pas a pantalla completa, per projectar a classe (fletxes, <kbd>Esc</kbd>).
+- **Instruccions:** el botó «?» obre una explicació visual i animada, en vuit diapositives, de com funciona i de tot el que pot fer.
 
 **Sortides**
 

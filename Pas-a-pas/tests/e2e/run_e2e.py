@@ -715,7 +715,37 @@ def run() -> None:
           return await new Promise((res) => { const r = db.transaction('shots').objectStore('shots').getAllKeys(); r.onsuccess = () => res(r.result); });
         }""")
         check("neteja: s'esborren les captures òrfenes antigues", "shot-20200101-000000-orfe" not in left and "shot-29990101-000000-recent" in left and len(left) > 10, f"{len(left)} captures")
+
+        # ── 11. Instruccions ──
+        print("\n11. Instruccions")
+        lib2.click("#help")
+        lib2.wait_for_timeout(400)
+        dlg = lib2.locator("dialog.help-dlg")
+        check("instruccions: s'obren des de la biblioteca", dlg.is_visible() and dlg.locator(".h-dot").count() == 8)
+        check("instruccions: primera diapositiva", "Comença a enregistrar" in (dlg.locator("h3").text_content() or ""))
+        dlg.locator(".h-next").click()
+        lib2.keyboard.press("ArrowRight")
+        check("instruccions: endavant amb el botó i les fletxes", (dlg.locator(".h-pill").text_content() or "").startswith("3 /"))
+        check("instruccions: frase real de la guia", "Fes clic al botó «Crea»." in (dlg.locator(".h-art").text_content() or ""))
+        dlg.locator(".h-dot").nth(6).click()
+        lib2.wait_for_timeout(1500)
+        check("instruccions: els idiomes canvien sols", dlg.locator(".h-lang.on").count() == 1)
+        dlg.locator(".h-dot").nth(7).click()
+        dlg.locator(".h-next").click()
+        check("instruccions: «Som-hi!» tanca la finestra", not dlg.is_visible())
         lib2.close()
+        for url, size in ((f"{ext_url}/popup.html", (348, 560)), (f"{ext_url}/welcome.html", (1366, 768))):
+            pg = ctx.new_page()
+            pg.set_viewport_size({"width": size[0], "height": size[1]})
+            pg.goto(url)
+            pg.wait_for_timeout(500)
+            pg.click("#help")
+            pg.wait_for_timeout(500)
+            d = pg.locator("dialog.help-dlg")
+            box = d.bounding_box() or {"x": -1, "y": -1, "width": 9999, "height": 9999}
+            fits = box["x"] >= 0 and box["y"] >= 0 and box["x"] + box["width"] <= size[0] and box["y"] + box["height"] <= size[1]
+            check(f"instruccions dins de la finestra ({url.rsplit('/', 1)[1]}, {size[0]} px)", d.is_visible() and fits, f"{int(box['width'])} × {int(box['height'])}")
+            pg.close()
         ctx.close()
 
 

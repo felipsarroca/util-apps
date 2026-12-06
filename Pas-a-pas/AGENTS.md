@@ -27,6 +27,7 @@ Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa 
 - Menció final discreta a tots els documents: petjada + «Guia creada amb l'extensió Pas a pas» + enllaç a ja.cat/pas-a-pas.
 - A tots: icona del tipus d'acció a cada número (també al PDF, amb els traçats SVG convertits per `src/core/svgpath.ts`); índex clicable a la web i al PDF (amb marcadors) si hi ha dos apartats o més, o entre 6 i 40 passos; a la web, una ona animada on es clica. El PDF encongeix una mica les imatges per no deixar buits, no deixa mai un apartat ni la cloenda sols al final d'un full.
 - Presentació a pantalla completa per projectar.
+- Instruccions (`src/shared/help.ts` i `help.css`): botó «?» a la finestra emergent i a l'editor, i «Instruccions» a la biblioteca i a la benvinguda (`[data-help]`, `mountHelp()`). Obre una finestra amb vuit diapositives il·lustrades amb SVG animats (començar, fer la tasca, instrucció automàtica, retocar, presentar, compartir, vuit idiomes, gratuïta i privada); les frases d'exemple surten de `autoText()` i la diapositiva dels idiomes les va canviant sola. Es mou amb els botons, els punts i les fletxes del teclat; sense animacions amb `prefers-reduced-motion`. Textos `help_*` als vuit idiomes.
 - Exportació amb codi propi, sense biblioteques: PDF A4 (Helvetica, WinAnsi), Word (OOXML), Google Docs (copia la guia i obre `docs.new` per enganxar-la, sense OAuth ni permisos), HTML autònom, Markdown en .zip, porta-retalls (HTML + text) i `.pasapas` (JSON amb les imatges). Al PDF, la menció va al peu de l'últim full (en lloc del títol) i, si queda més d'una quarta part de full, les imatges s'encongeixen fins a la meitat abans de passar al full següent (`shrinkLimit`).
 - Biblioteca amb miniatures, cercador sense accents i importació de `.pasapas` (amb miniatura nova).
 - Vuit idiomes (ca, es, eu, gl, en, fr, it, pt) a la interfície, a la barra, a les instruccions, als documents i al manifest (`_locales`, també `pt_BR`).
@@ -39,7 +40,7 @@ Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa 
 - Vídeo de presentació fet (`store/pasapas-promocional.mp4`, uns 51 s), ocult a YouTube: <https://www.youtube.com/watch?v=qDOZf7f1J60> (`VIDEO_ID` a `index.html`, miniatures `img/video-miniatura*.webp`): veu d'Àlex verificada amb Whisper `large-v3`, animació `video/animacio.html`, render `video/renderitza.py` i música pròpia `video/mescla.py`; guió a `video/GUIO.md`.
 - Proves:
   - 53 unitàries (`npm test`, dins de `scripts/build.sh`);
-  - 103 de reals en Chromium (`tests/e2e/run_e2e.py`) amb una aula virtual i un portal amb menús ficticis (`tests/e2e/fixtures`), també els tres estils, els apartats, l'índex, les indicacions, les instruccions de més, les dades personals, Google Docs i la neteja; totes correctes a 1366 × 768 amb l'escalat del 125 % i sense desplaçament horitzontal a 1920, 1280, 1024 i 760 px.
+  - 111 de reals en Chromium (`tests/e2e/run_e2e.py`) amb una aula virtual i un portal amb menús ficticis (`tests/e2e/fixtures`), també els tres estils, els apartats, l'índex, les indicacions, les instruccions de més, les dades personals, Google Docs i la neteja i les instruccions (també dins de la finestra emergent de 348 px); totes correctes a 1366 × 768 amb l'escalat del 125 % i sense desplaçament horitzontal a 1920, 1280, 1024 i 760 px.
 
 **Pendent**
 

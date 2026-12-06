@@ -1,0 +1,136 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Finestra d'instruccions: diapositives il·lustrades i animades. */
+dialog.help-dlg { width: min(860px, 94vw); max-height: 94vh; overflow: auto; border-radius: 20px; }
+.h-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 4px 18px; }
+.h-head img { display: block; }
+.h-head h2 { flex: 1; margin: 0; font-size: 18px; letter-spacing: -0.01em; color: var(--brand-ink); }
+.h-stage { display: grid; gap: 14px; padding: 8px 18px 4px; }
+.h-art { border-radius: 16px; padding: 10px; background: radial-gradient(circle at 12% 10%, #fae8ff 0, transparent 50%), radial-gradient(circle at 90% 90%, #ddd6fe 0, transparent 55%), var(--brand-tint); }
+.h-svg { display: block; width: 100%; height: auto; overflow: visible; font-family: inherit; }
+.h-text { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 120px; }
+.h-pill { font-size: 12px; font-weight: 800; color: var(--brand-dark); background: var(--brand-soft); padding: 3px 10px; border-radius: 999px; }
+.h-text h3 { margin: 2px 0 0; font-size: 21px; line-height: 1.2; letter-spacing: -0.01em; color: var(--brand-ink); }
+.h-text p { margin: 0; font-size: 15px; line-height: 1.5; color: #3f3a55; }
+.h-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px 16px; }
+.h-nav .btn { display: inline-flex; align-items: center; gap: 6px; }
+.h-dots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.h-dot { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: #d6d0e6; transition: width .2s, background .2s; }
+.h-dot[aria-current='true'] { width: 24px; border-radius: 5px; background: var(--brand); }
+@media (min-width: 1400px) {
+  dialog.help-dlg { width: 1000px; }
+  .h-text h3 { font-size: 25px; }
+  .h-text p { font-size: 16.5px; }
+}
+@media (min-width: 680px) {
+  .h-stage { grid-template-columns: 1.35fr 1fr; align-items: center; gap: 22px; padding-top: 12px; }
+  .h-text { min-height: 0; }
+}
+/* Dins de la finestra emergent de Chrome (348 px) */
+@media (max-width: 420px) {
+  dialog.help-dlg { width: calc(100vw - 14px); max-height: calc(100vh - 14px); border-radius: 16px; }
+  .h-head h2 { font-size: 16px; }
+  .h-stage { padding: 6px 12px 0; gap: 10px; }
+  .h-art { padding: 6px; }
+  .h-text { min-height: 138px; }
+  .h-text h3 { font-size: 17px; }
+  .h-text p { font-size: 13.5px; }
+  .h-nav { padding: 10px 12px 12px; gap: 6px; }
+  .h-nav .btn span { display: none; }
+  .h-nav .h-next span { display: inline; }
+  .h-dots { gap: 4px; }
+  .h-dot { width: 7px; height: 7px; }
+  .h-dot[aria-current='true'] { width: 16px; }
+}
+
+/* Textos de les il·lustracions */
+.h-url { font-size: 6.5px; fill: #6b6488; }
+.h-b { font-size: 8.5px; font-weight: 800; fill: #1b1034; }
+.h-btn { font-size: 8px; font-weight: 800; fill: #fff; }
+.h-lbl { font-size: 8px; fill: #6b6488; }
+.h-recl { font-size: 7px; font-weight: 700; fill: #fff; }
+.h-num { font-size: 12px; font-weight: 800; fill: #fff; }
+.h-num.s { font-size: 9px; }
+.h-count { font-size: 8px; font-weight: 700; fill: #a39fb8; }
+.h-mail { font-size: 7px; fill: #fff; font-weight: 700; }
+.h-lang rect { fill: #fff; stroke: #e2dcf3; transition: fill .25s; }
+.h-lang text { font-size: 8.5px; font-weight: 700; fill: #4b4566; transition: fill .25s; }
+.h-lang.on rect { fill: #7c3aed; stroke: #7c3aed; }
+.h-lang.on text { fill: #fff; }
+.h-lang[data-l='ca'] rect { stroke: #f59e0b; stroke-width: 1.6; }
+.h-fo { width: 100%; height: 100%; display: flex; align-items: center; font-family: inherit; line-height: 1.2; overflow: hidden; }
+.h-start { color: #fff; font-weight: 800; font-size: 9.5px; }
+.h-instr { color: #1b1034; font-weight: 700; font-size: 10.5px; }
+.h-pres { color: #fff; font-weight: 700; font-size: 10px; }
+.h-langtext { color: #1b1034; font-weight: 800; font-size: 13px; }
+.h-ol { color: #1b1034; font-weight: 700; font-size: 8.5px; }
+.h-bl { color: #1b1034; font-weight: 700; font-size: 8.5px; }
+
+/* Animacions (es reinicien en canviar de diapositiva) */
+.h-rip { fill: none; stroke: #7c3aed; stroke-width: 2.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.h-pop { animation: hPop .5s .15s both cubic-bezier(.2, 1.4, .4, 1); transform-box: fill-box; transform-origin: 100% 0; }
+.h-cur1 { animation: hCur1 3.2s infinite; }
+.h-rip0 { animation: hRip 3.2s 1.15s infinite; }
+.h-glow { animation: hGlow 3.2s 1.2s infinite; }
+@keyframes hPop { from { opacity: 0; transform: scale(.6); } }
+@keyframes hCur1 { 0% { transform: translate(120px, 150px); } 35%, 100% { transform: translate(278px, 100px); } }
+@keyframes hRip { 0% { opacity: .9; transform: scale(.4); } 20%, 100% { opacity: 0; transform: scale(2); } }
+@keyframes hGlow { 0%, 100% { filter: none; } 8% { filter: brightness(1.18); } }
+
+.h-cur2 { animation: hCur2 5s infinite; }
+@keyframes hCur2 {
+  0% { transform: translate(250px, 170px); }
+  16%, 30% { transform: translate(86px, 70px); }
+  46%, 60% { transform: translate(170px, 106px); }
+  76%, 100% { transform: translate(170px, 136px); }
+}
+.h-rip1 { animation: hRip 5s .8s infinite; }
+.h-rip2 { animation: hRip 5s 2.3s infinite; }
+.h-rip3 { animation: hRip 5s 3.8s infinite; }
+.h-step { opacity: 0; animation: hStep 5s infinite; }
+.h-step1 { animation-delay: .85s; }
+.h-step2 { animation-delay: 2.35s; }
+.h-step3 { animation-delay: 3.85s; }
+@keyframes hStep { 0% { opacity: 0; } 4%, 80% { opacity: 1; } 92%, 100% { opacity: 0; } }
+.h-recbar { animation: hUp .5s .1s both; }
+@keyframes hUp { from { opacity: 0; transform: translateY(14px); } }
+
+.h-card { animation: hCard .55s both cubic-bezier(.2, 1.2, .4, 1); }
+.h-card2 { animation-delay: .45s; }
+.h-card3 { animation-delay: .9s; }
+@keyframes hCard { from { opacity: 0; transform: translate(-40px, 10px) rotate(-3deg); } }
+
+.h-a1, .h-a2, .h-a3, .h-tip { animation: hFade .4s both; }
+.h-a1 { animation-delay: .3s; }
+.h-a2 { animation-delay: .9s; }
+.h-a3 { animation-delay: 1.5s; }
+.h-tip { animation-delay: 2.1s; }
+.h-blur { animation: hBlur 4s 2.6s infinite; }
+.h-mail { animation: hMail 4s 2.6s infinite; }
+@keyframes hFade { from { opacity: 0; transform: scale(.8); } }
+@keyframes hBlur { 0%, 100% { fill: #cfc9dd; } 50% { fill: #b8b0cc; } }
+@keyframes hMail { 0% { opacity: 1; } 15%, 100% { opacity: 0; } }
+.h-a1, .h-a2, .h-a3, .h-tip, .h-out, .h-badge, .h-shield { transform-box: fill-box; transform-origin: center; }
+
+.h-slide-in { animation: hUp .5s .3s both; }
+.h-prog { animation: hProg 4s infinite linear; }
+@keyframes hProg { from { width: 30px; } to { width: 110px; } }
+
+.h-doc { animation: hFade .45s both; transform-box: fill-box; transform-origin: center; }
+.h-out { animation: hFade .4s both cubic-bezier(.2, 1.5, .4, 1); }
+.h-out1 { animation-delay: .3s; } .h-out2 { animation-delay: .45s; } .h-out3 { animation-delay: .6s; }
+.h-out4 { animation-delay: .75s; } .h-out5 { animation-delay: .9s; } .h-out6 { animation-delay: 1.05s; }
+.h-ray { animation: hDash 1.2s infinite linear; }
+@keyframes hDash { to { stroke-dashoffset: -14; } }
+
+.h-shield { animation: hFade .5s both cubic-bezier(.2, 1.5, .4, 1), hBeat 2.4s 1s infinite; }
+@keyframes hBeat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.06); } 24% { transform: scale(1); } }
+.h-badge { animation: hUp .4s both; }
+.h-badge1 { animation-delay: .4s; } .h-badge2 { animation-delay: .6s; } .h-badge3 { animation-delay: .8s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .h-svg * { animation: none !important; }
+  .h-step { opacity: 1; }
+  .h-cur1 { transform: translate(278px, 100px); }
+  .h-cur2 { transform: translate(170px, 136px); }
+  .h-mail { opacity: 0; }
+}

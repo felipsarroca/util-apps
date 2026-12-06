@@ -7,6 +7,7 @@ import { makeThumb, thumbKeyOf } from '../core/thumb';
 import { icon } from '../shared/icons';
 import type { Guide } from '../shared/types';
 import { escapeHtml, initLang, mountChrome, toast } from '../shared/ui';
+import { mountHelp } from '../shared/help';
 import { applyI18n, formatDate, t, tn } from '../i18n';
 import { parseGuideFile } from '../core/export';
 import { stepCount } from '../core/guideStyle';
@@ -22,6 +23,7 @@ async function init(): Promise<void> {
   applyI18n();
   mountChrome();
   document.querySelectorAll<HTMLElement>('[data-icon]').forEach((e) => (e.outerHTML = icon(e.dataset.icon!, e.closest('.empty-ico') ? 34 : 18)));
+  mountHelp();
   $('search').addEventListener('input', render);
   $('import').addEventListener('click', () => $('importFile').click());
   $('importFile').addEventListener('change', () => void importFile());
