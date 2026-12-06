@@ -12,11 +12,11 @@ import './editor.css';
 import { deleteGuide, getGuide, getShot, newId, putGuide, putShot } from '../shared/db';
 import { icon } from '../shared/icons';
 import { COLORS, loadSettings, saveSettings } from '../shared/settings';
-import type { ExportFormat, Guide, Step } from '../shared/types';
+import type { ExportFormat, Guide, GuideStyle, Step } from '../shared/types';
 import { escapeHtml, initLang, mountChrome, onBeforeLangReload } from '../shared/ui';
 import { LANGUAGES, applyI18n, t, type MsgKey } from '../i18n';
 import { docText } from '../core/docText';
-import { COVER_ART, hostsOf, kindIcon } from '../core/guideStyle';
+import { FEET_MASK, coverArt, hostsOf, isSection, kidsColor, kindIcon, numbering, stepCount, styleOf } from '../core/guideStyle';
 import { autoText, stepText } from '../core/describe';
 import { canvasToBlob, renderStep } from '../core/render';
 import { buildClipboard, buildDocx, buildGuideFile, buildHtml, buildMarkdownZip, buildPdf, fileName, prepareImages } from '../core/export';
@@ -47,7 +47,7 @@ async function init(): Promise<void> {
     return;
   }
   guide = g;
-  $('coverArt').innerHTML = COVER_ART;
+  document.documentElement.style.setProperty('--feet', FEET_MASK);
   onBeforeLangReload(saveNow);
   $('titleBox').dataset.ph = t('ed_titlePh');
   $('intro').dataset.ph = t('ed_introPh');
@@ -184,12 +184,20 @@ function bindTop(): void {
     commit();
   });
   $('addText').addEventListener('click', () => insertStep(guide.steps.length, textStep()));
+  $('addSection').addEventListener('click', () => insertStep(guide.steps.length, sectionStep()));
   $('addImage').addEventListener('click', () => pickImage((blob, w, h) => insertStep(guide.steps.length, imageStep(blob, w, h))));
   document.addEventListener('paste', onPaste);
 }
 
 function applyLook(): void {
+  const st = styleOf(guide);
   document.documentElement.style.setProperty('--guide', guide.color);
+  const sheet = $('sheet');
+  sheet.classList.remove('st-modern', 'st-sober', 'st-kids');
+  sheet.classList.add(`st-${st}`);
+  $('coverArt').innerHTML = coverArt(st);
+  $('finishIcon').innerHTML = icon(st === 'kids' ? 'star' : 'flag', 22);
+  $('styleSeg').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === st)));
   ($('showMark') as HTMLInputElement).checked = guide.showMark;
   ($('author') as HTMLInputElement).value = guide.author;
   $('modeSeg').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === guide.imageMode)));
@@ -226,6 +234,15 @@ function bindLook(): void {
       commit();
     }),
   );
+  $('styleSeg').querySelectorAll<HTMLButtonElement>('button').forEach((b) =>
+    b.addEventListener('click', () => {
+      guide.style = b.dataset.v as GuideStyle;
+      void saveSettings({ style: guide.style });
+      applyLook();
+      renderSteps();
+      commit();
+    }),
+  );
   $('modeSeg').querySelectorAll<HTMLButtonElement>('button').forEach((b) =>
     b.addEventListener('click', () => {
       guide.imageMode = b.dataset.v as Guide['imageMode'];
@@ -259,13 +276,13 @@ function bindLook(): void {
 /** Capçalera i cloenda de la guia, en l'idioma de la guia (com als documents exportats). */
 function renderMeta(): void {
   const d = docText(guide.lang);
-  const pills: Array<[string, string]> = [['steps', d.count(guide.steps.length)], ['calendar', d.date(new Date(guide.updatedAt || Date.now()))]];
+  const pills: Array<[string, string]> = [['steps', d.count(stepCount(guide))], ['calendar', d.date(new Date(guide.updatedAt || Date.now()))]];
   if (guide.author) pills.push(['user', guide.author]);
   $('meta').innerHTML = pills.map(([i, txt]) => `<span class="pill">${icon(i, 15)}<span>${escapeHtml(txt)}</span></span>`).join('');
   $('kicker').textContent = d.kicker;
   $('doneTitle').textContent = d.doneTitle;
   $('doneText').textContent = d.doneText;
-  $('finish').hidden = !guide.steps.length;
+  $('finish').hidden = !stepCount(guide);
 }
 
 // ─── Passos ─────────────────────────────────────────────────────────────────────────────
@@ -278,9 +295,10 @@ function renderSteps(): void {
     renderMeta();
     return;
   }
+  const nums = numbering(guide);
   guide.steps.forEach((step, i) => {
     if (i > 0) list.appendChild(inserter(i));
-    list.appendChild(stepItem(step, i));
+    list.appendChild(isSection(step) ? sectionItem(step, i) : stepItem(step, i, nums.get(step.id)!));
   });
   renderMeta();
 }
@@ -288,8 +306,8 @@ function renderSteps(): void {
 function inserter(index: number): HTMLLIElement {
   const li = document.createElement('li');
   li.className = 'inserter';
-  li.innerHTML = `<button type="button">${icon('plus', 14)}<span>${t('ed_insert')}</span></button>`;
-  li.querySelector('button')!.addEventListener('click', () => insertStep(index, textStep()));
+  li.innerHTML = `<span class="ins"><button type="button" data-k="text">${icon('plus', 14)}<span>${t('ed_insert')}</span></button><button type="button" data-k="section">${icon('section', 14)}<span>${t('ed_insertSection')}</span></button></span>`;
+  li.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.addEventListener('click', () => insertStep(index, b.dataset.k === 'section' ? sectionStep() : textStep())));
   return li;
 }
 
@@ -298,21 +316,58 @@ function toolBtn(name: string, label: MsgKey, cls = ''): string {
   return `<button type="button" class="${cls}" data-act="${name}" title="${txt}" aria-label="${txt}">${icon(name === 'del' ? 'trash' : name === 'drag' ? 'grip' : name, 17)}</button>`;
 }
 
-function stepItem(step: Step, i: number): HTMLLIElement {
+/** Apartat: un subtítol que separa les parts d'una guia llarga. */
+function sectionItem(step: Step, i: number): HTMLLIElement {
+  const li = document.createElement('li');
+  li.className = 'section';
+  li.dataset.id = step.id;
+  li.innerHTML = `
+    <div class="sec-row">
+      <div class="sec-text" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-label="${t('ed_section')}"></div>
+      <div class="tools">
+        <button type="button" class="handle" draggable="true" data-act="drag" title="${t('ed_drag')}" aria-label="${t('ed_drag')}">${icon('grip', 17)}</button>
+        ${toolBtn('up', 'ed_moveUp')}${toolBtn('down', 'ed_moveDown')}${toolBtn('del', 'ed_delete', 'del')}
+      </div>
+    </div>`;
+  const text = li.querySelector<HTMLElement>('.sec-text')!;
+  text.dataset.ph = t('ed_sectionPh');
+  text.textContent = step.text ?? '';
+  text.addEventListener('input', () => {
+    step.text = text.innerText.replace(/\s+/g, ' ').trim();
+    softCommit();
+  });
+  text.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      text.blur();
+    }
+  });
+  li.querySelector<HTMLButtonElement>('[data-act="up"]')!.disabled = i === 0;
+  li.querySelector<HTMLButtonElement>('[data-act="down"]')!.disabled = i === guide.steps.length - 1;
+  li.querySelectorAll<HTMLButtonElement>('.tools [data-act]').forEach((b) => b.addEventListener('click', () => stepAction(step, b.dataset.act!)));
+  li.addEventListener('focusin', () => (currentStep = step.id));
+  bindDrag(li, step);
+  return li;
+}
+
+function stepItem(step: Step, i: number, n: number): HTMLLIElement {
   const li = document.createElement('li');
   li.className = 'step';
   li.dataset.id = step.id;
+  if (styleOf(guide) === 'kids') li.style.setProperty('--sc', kidsColor(guide.color, n));
   const auto = autoText(step, guide.lang);
-  li.innerHTML = `
-    <div class="gutter">
-      <span class="num">${i + 1}<span class="kind">${icon(kindIcon(step), 13)}</span></span>
-      <div class="tools">
+  // Sense imatge, les eines van en fila al costat del text: en columna allargarien el pas amb un buit
+  const tools = `<div class="tools">
         <button type="button" class="handle" draggable="true" data-act="drag" title="${t('ed_drag')}" aria-label="${t('ed_drag')}">${icon('grip', 17)}</button>
         ${toolBtn('up', 'ed_moveUp')}${toolBtn('down', 'ed_moveDown')}${toolBtn('tip', 'ed_addTip')}${toolBtn('warn', 'ed_addWarn')}${toolBtn('del', 'ed_delete', 'del')}
-      </div>
+      </div>`;
+  li.innerHTML = `
+    <div class="gutter">
+      <span class="num">${n}<span class="kind">${icon(kindIcon(step), 13)}</span></span>
+      ${step.shot ? tools : ''}
     </div>
     <div class="content">
-      <div class="text-row"><div class="text" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-label="${t('ed_stepN', { n: i + 1 })}"></div><button type="button" class="reset-text" title="${t('ed_autoText')}" aria-label="${t('ed_autoText')}" hidden>${icon('reset', 16)}</button></div>
+      <div class="text-row"><div class="text" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-label="${t('ed_stepN', { n })}"></div><button type="button" class="reset-text" title="${t('ed_autoText')}" aria-label="${t('ed_autoText')}" hidden>${icon('reset', 16)}</button>${step.shot ? '' : tools.replace('class="tools"', 'class="tools row"')}</div>
     </div>`;
   const text = li.querySelector<HTMLElement>('.text')!;
   text.dataset.ph = auto || t('ed_stepPh');
@@ -339,7 +394,7 @@ function stepItem(step: Step, i: number): HTMLLIElement {
   });
   const content = li.querySelector<HTMLElement>('.content')!;
   if (step.note) content.appendChild(noteBox(step));
-  if (step.shot) content.appendChild(shotFigure(step, i));
+  if (step.shot) content.appendChild(shotFigure(step, n));
   li.querySelector<HTMLButtonElement>('[data-act="up"]')!.disabled = i === 0;
   li.querySelector<HTMLButtonElement>('[data-act="down"]')!.disabled = i === guide.steps.length - 1;
   li.querySelectorAll<HTMLButtonElement>('.tools [data-act]').forEach((b) => b.addEventListener('click', () => stepAction(step, b.dataset.act!)));
@@ -369,7 +424,7 @@ function noteBox(step: Step): HTMLElement {
   return box;
 }
 
-function shotFigure(step: Step, i: number): HTMLElement {
+function shotFigure(step: Step, n: number): HTMLElement {
   const fig = document.createElement('figure');
   fig.className = 'shot';
   const zoomable = guide.imageMode === 'zoom' && !step.edits?.crop && !!(step.box || step.point) && !['open', 'switch', 'capture'].includes(step.kind);
@@ -384,11 +439,11 @@ function shotFigure(step: Step, i: number): HTMLElement {
     </div>`;
   const img = fig.querySelector('img')!;
   img.alt = stepText(step, guide.lang);
-  img.addEventListener('click', () => void editImage(step, i));
+  img.addEventListener('click', () => void editImage(step, n));
   fig.querySelectorAll<HTMLButtonElement>('[data-a]').forEach((b) =>
     b.addEventListener('click', () => {
       const a = b.dataset.a;
-      if (a === 'edit') void editImage(step, i);
+      if (a === 'edit') void editImage(step, n);
       else if (a === 'full') {
         step.edits = { hides: [], ...step.edits, full: !step.edits?.full };
         commit();
@@ -433,10 +488,10 @@ function refreshImages(): void {
   });
 }
 
-async function editImage(step: Step, i: number): Promise<void> {
+async function editImage(step: Step, n: number): Promise<void> {
   const blob = step.shot ? await getShot(step.shot) : undefined;
   if (!blob) return;
-  const edits = await openImageEditor(step, blob, i + 1);
+  const edits = await openImageEditor(step, blob, n);
   if (!edits) return;
   step.edits = edits;
   commit();
@@ -474,13 +529,17 @@ function stepAction(step: Step, act: string): void {
 }
 
 function focusStepTool(id: string, act: string): void {
-  const b = document.querySelector<HTMLButtonElement>(`.step[data-id="${id}"] [data-act="${act}"]`);
+  const b = document.querySelector<HTMLButtonElement>(`[data-id="${id}"] [data-act="${act}"]`);
   if (b && !b.disabled) b.focus();
-  else document.querySelector<HTMLElement>(`.step[data-id="${id}"] .text`)?.focus();
+  else document.querySelector<HTMLElement>(`[data-id="${id}"] .text, [data-id="${id}"] .sec-text`)?.focus();
 }
 
 function textStep(): Step {
   return { id: newId(), kind: 'note', text: '', at: Date.now() };
+}
+
+function sectionStep(): Step {
+  return { id: newId(), kind: 'section', text: '', at: Date.now() };
 }
 
 function imageStep(shot: string, w: number, h: number): Step {
@@ -491,9 +550,9 @@ function insertStep(index: number, step: Step): void {
   guide.steps.splice(index, 0, step);
   commit();
   renderSteps();
-  const el = document.querySelector<HTMLElement>(`.step[data-id="${step.id}"] .text`);
+  const el = document.querySelector<HTMLElement>(`[data-id="${step.id}"] .text, [data-id="${step.id}"] .sec-text`);
   el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  if (step.kind === 'note') el?.focus();
+  if (step.kind === 'note' || step.kind === 'section') el?.focus();
 }
 
 // ─── Imatges de l'ordinador i enganxades ────────────────────────────────────────────────
@@ -539,10 +598,10 @@ async function onPaste(e: ClipboardEvent): Promise<void> {
   e.preventDefault();
   const s = await storeImage(file);
   if (!s) return;
-  const step = guide.steps.find((x) => x.id === currentStep);
+  const step = guide.steps.find((x) => x.id === currentStep && !isSection(x));
   if (step) {
     await replaceImage(step, s.id, s.w, s.h);
-    actionToast(t('ed_imagePasted', { n: guide.steps.indexOf(step) + 1 }), t('ed_undo'), undo);
+    actionToast(t('ed_imagePasted', { n: numbering(guide).get(step.id) ?? 1 }), t('ed_undo'), undo);
   } else insertStep(guide.steps.length, imageStep(s.id, s.w, s.h));
 }
 
@@ -559,7 +618,7 @@ function bindDrag(li: HTMLLIElement, step: Step): void {
   });
   handle.addEventListener('dragend', () => {
     dragId = '';
-    document.querySelectorAll('.step').forEach((x) => x.classList.remove('dragging', 'drop-before', 'drop-after'));
+    document.querySelectorAll('.step, .section').forEach((x) => x.classList.remove('dragging', 'drop-before', 'drop-after'));
   });
   li.addEventListener('dragover', (e) => {
     if (!dragId || dragId === step.id) return;
@@ -743,8 +802,11 @@ async function showSlide(i: number): Promise<void> {
   if (i < 0 || i >= guide.steps.length) return;
   prIndex = i;
   const step = guide.steps[i];
-  $('prNum').textContent = String(i + 1);
-  $('prText').textContent = stepText(step, guide.lang);
+  const sec = isSection(step);
+  $('presenter').classList.toggle('is-section', sec);
+  $('prNum').hidden = sec;
+  $('prNum').textContent = sec ? '' : String(numbering(guide).get(step.id));
+  $('prText').textContent = sec ? step.text?.trim() || '' : stepText(step, guide.lang);
   const note = $('prNote');
   note.hidden = !step.note?.text.trim();
   note.textContent = step.note?.text.trim() ?? '';
@@ -753,7 +815,7 @@ async function showSlide(i: number): Promise<void> {
   ($('prPrev') as HTMLButtonElement).disabled = i === 0;
   ($('prNext') as HTMLButtonElement).disabled = i === guide.steps.length - 1;
   const img = $('prImg') as HTMLImageElement;
-  img.hidden = !step.shot;
+  img.hidden = !step.shot || sec;
   if (step.shot) await paintImage(step, img);
 }
 

@@ -13,7 +13,8 @@ type Phrase =
   | 'type' | 'typeValue' | 'typeNoLabel'
   | 'select' | 'selectNoLabel'
   | 'check' | 'uncheck' | 'radio'
-  | 'key' | 'switch' | 'capture' | 'note';
+  | 'key' | 'switch' | 'capture' | 'note'
+  | 'scrollDown' | 'scrollDownNoLabel' | 'scrollUp' | 'scrollUpNoLabel' | 'hover' | 'hoverNoLabel';
 
 const P: Record<Lang, Record<Phrase, string>> = {
   ca: {
@@ -41,6 +42,12 @@ const P: Record<Lang, Record<Phrase, string>> = {
     key: 'Prem la tecla {key}.',
     switch: 'Passa a la pestanya «{page}».',
     capture: "Fixa't en aquesta pantalla.",
+    scrollDown: "Desplaça't cap avall fins a veure «{label}».",
+    scrollDownNoLabel: "Desplaça't cap avall per la pàgina.",
+    scrollUp: "Desplaça't cap amunt fins a veure «{label}».",
+    scrollUpNoLabel: "Desplaça't cap amunt per la pàgina.",
+    hover: "Passa el ratolí per sobre de «{label}».",
+    hoverNoLabel: "Passa el ratolí per sobre de l'element indicat.",
     note: '',
   },
   es: {
@@ -68,6 +75,12 @@ const P: Record<Lang, Record<Phrase, string>> = {
     key: 'Pulsa la tecla {key}.',
     switch: 'Pasa a la pestaña «{page}».',
     capture: 'Fíjate en esta pantalla.',
+    scrollDown: "Desplázate hacia abajo hasta ver «{label}».",
+    scrollDownNoLabel: "Desplázate hacia abajo por la página.",
+    scrollUp: "Desplázate hacia arriba hasta ver «{label}».",
+    scrollUpNoLabel: "Desplázate hacia arriba por la página.",
+    hover: "Pasa el ratón por encima de «{label}».",
+    hoverNoLabel: "Pasa el ratón por encima del elemento indicado.",
     note: '',
   },
   eu: {
@@ -95,6 +108,12 @@ const P: Record<Lang, Record<Phrase, string>> = {
     key: 'Sakatu {key} tekla.',
     switch: 'Joan «{page}» fitxara.',
     capture: 'Begiratu pantaila hau.',
+    scrollDown: "Joan behera «{label}» ikusi arte.",
+    scrollDownNoLabel: "Joan behera orrian.",
+    scrollUp: "Joan gora «{label}» ikusi arte.",
+    scrollUpNoLabel: "Joan gora orrian.",
+    hover: "Pasatu sagua «{label}» gainetik.",
+    hoverNoLabel: "Pasatu sagua adierazitako elementuaren gainetik.",
     note: '',
   },
   gl: {
@@ -122,6 +141,12 @@ const P: Record<Lang, Record<Phrase, string>> = {
     key: 'Preme a tecla {key}.',
     switch: 'Pasa á lapela «{page}».',
     capture: 'Fíxate nesta pantalla.',
+    scrollDown: "Desprázate cara abaixo ata ver «{label}».",
+    scrollDownNoLabel: "Desprázate cara abaixo pola páxina.",
+    scrollUp: "Desprázate cara arriba ata ver «{label}».",
+    scrollUpNoLabel: "Desprázate cara arriba pola páxina.",
+    hover: "Pasa o rato por riba de «{label}».",
+    hoverNoLabel: "Pasa o rato por riba do elemento indicado.",
     note: '',
   },
   en: {
@@ -149,6 +174,12 @@ const P: Record<Lang, Record<Phrase, string>> = {
     key: 'Press {key}.',
     switch: 'Switch to the “{page}” tab.',
     capture: 'Look at this screen.',
+    scrollDown: "Scroll down until you see “{label}”.",
+    scrollDownNoLabel: "Scroll down the page.",
+    scrollUp: "Scroll up until you see “{label}”.",
+    scrollUpNoLabel: "Scroll up the page.",
+    hover: "Hover over “{label}”.",
+    hoverNoLabel: "Hover over the highlighted item.",
     note: '',
   },
   fr: {
@@ -176,6 +207,12 @@ const P: Record<Lang, Record<Phrase, string>> = {
     key: 'Appuyez sur la touche {key}.',
     switch: "Passez à l'onglet « {page} ».",
     capture: 'Observez cet écran.',
+    scrollDown: "Faites défiler vers le bas jusqu'à « {label} ».",
+    scrollDownNoLabel: "Faites défiler la page vers le bas.",
+    scrollUp: "Faites défiler vers le haut jusqu'à « {label} ».",
+    scrollUpNoLabel: "Faites défiler la page vers le haut.",
+    hover: "Passez la souris sur « {label} ».",
+    hoverNoLabel: "Passez la souris sur l'élément indiqué.",
     note: '',
   },
   it: {
@@ -203,6 +240,12 @@ const P: Record<Lang, Record<Phrase, string>> = {
     key: 'Premi il tasto {key}.',
     switch: 'Passa alla scheda «{page}».',
     capture: 'Osserva questa schermata.',
+    scrollDown: "Scorri verso il basso fino a vedere «{label}».",
+    scrollDownNoLabel: "Scorri la pagina verso il basso.",
+    scrollUp: "Scorri verso l'alto fino a vedere «{label}».",
+    scrollUpNoLabel: "Scorri la pagina verso l'alto.",
+    hover: "Passa il mouse su «{label}».",
+    hoverNoLabel: "Passa il mouse sull'elemento indicato.",
     note: '',
   },
   pt: {
@@ -230,6 +273,12 @@ const P: Record<Lang, Record<Phrase, string>> = {
     key: 'Prima a tecla {key}.',
     switch: 'Passe para o separador «{page}».',
     capture: 'Observe este ecrã.',
+    scrollDown: "Desloque a página para baixo até ver «{label}».",
+    scrollDownNoLabel: "Desloque a página para baixo.",
+    scrollUp: "Desloque a página para cima até ver «{label}».",
+    scrollUpNoLabel: "Desloque a página para cima.",
+    hover: "Passe o rato por cima de «{label}».",
+    hoverNoLabel: "Passe o rato por cima do elemento indicado.",
     note: '',
   },
 };
@@ -285,7 +334,15 @@ export function autoText(step: Step, langCode: string): string {
       return fill(p.key, { key: KEYS[lang][step.key ?? ''] ?? step.key ?? '' });
     case 'capture':
       return p.capture;
+    case 'scroll': {
+      const up = step.value === 'up';
+      if (!label) return up ? p.scrollUpNoLabel : p.scrollDownNoLabel;
+      return fill(up ? p.scrollUp : p.scrollDown, { label });
+    }
+    case 'hover':
+      return label ? fill(p.hover, { label }) : p.hoverNoLabel;
     case 'note':
+    case 'section':
       return '';
     case 'click':
     default: {

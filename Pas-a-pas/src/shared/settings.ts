@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showMark: true,
   color: COLORS[0],
   author: '',
+  style: 'modern',
   exportFormat: 'pdf',
 };
 

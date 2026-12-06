@@ -28,6 +28,9 @@
     </header>
 
     <div id="look" class="look" hidden>
+      <div class="field"><span data-i18n="look_style">Estil</span>
+        <div class="seg" id="styleSeg" role="group"><button type="button" data-v="modern" data-i18n="look_modern">Modern</button><button type="button" data-v="sober" data-i18n="look_sober">Sobri</button><button type="button" data-v="kids" data-i18n="look_kids">Infantil</button></div>
+      </div>
       <div class="field"><span data-i18n="look_images">Imatges</span>
         <div class="seg" id="modeSeg" role="group"><button type="button" data-v="zoom"><span data-icon="shrink"></span><span data-i18n="look_zoom">Apropades</span></button><button type="button" data-v="full"><span data-icon="expand"></span><span data-i18n="look_full">Senceres</span></button></div>
       </div>
@@ -49,9 +52,10 @@
         <div class="sheet-body">
           <div id="intro" class="intro" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-multiline="true"></div>
           <ol id="steps" class="steps"></ol>
-          <div id="finish" class="finish"><span class="finish-badge"><span data-icon="flag"></span></span><div class="finish-text"><strong id="doneTitle"></strong><span id="doneText"></span></div></div>
+          <div id="finish" class="finish"><span id="finishIcon" class="finish-badge"><span data-icon="flag"></span></span><div class="finish-text"><strong id="doneTitle"></strong><span id="doneText"></span></div></div>
           <div class="add-end">
             <button id="addText" class="btn" type="button"><span data-icon="plus"></span><span data-i18n="ed_addText">Un pas de text</span></button>
+            <button id="addSection" class="btn" type="button"><span data-icon="section"></span><span data-i18n="ed_addSection">Un apartat</span></button>
             <button id="addImage" class="btn" type="button"><span data-icon="upload"></span><span data-i18n="ed_addImage">Una imatge de l'ordinador</span></button>
             <p class="hint" data-i18n="ed_addHint">També pots enganxar una imatge (Ctrl+V) en un pas.</p>
           </div>

@@ -37,7 +37,7 @@ describe('exportació', () => {
     const g = guide();
     const pdf = await text(buildPdf(g, images(g)));
     expect(pdf.startsWith('%PDF-1.4')).toBe(true);
-    const pages = Number(/\/Count (\d+)/.exec(pdf)![1]);
+    const pages = Number(/\/Type \/Pages \/Kids \[[^\]]*\] \/Count (\d+)/.exec(pdf)![1]);
     expect(pages).toBeGreaterThanOrEqual(4);
     expect(pdf).toContain('/MediaBox [0 0 595.28 841.89]');
     expect(pdf).toContain('(Fes clic al bot\\363 \\253Bot\\363 1\\273.)');

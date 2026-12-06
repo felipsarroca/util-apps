@@ -21,6 +21,10 @@ const cases: Step[] = [
   { ...base, kind: 'check', target: 'radio', label: 'Totes les classes' },
   { ...base, kind: 'key', key: 'Enter' },
   { ...base, kind: 'switch', url: 'https://www.example.com/a' },
+  { ...base, kind: 'scroll', value: 'down', target: 'button', label: 'Desa' },
+  { ...base, kind: 'scroll', value: 'up' },
+  { ...base, kind: 'hover', target: 'menu', label: 'Fitxer' },
+  { ...base, kind: 'hover', target: 'menu' },
 ];
 
 describe('instruccions automàtiques', () => {
@@ -31,7 +35,7 @@ describe('instruccions automàtiques', () => {
         expect(txt.length, `${lang} ${s.kind}/${s.target}`).toBeGreaterThan(5);
         expect(txt).not.toMatch(/\{\w+\}/);
         if (s.label) expect(txt, `${lang} ${s.kind}`).toContain(s.label);
-        if (s.value) expect(txt).toContain(s.value);
+        if (s.value && s.kind !== 'scroll') expect(txt).toContain(s.value);
       }
     });
   }
@@ -43,6 +47,14 @@ describe('instruccions automàtiques', () => {
     expect(autoText(cases[8], 'ca')).toBe('Escriu «Revolució Industrial» al camp «Títol».');
     expect(autoText(cases[13], 'ca')).toBe('Prem la tecla Retorn.');
     expect(autoText(cases[14], 'ca')).toBe('Passa a la pestanya «example.com».');
+  });
+  test('desplaçaments i menús de ratolí', () => {
+    expect(autoText(cases[15], 'ca')).toBe("Desplaça't cap avall fins a veure «Desa».");
+    expect(autoText(cases[16], 'ca')).toBe("Desplaça't cap amunt per la pàgina.");
+    expect(autoText(cases[17], 'ca')).toBe('Passa el ratolí per sobre de «Fitxer».');
+    expect(autoText(cases[17], 'en')).toBe('Hover over “Fitxer”.');
+    expect(autoText(cases[18], 'es')).toBe('Pasa el ratón por encima del elemento indicado.');
+    expect(autoText({ ...base, kind: 'section', text: 'Part 1' }, 'ca')).toBe('');
   });
   test('el text escrit a mà té prioritat i el buit torna a l’automàtic', () => {
     expect(stepText({ ...cases[1], text: 'Prem el botó blau' }, 'ca')).toBe('Prem el botó blau');

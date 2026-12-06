@@ -7,6 +7,8 @@
  * Les coordenades es donen en punts des de dalt a l'esquerra.
  */
 
+import type { Shape } from './svgpath';
+
 export interface PdfJpeg {
   data: Uint8Array;
   pxW: number;
@@ -148,7 +150,7 @@ function latin1(s: string): Uint8Array {
 export class PdfPage {
   readonly ops: string[] = [];
   readonly images = new Map<string, number>();
-  readonly links: Array<{ x: number; y: number; w: number; h: number; url: string }> = [];
+  readonly links: Array<{ x: number; y: number; w: number; h: number; url?: string; dest?: { page: number; y: number } }> = [];
 
   constructor(
     private readonly doc: PdfDoc,
@@ -222,6 +224,18 @@ export class PdfPage {
   link(x: number, y: number, w: number, h: number, url: string): void {
     this.links.push({ x, y, w, h, url });
   }
+
+  /** Enllaç intern: porta a la pàgina `page` (començant per 0), a l'altura `y`. */
+  linkTo(x: number, y: number, w: number, h: number, page: number, toY: number): void {
+    this.links.push({ x, y, w, h, dest: { page, y: toY } });
+  }
+
+  /** Formes convertides d'SVG (coordenades des de dalt), pintades d'un sol color. */
+  shapes(list: Shape[], color: Rgb, lineWidth = 1): void {
+    if (!list.length) return;
+    const body = list.map((s) => `${s.d} ${s.fill && s.stroke ? 'B' : s.fill ? 'f' : 'S'}`).join(' ');
+    this.ops.push(`q 1 0 0 -1 0 ${n2(this.height)} cm ${rgb(color)} rg ${rgb(color)} RG ${n2(lineWidth)} w 1 J 1 j ${body} Q`);
+  }
 }
 
 export class PdfDoc {
@@ -229,6 +243,7 @@ export class PdfDoc {
   private offsets: number[] = [];
   private length = 0;
   private pages: PdfPage[] = [];
+  private outline: Array<{ title: string; page: number; y: number; level: 0 | 1 }> = [];
   private nextId = 5; // 1 catàleg, 2 pàgines, 3 i 4 fonts
 
   constructor(
@@ -273,27 +288,39 @@ export class PdfDoc {
     return this.pages.length;
   }
 
+  /** Entrada de l'índex lateral del lector de PDF (marcadors). El nivell 1 penja de l'últim de nivell 0. */
+  bookmark(title: string, page: number, y: number, level: 0 | 1 = 0): void {
+    this.outline.push({ title, page, y, level });
+  }
+
+  private dest(pageIds: number[], page: number, y: number): string {
+    const p = this.pages[page];
+    return `[${pageIds[page]} 0 R /XYZ 0 ${n2(p ? p.height - Math.max(0, y) : 0)} null]`;
+  }
+
   finish(): Blob {
-    const pageIds: number[] = [];
-    for (const page of this.pages) {
+    // Els identificadors de les pàgines es reserven abans, perquè els enllaços interns hi puguin apuntar
+    const pageIds = this.pages.map(() => this.nextId++);
+    this.pages.forEach((page, pi) => {
       const contentId = this.nextId++;
       this.obj(contentId, [enc.encode(page.ops.join('\n'))]);
       const annots: string[] = [];
       for (const l of page.links) {
         const id = this.nextId++;
-        const url = pdfString([...l.url].map((c) => c.charCodeAt(0) & 0xff));
-        this.obj(id, `<< /Type /Annot /Subtype /Link /Rect [${n2(l.x)} ${n2(page.height - l.y - l.h)} ${n2(l.x + l.w)} ${n2(page.height - l.y)}] /Border [0 0 0] /A << /S /URI /URI ${url} >> >>`);
+        const rect = `/Rect [${n2(l.x)} ${n2(page.height - l.y - l.h)} ${n2(l.x + l.w)} ${n2(page.height - l.y)}] /Border [0 0 0]`;
+        if (l.dest) this.obj(id, `<< /Type /Annot /Subtype /Link ${rect} /Dest ${this.dest(pageIds, l.dest.page, l.dest.y)} >>`);
+        else this.obj(id, `<< /Type /Annot /Subtype /Link ${rect} /A << /S /URI /URI ${pdfString([...(l.url ?? '')].map((c) => c.charCodeAt(0) & 0xff))} >> >>`);
         annots.push(`${id} 0 R`);
       }
       const xobj = page.images.size ? ` /XObject << ${[...page.images].map(([n, id]) => `/${n} ${id} 0 R`).join(' ')} >>` : '';
-      const pageId = this.nextId++;
+      const pageId = pageIds[pi];
       this.obj(
         pageId,
         `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n2(page.width)} ${n2(page.height)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xobj} >> /Contents ${contentId} 0 R${annots.length ? ` /Annots [${annots.join(' ')}]` : ''} >>`,
       );
-      pageIds.push(pageId);
-    }
-    this.obj(1, `<< /Type /Catalog /Pages 2 0 R /Lang ${infoString(this.lang)} >>`);
+    });
+    const outlineId = this.writeOutline(pageIds);
+    this.obj(1, `<< /Type /Catalog /Pages 2 0 R /Lang ${infoString(this.lang)}${outlineId ? ` /Outlines ${outlineId} 0 R /PageMode /UseOutlines` : ''} >>`);
     this.obj(2, `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`);
     this.obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
     this.obj(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
@@ -306,6 +333,30 @@ export class PdfDoc {
     this.push(table);
     this.push(`trailer\n<< /Size ${count} /Root 1 0 R /Info ${infoId} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
     return new Blob(this.chunks as BlobPart[], { type: 'application/pdf' });
+  }
+
+  /** Marcadors en dos nivells (apartats i passos). Retorna l'identificador de l'arrel o 0. */
+  private writeOutline(pageIds: number[]): number {
+    if (!this.outline.length) return 0;
+    type Item = { id: number; title: string; page: number; y: number; kids: Item[] };
+    const tops: Item[] = [];
+    for (const o of this.outline) {
+      const item: Item = { id: this.nextId++, title: o.title, page: o.page, y: o.y, kids: [] };
+      if (o.level === 1 && tops.length) tops[tops.length - 1].kids.push(item);
+      else tops.push(item);
+    }
+    const rootId = this.nextId++;
+    const write = (list: Item[], parent: number) =>
+      list.forEach((it, i) => {
+        const links = `${i > 0 ? ` /Prev ${list[i - 1].id} 0 R` : ''}${i < list.length - 1 ? ` /Next ${list[i + 1].id} 0 R` : ''}`;
+        const kids = it.kids.length ? ` /First ${it.kids[0].id} 0 R /Last ${it.kids[it.kids.length - 1].id} 0 R /Count ${it.kids.length}` : '';
+        this.obj(it.id, `<< /Title ${infoString(it.title)} /Parent ${parent} 0 R${links}${kids} /Dest ${this.dest(pageIds, it.page, it.y)} >>`);
+        write(it.kids, it.id);
+      });
+    write(tops, rootId);
+    const count = tops.reduce((a, t) => a + 1 + t.kids.length, 0);
+    this.obj(rootId, `<< /Type /Outlines /First ${tops[0].id} 0 R /Last ${tops[tops.length - 1].id} 0 R /Count ${count} >>`);
+    return rootId;
   }
 }
 

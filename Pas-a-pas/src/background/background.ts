@@ -131,6 +131,7 @@ async function start(tabId: number): Promise<{ ok: boolean; error?: string; guid
     showMark: settings.showMark,
     color: settings.color,
     author: settings.author,
+    style: settings.style,
     recording: true,
   };
   await putGuide(guide);

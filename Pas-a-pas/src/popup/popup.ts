@@ -3,6 +3,7 @@
 import '../shared/base.css';
 import './popup.css';
 import { listGuides } from '../shared/db';
+import { stepCount } from '../core/guideStyle';
 import { icon } from '../shared/icons';
 import { loadSettings, saveSettings } from '../shared/settings';
 import type { Recording, Settings } from '../shared/types';
@@ -143,7 +144,7 @@ async function renderRecent(): Promise<void> {
     b.type = 'button';
     b.className = 'recent-item';
     const thumb = g.thumb ? URL.createObjectURL(g.thumb) : '';
-    b.innerHTML = `<span class="th"${thumb ? ` style="background-image:url('${thumb}')"` : ''}></span><span class="tt"><strong>${escapeHtml(g.title || t('lib_untitled'))}</strong><small>${escapeHtml(tn('ed_steps', g.steps.length))} · ${escapeHtml(formatDate(new Date(g.updatedAt)))}</small></span>`;
+    b.innerHTML = `<span class="th"${thumb ? ` style="background-image:url('${thumb}')"` : ''}></span><span class="tt"><strong>${escapeHtml(g.title || t('lib_untitled'))}</strong><small>${escapeHtml(tn('ed_steps', stepCount(g)))} · ${escapeHtml(formatDate(new Date(g.updatedAt)))}</small></span>`;
     b.addEventListener('click', () => openPage(`editor.html#${g.id}`));
     box.appendChild(b);
   }

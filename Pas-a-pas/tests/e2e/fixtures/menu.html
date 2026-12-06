@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="ca">
+<head>
+<meta charset="utf-8" />
+<title>Portal del centre</title>
+<style>
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #111827; }
+  nav > ul { list-style: none; margin: 0; padding: 0 16px; display: flex; gap: 4px; background: #1e3a8a; }
+  nav li { position: relative; }
+  nav a { display: block; padding: 14px 18px; color: #fff; text-decoration: none; }
+  nav li ul { display: none; position: absolute; top: 100%; left: 0; z-index: 5; list-style: none; margin: 0; padding: 6px 0; min-width: 220px; background: #fff; box-shadow: 0 10px 24px rgba(0,0,0,.18); border-radius: 8px; }
+  nav li:hover > ul { display: block; }
+  nav li ul a { color: #111827; padding: 9px 16px; }
+  nav li ul a:hover { background: #eef2ff; }
+  .tools { padding: 16px 24px; }
+  #mesMenu { position: absolute; top: 130px; left: 120px; background: #fff; border: 1px solid #d1d5db; border-radius: 8px; padding: 6px; box-shadow: 0 10px 24px rgba(0,0,0,.18); }
+  #mesMenu[hidden] { display: none; }
+  #mesMenu button { display: block; width: 180px; text-align: left; border: 0; background: none; padding: 8px 10px; font: inherit; border-radius: 6px; }
+  #mesMenu button:hover { background: #eef2ff; }
+  .tall { height: 2200px; padding: 24px; background: linear-gradient(#fff, #e0e7ff); }
+  .end { padding: 24px; }
+</style>
+</head>
+<body>
+  <nav>
+    <ul>
+      <li><a href="#" id="inici">Inici</a></li>
+      <li><a href="#" id="recursos">Recursos</a>
+        <ul>
+          <li><a href="#" id="rubriques">Rúbriques</a></li>
+          <li><a href="#" id="plantilles">Plantilles</a></li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+  <div class="tools">
+    <button id="mes" aria-haspopup="menu" aria-expanded="false" aria-controls="mesMenu">Més accions</button>
+  </div>
+  <div id="mesMenu" role="menu" hidden>
+    <button role="menuitem" id="arxiva">Arxiva</button>
+    <button role="menuitem">Duplica</button>
+  </div>
+  <main class="tall"><h1>Portal del centre</h1><p id="res"></p></main>
+  <p class="end"><button id="envia">Envia la sol·licitud</button></p>
+  <script>
+    document.querySelectorAll('a[href="#"]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); document.getElementById('res').textContent = a.textContent; }));
+    const mes = document.getElementById('mes');
+    const menu = document.getElementById('mesMenu');
+    const open = (v) => { menu.hidden = !v; mes.setAttribute('aria-expanded', String(v)); };
+    mes.addEventListener('mouseenter', () => open(true));
+    menu.addEventListener('mouseleave', () => open(false));
+    menu.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { document.getElementById('res').textContent = b.textContent; open(false); }));
+  </script>
+</body>
+</html>

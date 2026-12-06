@@ -9,6 +9,7 @@ import type { Guide } from '../shared/types';
 import { escapeHtml, initLang, mountChrome, toast } from '../shared/ui';
 import { applyI18n, formatDate, t, tn } from '../i18n';
 import { parseGuideFile } from '../core/export';
+import { stepCount } from '../core/guideStyle';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 let guides: Guide[] = [];
@@ -45,7 +46,7 @@ function render(): void {
     const thumb = g.thumb ? URL.createObjectURL(g.thumb) : '';
     card.innerHTML = `<button class="open" type="button">
         <span class="th"${thumb ? ` style="background-image:url('${thumb}')"` : ''}>${thumb ? '' : icon('steps', 40)}</span>
-        <span class="tx"><strong>${escapeHtml(g.title || t('lib_untitled'))}</strong><small>${escapeHtml(tn('ed_steps', g.steps.length))} · ${escapeHtml(formatDate(new Date(g.updatedAt)))}</small>${g.recording ? `<span class="badge">${escapeHtml(t('lib_recording'))}</span>` : ''}</span>
+        <span class="tx"><strong>${escapeHtml(g.title || t('lib_untitled'))}</strong><small>${escapeHtml(tn('ed_steps', stepCount(g)))} · ${escapeHtml(formatDate(new Date(g.updatedAt)))}</small>${g.recording ? `<span class="badge">${escapeHtml(t('lib_recording'))}</span>` : ''}</span>
       </button>
       <button class="del" type="button" title="${escapeHtml(t('lib_delete'))}" aria-label="${escapeHtml(t('lib_delete'))}">${icon('trash', 17)}</button>`;
     card.querySelector('.open')!.addEventListener('click', () => (location.href = chrome.runtime.getURL(`editor.html#${g.id}`)));

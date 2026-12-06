@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Genera la icona de Pas a pas (SVG + PNG de 16, 32, 48 i 128 px) amb Chromium via Playwright.
 
-Disseny: tres petjades que avancen en diagonal i s'intensifiquen (de lila clar a violeta), sense fons.
-A 16 i 32 px, només dues petjades, perquè es llegeixin bé a la barra de Chrome.
+Disseny: una sola petjada gran, inclinada com si caminés endavant, que omple tot el quadre (sense fons).
+A 16 i 32 px, una versió més ampla i amb tres dits grossos, perquè es llegeixi bé a la barra de Chrome.
+Descartades: el quadre lila amb números, l'escala i les tres petjades petites («es veu poc»).
 """
 
 from pathlib import Path
@@ -21,37 +22,52 @@ FOOT = (
     '<circle cx="14" cy="-26.5" r="2.9"/><circle cx="16.8" cy="-20" r="2.5"/>'
 )
 
+# Versió per a mides petites: dit gros i dos dits més, grans, en lloc de cinc dits petits
+FOOT_SMALL = (
+    '<path d="M-9 -21C-2 -27 12 -26 14.5 -15C16.5 -5 12.5 5 10.5 13C8.5 23 8 36 -1 38C-10 40 -12.5 30 -10.5 22'
+    'C-8.5 14 -2.5 8 -4.5 0C-6.5 -8 -15 -13 -9 -21Z"/>'
+    '<ellipse cx="-6" cy="-34" rx="7" ry="8.5" transform="rotate(-8 -6 -34)"/>'
+    '<circle cx="6.5" cy="-34" r="5.2"/><circle cx="15" cy="-25.5" r="4.6"/>'
+)
+
 DEFS = """  <defs>
-    <linearGradient id="fg" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#5B21B6"/>
-      <stop offset=".55" stop-color="#7C3AED"/>
-      <stop offset="1" stop-color="#C084FC"/>
+    <linearGradient id="fg" gradientUnits="userSpaceOnUse" x1="24" y1="118" x2="104" y2="10">
+      <stop offset="0" stop-color="#4C1D95"/>
+      <stop offset=".5" stop-color="#6D28D9"/>
+      <stop offset="1" stop-color="#8B5CF6"/>
     </linearGradient>
   </defs>
 """
 
-
-def foot(x: float, y: float, rot: float, sc: float, fill: str, left: bool = False) -> str:
-    sx = -sc if left else sc
-    return f'  <g transform="translate({x} {y}) rotate({rot}) scale({sx} {sc})" fill="{fill}">{FOOT}</g>\n'
+ROT = 30  # graus: la petjada avança cap amunt a la dreta
 
 
-FULL_SVG = (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">\n  <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->\n'
-    + DEFS
-    + foot(30, 96, -12, 0.62, "#C4B5FD", left=True)
-    + foot(64, 66, 8, 0.68, "#8B5CF6")
-    + foot(96, 34, -4, 0.74, "url(#fg)", left=True)
-    + "</svg>\n"
-)
+def fitted(page, markup: str, widen: float, pad: float) -> str:
+    """Petjada eixamplada i girada, escalada i centrada perquè ompli el quadre de 128 × 128."""
+    inner = f'<g transform="rotate({ROT}) scale({widen} 1)">{markup}</g>'
+    page.set_content(f'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="-200 -200 400 400"><g id="g">{inner}</g></svg>')
+    x, y, w, h = page.evaluate(
+        "() => { const g = document.getElementById('g'); const r = g.getBoundingClientRect(); const s = g.ownerSVGElement.getBoundingClientRect();"
+        " return [r.x - s.x - 200, r.y - s.y - 200, r.width, r.height]; }"
+    )
+    sc = min((128 - 2 * pad) / w, (128 - 2 * pad) / h)
+    tx, ty = 64 - (x + w / 2) * sc, 64 - (y + h / 2) * sc
+    return f'  <g transform="translate({tx:.2f} {ty:.2f}) scale({sc:.3f})" fill="url(#fg)">{inner}</g>\n'
 
-SMALL_SVG = (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">\n'
-    + DEFS
-    + foot(40, 82, -10, 0.98, "#8B5CF6", left=True)
-    + foot(88, 46, 10, 0.98, "url(#fg)")
-    + "</svg>\n"
-)
+
+def svg(body: str, licence: bool = False) -> str:
+    head = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">\n'
+    if licence:
+        head += "  <!-- SPDX-License-Identifier: CC-BY-NC-SA-4.0 -->\n"
+    return head + DEFS + body + "</svg>\n"
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    page = browser.new_page(device_scale_factor=1)
+    FULL_SVG = svg(fitted(page, FOOT, 1.12, 4), licence=True)
+    SMALL_SVG = svg(fitted(page, FOOT_SMALL, 1.25, 1))
+    browser.close()
 
 (ROOT / "public" / "favicon.svg").write_text(FULL_SVG, encoding="utf-8")
 (ROOT / "favicon.svg").write_text(FULL_SVG, encoding="utf-8")

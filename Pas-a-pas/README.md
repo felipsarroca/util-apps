@@ -21,21 +21,22 @@
 - **Instruccions automàtiques** a partir del nom accessible de cada element (botó, enllaç, pestanya, menú, camp, llista...), sense IA i en **vuit idiomes**. L'idioma de la guia és independent del de l'extensió i es pot canviar després: els textos automàtics es tradueixen i els escrits a mà es conserven.
 - **Privadesa:** per defecte no es desa el text que s'escriu; i encara que s'activi, mai no es desen contrasenyes, correus, telèfons, targetes ni camps amb dades personals. La captura d'un camp es fa abans d'escriure-hi.
 - Segueix la tasca encara que canviï de pàgina o de pestanya.
+- També anota quan cal **desplaçar-se** per la pàgina («Desplaça't cap avall fins a veure «Envia».») o **passar el ratolí** per sobre d'un menú perquè s'obri.
 
 **Editor**
 
 - Títol, introducció i instrucció de cada pas editables directament; un botó torna a la instrucció automàtica.
 - **Consells** i **avisos** destacats en qualsevol pas.
-- Canviar l'ordre (arrossegant o amb fletxes), esborrar amb opció de desfer, inserir passos de text o imatges de l'ordinador, i enganxar una imatge amb <kbd>Ctrl</kbd>+<kbd>V</kbd>.
+- Canviar l'ordre (arrossegant o amb fletxes), esborrar amb opció de desfer, inserir passos de text, **apartats** amb subtítol per dividir una guia llarga o imatges de l'ordinador, i enganxar una imatge amb <kbd>Ctrl</kbd>+<kbd>V</kbd>.
 - **Imatges:** ampliades a la zona on es clica o senceres; editor per enquadrar, **amagar dades** (es pixelen de debò en exportar) i moure la marca.
-- **Aparença:** color de la guia, autor o centre, mostrar o no la marca.
+- **Aparença:** tres estils (**modern**, **sobri** per imprimir i **infantil**, amb petjades i colors), color de la guia, autor o centre, mostrar o no la marca.
 - Desfer i refer (<kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd>), desament automàtic.
 - **Presenta:** la guia pas a pas a pantalla completa, per projectar a classe (fletxes, <kbd>Esc</kbd>).
 
 **Sortides**
 
-- **PDF** DIN A4 amb portada de color, passos numerats units per un camí de punts, captures en un marc de navegador, consells i avisos destacats, cloenda i peu amb el número de pàgina. Els passos no es parteixen entre fulls.
-- **Word** (.docx) editable, **pàgina web** d'un sol fitxer, **Markdown** amb les imatges en un .zip.
+- **PDF** DIN A4 amb portada, índex clicable i marcadors, passos numerats amb la icona de cada acció, captures emmarcades, consells i avisos destacats, cloenda i peu amb el número de pàgina. Els passos no es parteixen entre fulls.
+- **Word** (.docx) editable, **pàgina web** d'un sol fitxer (amb índex i una ona animada on cal clicar), **Markdown** amb les imatges en un .zip.
 - **Copia** per enganxar a Google Docs, Classroom o un correu, amb imatges.
 - **Fitxer de Pas a pas** (.pasapas) per continuar editant la guia en un altre ordinador o passar-la a algú.
 - **Les meves guies:** biblioteca amb miniatures, cercador sense accents i obertura de fitxers .pasapas.

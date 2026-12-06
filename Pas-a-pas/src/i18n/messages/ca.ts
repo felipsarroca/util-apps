@@ -70,7 +70,11 @@ export const ca = {
   ed_drag: 'Arrossega per canviar l\'ordre',
   ed_delete: 'Esborra el pas',
   ed_deleted: 'Pas esborrat',
-  ed_insert: 'Afegeix aquí',
+  ed_insert: "Pas de text",
+  ed_insertSection: "Apartat",
+  ed_section: "Apartat",
+  ed_addSection: "Un apartat",
+  ed_sectionPh: "Títol de l'apartat",
   ed_addText: 'Un pas de text',
   ed_addImage: "Una imatge de l'ordinador",
   ed_addHint: 'També pots enganxar una imatge (Ctrl+V) en un pas.',
@@ -89,6 +93,10 @@ export const ca = {
   look_color: 'Color',
   look_author: 'Autor o centre',
   look_authorPh: 'Per exemple: Escola…',
+  look_style: "Estil",
+  look_modern: "Modern",
+  look_sober: "Sobri",
+  look_kids: "Infantil",
 
   // Exportació
   exp_pdf: 'PDF',

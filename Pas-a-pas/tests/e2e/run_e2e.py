@@ -259,7 +259,7 @@ def run() -> None:
             check(f"exporta {fmt}", path.stat().st_size > 20000, f"{path.name} · {path.stat().st_size // 1024} kB")
         pdf = downloads["pdf"].read_bytes()
         import re
-        pages = int(re.search(rb"/Count (\d+)", pdf).group(1))
+        pages = int(re.search(rb"/Type /Pages /Kids \[[^\]]*\] /Count (\d+)", pdf).group(1))
         check("PDF de diverses pàgines", pages >= 3, f"{pages} pàgines")
         check("PDF amb el títol nou", b"Com crear una tasca" in pdf)
         try:
@@ -286,10 +286,15 @@ def run() -> None:
         hp.screenshot(path=str(OUT / "html-exportat.png"))
         check("pàgina web autònoma", hp.locator("img").count() == 13 and hp.locator(".step").count() == 14)
         hp.close()
+        editor.bring_to_front()
         editor.locator("#exportMenuBtn").click()
         editor.locator('#exportMenu [data-f="copy"]').click()
-        editor.wait_for_timeout(2500)
-        clip = editor.evaluate("async () => { const items = await navigator.clipboard.read(); const b = await items[0].getType('text/html'); return (await b.text()).length; }")
+        clip = 0
+        for _ in range(12):
+            editor.wait_for_timeout(500)
+            clip = editor.evaluate("async () => { const items = await navigator.clipboard.read(); if (!items[0]?.types.includes('text/html')) return 0; const b = await items[0].getType('text/html'); return (await b.text()).length; }")
+            if clip:
+                break
         check("copia per enganxar", clip > 10000, f"{clip // 1024} kB d'HTML")
 
         # ── 4. Presentació ──
@@ -350,6 +355,123 @@ def run() -> None:
         sw.evaluate("() => pasapas.discard()")
         page.wait_for_timeout(500)
         check("descartar: barra retirada", page.locator("pasapas-bar").count() == 0)
+        pop.close()
+
+        # ── 7. Menús que s'obren amb el ratolí i desplaçaments ──
+        print("\n7. Menús de ratolí i desplaçaments")
+        mp = ctx.new_page()
+        mp.goto(f"{BASE}/menu.html")
+        mp.wait_for_timeout(300)
+        sw.evaluate("(t) => pasapas.start(t)", tab_id(mp.url))
+        mp.wait_for_selector("pasapas-bar", state="attached", timeout=5000)
+        mp.wait_for_timeout(600)
+        mp.hover("#inici")
+        mp.wait_for_timeout(150)
+        mp.hover("#recursos")
+        mp.wait_for_timeout(400)
+        mp.click("#rubriques", delay=120)
+        mp.wait_for_timeout(700)
+        mp.hover("#mes")
+        mp.wait_for_timeout(400)
+        mp.click("#arxiva", delay=120)  # un clic humà dura una mica: la captura arriba abans que el menú es tanqui
+        mp.wait_for_timeout(700)
+        mp.mouse.move(600, 400)
+        for _ in range(6):
+            mp.mouse.wheel(0, 400)
+            mp.wait_for_timeout(120)
+        mp.wait_for_timeout(500)
+        mp.click("#envia", delay=120)
+        mp.wait_for_timeout(900)
+        rec2 = sw.evaluate("() => pasapas.getRec()")
+        with ctx.expect_page(timeout=20000) as new2:
+            sw.evaluate("() => pasapas.finish()")
+        ed2 = new2.value
+        ed2.wait_for_selector("#sheet:not([hidden])", timeout=20000)
+        g3 = ed2.evaluate(READ_GUIDE, rec2["guideId"])
+        kinds2 = [f"{s['kind']}:{s.get('target', '')}:{s.get('label', '')}:{s.get('value', '')}" for s in g3["steps"]]
+        print("   passos:", *kinds2, sep="\n     ")
+        expect2 = [
+            "open:::", "hover:link:Recursos:", "click:link:Rúbriques:", "hover:button:Més accions:", "click:menu:Arxiva:",
+            "scroll:button:Envia la sol·licitud:down", "click:button:Envia la sol·licitud:",
+        ]
+        check("menús de ratolí i desplaçament", kinds2 == expect2, f"{len(kinds2)} passos")
+        texts2 = ed2.locator(".step .text").all_text_contents()
+        check("instruccions noves", "Passa el ratolí per sobre de «Recursos»." in texts2 and "Desplaça't cap avall fins a veure «Envia la sol·licitud»." in texts2, " | ".join(texts2[:4]))
+        check("sense captura als passos de ratolí i desplaçament", all(not s.get("shot") for s in g3["steps"] if s["kind"] in ("hover", "scroll")))
+        ed2.screenshot(path=str(OUT / "editor-ratoli.png"), full_page=True)
+        ed2.close()
+        mp.close()
+
+        # ── 8. Apartats, índex i estils ──
+        print("\n8. Apartats, índex i estils")
+        editor.bring_to_front()
+        for idx, title in ((1, "Prepara la tasca"), (7, "Publica-la i revisa-la")):
+            btn = editor.locator(".inserter").nth(idx - 1).locator('[data-k="section"]')
+            btn.scroll_into_view_if_needed()
+            btn.hover()
+            editor.wait_for_timeout(200)
+            editor.screenshot(path=str(OUT / "editor-afegeix-apartat.png")) if idx == 1 else None
+            btn.click()
+            editor.wait_for_timeout(300)
+            editor.keyboard.type(title, delay=5)
+            editor.keyboard.press("Enter")
+            editor.wait_for_timeout(300)
+        check("apartats afegits", editor.locator(".section").count() == 2)
+        check("numeració sense apartats", editor.locator(".step .num").nth(6).evaluate("e => e.firstChild.textContent") == "7")
+        editor.wait_for_timeout(600)
+        for style in ("kids", "sober", "modern"):
+            editor.locator("#lookBtn").click()
+            editor.locator(f'#styleSeg [data-v="{style}"]').click()
+            editor.locator("#lookBtn").click()
+            editor.wait_for_timeout(900)
+            check(f"estil {style} a l'editor", editor.locator(f"#sheet.st-{style}").count() == 1)
+            editor.evaluate("() => window.scrollTo(0, 0)")
+            editor.screenshot(path=str(OUT / f"estil-{style}-editor.png"))
+            files = {}
+            for fmt in ("pdf", "html"):
+                editor.locator("#exportMenuBtn").click()
+                with editor.expect_download(timeout=30000) as dl:
+                    editor.locator(f'#exportMenu [data-f="{fmt}"]').click()
+                path = OUT / f"estil-{style}.{fmt}"
+                dl.value.save_as(path)
+                files[fmt] = path
+            data = files["pdf"].read_bytes()
+            check(f"PDF {style}: índex i marcadors", b"/Outlines" in data and b"/Dest [" in data and b"(Prepara la tasca)" in data)
+            try:
+                import fitz  # type: ignore
+                doc = fitz.open(files["pdf"])
+                for i in range(min(3, doc.page_count)):
+                    doc[i].get_pixmap(dpi=80).save(str(OUT / f"estil-{style}-pdf-{i + 1}.png"))
+                toc = doc.get_toc()
+                links = [l for l in doc[0].get_links() if l.get("kind") == fitz.LINK_GOTO]
+                check(f"PDF {style}: índex clicable", len(toc) >= 15 and len(links) == 2, f"{len(toc)} marcadors · {len(links)} enllaços")
+            except ImportError:
+                pass
+            hp = ctx.new_page()
+            hp.goto(files["html"].as_uri())
+            hp.wait_for_timeout(500)
+            hp.screenshot(path=str(OUT / f"estil-{style}-web.png"))
+            ok = hp.locator(f"body.st-{style}").count() == 1 and hp.locator(".toc a").count() == 2 and hp.locator(".section").count() == 2 and hp.locator(".ping").count() >= 8
+            check(f"web {style}: índex, apartats i ones", ok, f"{hp.locator('.ping').count()} ones")
+            hp.locator('.toc a').nth(1).click()
+            near = False
+            for _ in range(10):
+                hp.wait_for_timeout(300)
+                near = hp.evaluate("() => Math.abs(document.getElementById('apartat-2').getBoundingClientRect().top) < 60")
+                if near:
+                    break
+            check(f"web {style}: l'índex porta a l'apartat", near)
+            hp.set_viewport_size({"width": 1920, "height": 1080})
+            hp.wait_for_timeout(200)
+            hp.screenshot(path=str(OUT / f"estil-{style}-web-1920.png"))
+            hp.close()
+        editor.locator("#presentBtn").click()
+        editor.wait_for_timeout(900)
+        editor.keyboard.press("ArrowRight")
+        editor.wait_for_timeout(500)
+        check("presentació: diapositiva d'apartat", editor.locator("#presenter.is-section").count() == 1 and editor.locator("#prText").text_content() == "Prepara la tasca")
+        editor.screenshot(path=str(OUT / "presentacio-apartat.png"))
+        editor.keyboard.press("Escape")
         ctx.close()
 
 

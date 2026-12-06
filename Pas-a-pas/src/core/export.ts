@@ -10,8 +10,9 @@ import { docText } from './docText';
 import { A4, MM, PdfDoc, hexToRgb, mix, textWidth, tint, wrap, type PdfPage, type Rgb } from './pdf';
 import { canvasToBlob, renderStep } from './render';
 import { makeZip, type ZipEntry } from './zip';
-import { COVER_ART, deepCss, hostsOf, kindIcon } from './guideStyle';
-import { icon } from '../shared/icons';
+import { FOOT_BOLD, KIDS_FEET, KIDS_STAR, coverArt, deepCss, FEET_MASK, hostsOf, isSection, kidsColor, kindIcon, markPoint, numbering, starPath, stepCount, styleOf, tocOf } from './guideStyle';
+import { IDENTITY, compose, rotate, scale, svgShapes, translate } from './svgpath';
+import { icon, iconPaths } from '../shared/icons';
 
 export interface StepImage {
   bytes: Uint8Array;
@@ -47,7 +48,7 @@ const titleOf = (g: Guide) => g.title.trim() || docText(g.lang).untitled;
 
 function metaLine(g: Guide): string {
   const d = docText(g.lang);
-  return [d.count(g.steps.length), d.date(new Date(g.updatedAt || Date.now())), g.author.trim()].filter(Boolean).join(' · ');
+  return [d.count(stepCount(g)), d.date(new Date(g.updatedAt || Date.now())), g.author.trim()].filter(Boolean).join(' · ');
 }
 
 // ─── PDF ──────────────────────────────────────────────────────────────────────────────────
@@ -60,48 +61,82 @@ const BAR: Rgb = [0.945, 0.961, 0.976];
 const WARN: Rgb = [0.96, 0.62, 0.04];
 const WHITE: Rgb = [1, 1, 1];
 const NIGHT: Rgb = [27 / 255, 16 / 255, 52 / 255];
+const STAR: Rgb = [0.992, 0.902, 0.541];
 
 /** Color fosc del degradat (el mateix que `deepCss`). */
 const deepOf = (c: Rgb) => mix(c, NIGHT, 0.42);
 
-/** Capçalera de la primera pàgina: franja amb degradat, l'escala amb la bandera, el títol i les dades. Retorna on acaba. */
-function pdfCover(page: PdfPage, guide: Guide, brand: Rgb, M: number, CW: number): number {
+/** Icona de línia (de `shared/icons`) centrada a (cx, cy), de `size` punts. */
+function pdfIcon(page: PdfPage, name: string, cx: number, cy: number, size: number, color: Rgb): void {
+  const k = size / 24;
+  page.shapes(svgShapes(iconPaths(name), compose(translate(cx - size / 2, cy - size / 2), scale(k)), { fill: false, stroke: true }), color, 2 * k);
+}
+
+/** Petjada (la de la icona) a la pàgina. */
+function pdfFoot(page: PdfPage, x: number, y: number, rot: number, sc: number, left: boolean, color: Rgb): void {
+  const m = compose(translate(x, y), compose(rotate(rot), scale(left ? -sc : sc, sc)));
+  page.shapes(svgShapes(FOOT_BOLD, m, { fill: true, stroke: false }), color);
+}
+
+/** Retalla una línia perquè hi càpiga, amb punts suspensius. */
+function fit(text: string, size: number, maxW: number, bold = false): string {
+  if (textWidth(text, size, bold) <= maxW) return text;
+  let t = text;
+  while (t && textWidth(t + '…', size, bold) > maxW) t = t.slice(0, -1);
+  return t.trimEnd() + '…';
+}
+
+/** Capçalera de la primera pàgina (moderna i infantil): franja amb degradat, il·lustració, títol i dades. Retorna on acaba. */
+function pdfCover(page: PdfPage, guide: Guide, brand: Rgb, M: number, CW: number, kids: boolean): number {
   const d = docText(guide.lang);
   const PW = page.width;
   const deep = deepOf(brand);
-  const titleLines = wrap(titleOf(guide), 25, CW - 140, true);
-  const pillsY = 52 + titleLines.length * 29 + 12;
+  const TS = kids ? 27 : 25;
+  const titleLines = wrap(titleOf(guide), TS, CW - 140, true);
+  const pillsY = 52 + titleLines.length * (TS + 4) + 12;
   const H = pillsY + 18 + 28;
   // Degradat d'esquerra a dreta (franges fines)
   const N = 90;
   for (let k = 0; k < N; k++) page.rect((PW / N) * k, 0, PW / N + 0.6, H, { fill: mix(brand, deep, k / (N - 1)) });
   const bgAt = (x: number) => mix(brand, deep, Math.min(1, Math.max(0, x / PW)));
-  // Il·lustració: escala de quatre graons, camí de punts i bandera (viewBox 300 × 160)
+  // Il·lustració (viewBox 300 × 160)
   const sc = 0.6;
   const ox = PW - 300 * sc + 2;
   const oy = H - 160 * sc + 1;
   const P = (x: number, y: number): [number, number] => [ox + x * sc, oy + y * sc];
   const artBg = bgAt(PW - 90);
-  page.poly([P(0, 160), P(0, 132), P(60, 132), P(60, 104), P(120, 104), P(120, 76), P(180, 76), P(180, 48), P(300, 48), P(300, 160)], { fill: mix(artBg, WHITE, 0.1) });
-  page.poly([P(8, 132), P(60, 132), P(60, 104), P(120, 104), P(120, 76), P(180, 76), P(180, 48), P(232, 48)], { stroke: mix(artBg, WHITE, 0.32), line: 1.2, dash: [0.1, 4.8] });
-  [[30, 120, 0.35], [90, 92, 0.5], [150, 64, 0.65], [210, 36, 0.8]].forEach(([x, y, o]) => {
-    const [cx, cy] = P(x, y);
-    page.circle(cx, cy, 5.5 * sc, mix(artBg, WHITE, o));
-  });
-  const [fx1, fy1] = P(262, 48);
-  const [, fy2] = P(262, 8);
-  page.line(fx1, fy1, fx1, fy2, mix(artBg, WHITE, 0.9), 3 * sc);
-  page.poly([P(263.5, 9.5), P(288.5, 18), P(263.5, 26.5)], { fill: mix(artBg, WHITE, 0.9) });
+  if (kids) {
+    for (const f of KIDS_FEET) {
+      const [fx, fy] = P(f.x, f.y);
+      pdfFoot(page, fx, fy, f.rot, f.sc * sc, f.left, mix(artBg, WHITE, f.o));
+    }
+    page.shapes(svgShapes(`<path d="${starPath(KIDS_STAR.x, KIDS_STAR.y, KIDS_STAR.r)}"/>`, compose(translate(ox, oy), scale(sc)), { fill: true, stroke: false }), STAR);
+    [[228, 16, 3], [292, 66, 2.5], [286, 14, 2], [222, 60, 2]].forEach(([x, y, r]) => {
+      const [cx, cy] = P(x, y);
+      page.circle(cx, cy, r * sc, mix(artBg, WHITE, 0.55));
+    });
+  } else {
+    page.poly([P(0, 160), P(0, 132), P(60, 132), P(60, 104), P(120, 104), P(120, 76), P(180, 76), P(180, 48), P(300, 48), P(300, 160)], { fill: mix(artBg, WHITE, 0.1) });
+    page.poly([P(8, 132), P(60, 132), P(60, 104), P(120, 104), P(120, 76), P(180, 76), P(180, 48), P(232, 48)], { stroke: mix(artBg, WHITE, 0.32), line: 1.2, dash: [0.1, 4.8] });
+    [[30, 120, 0.35], [90, 92, 0.5], [150, 64, 0.65], [210, 36, 0.8]].forEach(([x, y, o]) => {
+      const [cx, cy] = P(x, y);
+      page.circle(cx, cy, 5.5 * sc, mix(artBg, WHITE, o));
+    });
+    const [fx1, fy1] = P(262, 48);
+    const [, fy2] = P(262, 8);
+    page.line(fx1, fy1, fx1, fy2, mix(artBg, WHITE, 0.9), 3 * sc);
+    page.poly([P(263.5, 9.5), P(288.5, 18), P(263.5, 26.5)], { fill: mix(artBg, WHITE, 0.9) });
+  }
   // Textos
   page.text(M, 42, d.kicker.toUpperCase(), 8.5, { bold: true, color: mix(brand, WHITE, 0.82) });
   let y = 52;
   for (const line of titleLines) {
-    y += 25;
-    page.text(M, y, line, 25, { bold: true, color: WHITE });
+    y += TS;
+    page.text(M, y, line, TS, { bold: true, color: WHITE });
     y += 4;
   }
   let px = M;
-  const pills = [d.count(guide.steps.length), d.date(new Date(guide.updatedAt || Date.now())), guide.author.trim()].filter(Boolean);
+  const pills = [d.count(stepCount(guide)), d.date(new Date(guide.updatedAt || Date.now())), guide.author.trim()].filter(Boolean);
   for (const t of pills) {
     const w = textWidth(t, 9, true) + 20;
     if (px + w > M + CW - 150) break;
@@ -113,40 +148,61 @@ function pdfCover(page: PdfPage, guide: Guide, brand: Rgb, M: number, CW: number
   return H;
 }
 
+/** Capçalera sòbria: sense fons de color, per estalviar tinta. */
+function pdfCoverSober(page: PdfPage, guide: Guide, brand: Rgb, M: number, CW: number, top: number): number {
+  const d = docText(guide.lang);
+  let y = top + 4;
+  page.text(M, y, d.kicker.toUpperCase(), 8.5, { bold: true, color: brand });
+  y += 6;
+  for (const line of wrap(titleOf(guide), 22, CW, true)) {
+    y += 24;
+    page.text(M, y, line, 22, { bold: true, color: INK });
+  }
+  y += 18;
+  page.text(M, y, metaLine(guide), 9.5, { color: MUTED });
+  y += 12;
+  page.line(M, y, M + CW, y, brand, 1.6);
+  return y + 4;
+}
+
 /** Bandera blanca dins d'un cercle: el final del camí. */
-function pdfFlag(page: PdfPage, cx: number, cy: number, r: number): void {
-  page.line(cx - r * 0.3, cy - r * 0.5, cx - r * 0.3, cy + r * 0.52, WHITE, r * 0.14);
-  page.poly([[cx - r * 0.24, cy - r * 0.5], [cx + r * 0.5, cy - r * 0.26], [cx - r * 0.24, cy - r * 0.02]], { fill: WHITE, stroke: WHITE, line: r * 0.08 });
+function pdfFlag(page: PdfPage, cx: number, cy: number, r: number, color: Rgb = WHITE): void {
+  page.line(cx - r * 0.3, cy - r * 0.5, cx - r * 0.3, cy + r * 0.52, color, r * 0.14);
+  page.poly([[cx - r * 0.24, cy - r * 0.5], [cx + r * 0.5, cy - r * 0.26], [cx - r * 0.24, cy - r * 0.02]], { fill: color, stroke: color, line: r * 0.08 });
 }
 
 export function buildPdf(guide: Guide, images: Images): Blob {
   const [PW, PH] = A4;
+  const st = styleOf(guide);
+  const kids = st === 'kids';
+  const sober = st === 'sober';
   const M = 17 * MM;
   const CW = PW - 2 * M;
   const TOP = 17 * MM;
   const BOTTOM = PH - 17 * MM;
-  const IND = 42; // on comencen el text i la imatge
-  const CX = M + 15; // centre de la columna dels números (el camí)
+  const IND = kids ? 46 : 42; // on comencen el text i la imatge
+  const CX = M + (kids ? 17 : 15); // centre de la columna dels números (el camí)
+  const TS = kids ? 14 : sober ? 12 : 12.5; // mida de la instrucció
+  const TL = TS * 1.32;
   const brand = hexToRgb(guide.color);
-  const badge = mix(brand, deepOf(brand), 0.22);
-  const soft = tint(brand, 0.09);
-  const ring = tint(brand, 0.16);
-  const pathColor = tint(brand, 0.42);
+  const soft = tint(brand, kids ? 0.12 : 0.09);
   const d = docText(guide.lang);
   const hosts = hostsOf(guide);
+  const nums = numbering(guide);
   const doc = new PdfDoc(titleOf(guide), guide.author, guide.lang);
   const pages: PdfPage[] = [];
+  const pos = new Map<string, { page: number; y: number }>();
   let page = doc.addPage(PW, PH);
   pages.push(page);
 
   const newPage = () => {
     page = doc.addPage(PW, PH);
     pages.push(page);
-    page.rect(0, 0, PW, 4, { fill: brand });
+    if (!sober) page.rect(0, 0, PW, kids ? 6 : 4, { fill: brand });
     y = TOP;
   };
 
-  let y = pdfCover(page, guide, brand, M, CW) + 24;
+  let y = sober ? pdfCoverSober(page, guide, brand, M, CW, TOP) + 20 : pdfCover(page, guide, brand, M, CW, kids) + 24;
   if (guide.intro.trim()) {
     for (const line of wrap(guide.intro.trim(), 11.5, CW)) {
       y += 16.5;
@@ -155,16 +211,59 @@ export function buildPdf(guide: Guide, images: Images): Blob {
     y += 14;
   }
 
+  // Índex: se'n reserva el lloc ara i s'hi escriu al final, quan ja se sap a quina pàgina va cada pas
+  const toc = tocOf(guide, (s) => stepText(s, guide.lang));
+  const tocCols = toc.length > 10 && !toc[0].section ? 2 : 1;
+  const ROW = 15;
+  const tocY = y;
+  const tocH = toc.length ? 36 + Math.ceil(toc.length / tocCols) * ROW + 8 : 0;
+  if (tocH && tocY + tocH < BOTTOM - 120) y += tocH + 18;
+
+  let inSection = false;
+  const isLast = (i: number) => !guide.steps.slice(i + 1).some((s) => !isSection(s));
+  /** Alçada mínima d'un pas (amb la imatge tan encongida com es permet): un apartat no es queda sol al final d'un full. */
+  const minHeight = (step: Step | undefined): number => {
+    if (!step || isSection(step)) return 0;
+    const lines = wrap(stepText(step, guide.lang) || ' ', TS, CW - IND, true).length;
+    const note = step.note?.text.trim() ? wrap(step.note.text.trim(), 10, CW - IND - 34).length * 13.5 + 22 : 0;
+    const img = images.get(step.id);
+    const ih = img ? Math.min(90 * MM, ((CW - IND) * img.h) / img.w) * 0.7 + (st === 'modern' ? 16 : 0) + 12 : 0;
+    return Math.max(kids ? 36 : 32, lines * TL + 12) + note + ih;
+  };
   guide.steps.forEach((step, i) => {
     const text = stepText(step, guide.lang);
-    const lines = wrap(text || ' ', 12.5, CW - IND, true);
-    const textH = Math.max(32, lines.length * 16.5 + 12);
+    // Apartat: un subtítol que sempre va amb el pas següent
+    if (isSection(step)) {
+      const SS = kids ? 17 : 16;
+      const lines = wrap(text.trim() || '…', SS, CW - 24, true);
+      const h = lines.length * (SS + 5) + (kids ? 22 : 16);
+      if (y + h + 16 + minHeight(guide.steps[i + 1]) > BOTTOM && y > TOP + 1) newPage();
+      pos.set(step.id, { page: pages.length - 1, y });
+      doc.bookmark(text.trim() || '…', pages.length - 1, y - 6, 0);
+      inSection = true;
+      const top = y + 4;
+      if (kids) page.rect(M, top, CW, h, { fill: tint(brand, 0.14), radius: 12 });
+      else if (!sober) page.rect(M, top + 3, 4, h - 6, { fill: brand, radius: 2 });
+      let ty = top + (kids ? 11 : 7);
+      for (const line of lines) {
+        ty += SS;
+        page.text(M + (sober ? 0 : 16), ty, line, SS, { bold: true, color: sober ? INK : deepOf(brand) });
+        ty += 5;
+      }
+      if (sober) page.line(M, top + h, M + CW, top + h, brand, 0.9);
+      y = top + h + 12;
+      return;
+    }
+    const n = nums.get(step.id)!;
+    const sc = kids ? hexToRgb(kidsColor(guide.color, n)) : brand;
+    const lines = wrap(text || ' ', TS, CW - IND, true);
+    const textH = Math.max(kids ? 36 : 32, lines.length * TL + 12);
     const warn = step.note?.kind === 'warn';
     const label = `${warn ? d.warn : d.tip}:`;
     const noteLines = step.note?.text.trim() ? wrap(`${label} ${step.note.text.trim()}`, 10, CW - IND - 34) : [];
     const noteH = noteLines.length ? noteLines.length * 13.5 + 14 : 0;
     const img = images.get(step.id);
-    const BAR_H = 16;
+    const BAR_H = st === 'modern' ? 16 : 0;
     const fullW = CW - IND;
     let iw = 0;
     let ih = 0;
@@ -178,7 +277,7 @@ export function buildPdf(guide: Guide, images: Images): Blob {
       }
     }
     // La cloenda sempre va amb l'últim pas, perquè no quedi sola en un full
-    const tail = i === guide.steps.length - 1 ? 58 : 0;
+    const tail = isLast(i) ? 58 : 0;
     const fixedH = textH + (noteH ? noteH + 8 : 0) + (img ? BAR_H + 12 : 0) + tail;
     const room = () => BOTTOM - y - fixedH;
     const shrinkTo = (h: number) => {
@@ -193,21 +292,38 @@ export function buildPdf(guide: Guide, images: Images): Blob {
     // Si no hi cap ni en un full en blanc, la imatge s'encongeix
     if (img && room() < ih) shrinkTo(Math.max(60, room()));
     const top = y;
-    // Número amb anella
-    page.circle(CX, y + 15, 17, ring);
-    page.circle(CX, y + 15, 13, badge);
-    page.text(CX, y + 19.5, String(i + 1), 12.5, { bold: true, color: WHITE, align: 'center' });
+    pos.set(step.id, { page: pages.length - 1, y: top });
+    doc.bookmark(`${n}. ${text.length > 90 ? text.slice(0, 89) + '…' : text}`, pages.length - 1, top - 6, inSection ? 1 : 0);
+    // Número amb anella i, a sota, la icona del tipus d'acció
+    const R = kids ? 15 : 13;
+    const cy = y + 15;
+    if (sober) {
+      page.circle(CX, cy, R, WHITE);
+      page.rect(CX - R, cy - R, R * 2, R * 2, { stroke: brand, line: 1.3, radius: R });
+      page.text(CX, cy + 4.3, String(n), 11.5, { bold: true, color: brand, align: 'center' });
+    } else {
+      page.circle(CX, cy, R + 4, tint(sc, 0.16));
+      page.circle(CX, cy, R, mix(sc, deepOf(sc), 0.22));
+      page.text(CX, cy + (kids ? 5 : 4.5), String(n), kids ? 14 : 12.5, { bold: true, color: WHITE, align: 'center' });
+    }
+    const kx = CX + R * 0.78;
+    const ky = cy + R * 0.82;
+    page.circle(kx, ky, 7, WHITE);
+    page.rect(kx - 7, ky - 7, 14, 14, { stroke: sober ? LINE : tint(sc, 0.3), line: 0.6, radius: 7 });
+    pdfIcon(page, kindIcon(step), kx, ky, 8.4, sober ? MUTED : sc);
     // Instrucció
-    let ty = y + 19.5;
+    let ty = y + 15 + TS * 0.36;
+    if (lines.length > 1) ty = y + TS + 4;
     for (const line of lines) {
-      page.text(M + IND, ty, line, 12.5, { bold: true, color: INK });
-      ty += 16.5;
+      page.text(M + IND, ty, line, TS, { bold: true, color: INK });
+      ty += TL;
     }
     y += textH;
     // Consell o avís
     if (noteLines.length) {
       const accent = warn ? WARN : brand;
-      page.rect(M + IND, y, CW - IND, noteH, { fill: warn ? [1, 0.984, 0.922] : soft, stroke: warn ? [0.992, 0.902, 0.541] : tint(brand, 0.2), line: 0.6, radius: 7 });
+      if (sober) page.rect(M + IND, y, 2.2, noteH, { fill: accent });
+      else page.rect(M + IND, y, CW - IND, noteH, { fill: warn ? [1, 0.984, 0.922] : soft, stroke: warn ? [0.992, 0.902, 0.541] : tint(brand, 0.2), line: 0.6, radius: kids ? 10 : 7 });
       page.circle(M + IND + 14, y + 14.5, 6.5, accent);
       page.text(M + IND + 14, y + 17.6, warn ? '!' : 'i', 9, { bold: true, color: WHITE, align: 'center' });
       let ny = y + 7 + 10.5;
@@ -221,38 +337,91 @@ export function buildPdf(guide: Guide, images: Images): Blob {
       });
       y += noteH + 8;
     }
-    // Imatge dins d'una finestra de navegador
+    // Imatge: dins d'una finestra de navegador (moderna), amb una vora de color (infantil) o simple (sòbria)
     if (img) {
       const fx = M + IND;
       const fw = iw;
       const fh = BAR_H + ih;
-      page.rect(fx, y, fw, fh, { fill: BAR, radius: 7 });
-      page.image({ data: img.bytes, pxW: img.w, pxH: img.h }, fx, y + BAR_H, iw, ih, { x: fx, y, w: fw, h: fh, radius: 7 });
-      page.line(fx, y + BAR_H, fx + fw, y + BAR_H, FRAME, 0.6);
-      ([[0.988, 0.647, 0.647], [0.988, 0.827, 0.302], [0.525, 0.937, 0.675]] as Rgb[]).forEach((c, k) => page.circle(fx + 10 + k * 8, y + BAR_H / 2, 2.6, c));
-      const host = hosts.get(step.id);
-      if (host) {
-        const hw = Math.min(textWidth(host, 6.8, true) + 16, fw * 0.6);
-        page.rect(fx + 38, y + 3.5, hw, 9, { fill: WHITE, radius: 4.5 });
-        page.text(fx + 46, y + 10.5, host.length > 60 ? host.slice(0, 59) + '…' : host, 6.8, { bold: true, color: MUTED });
+      const rad = kids ? 12 : sober ? 2 : 7;
+      if (BAR_H) page.rect(fx, y, fw, fh, { fill: BAR, radius: rad });
+      page.image({ data: img.bytes, pxW: img.w, pxH: img.h }, fx, y + BAR_H, iw, ih, { x: fx, y, w: fw, h: fh, radius: rad });
+      if (BAR_H) {
+        page.line(fx, y + BAR_H, fx + fw, y + BAR_H, FRAME, 0.6);
+        ([[0.988, 0.647, 0.647], [0.988, 0.827, 0.302], [0.525, 0.937, 0.675]] as Rgb[]).forEach((c, k) => page.circle(fx + 10 + k * 8, y + BAR_H / 2, 2.6, c));
+        const host = hosts.get(step.id);
+        if (host) {
+          const hw = Math.min(textWidth(host, 6.8, true) + 16, fw * 0.6);
+          page.rect(fx + 38, y + 3.5, hw, 9, { fill: WHITE, radius: 4.5 });
+          page.text(fx + 46, y + 10.5, host.length > 60 ? host.slice(0, 59) + '…' : host, 6.8, { bold: true, color: MUTED });
+        }
       }
-      page.rect(fx, y, fw, fh, { stroke: FRAME, line: 0.8, radius: 7 });
+      if (kids) page.rect(fx, y, fw, fh, { stroke: tint(sc, 0.45), line: 2, radius: rad });
+      else page.rect(fx, y, fw, fh, { stroke: sober ? LINE : FRAME, line: sober ? 0.6 : 0.8, radius: rad });
       y += fh + 12;
     }
-    // Camí de punts fins al pas següent (o fins a la cloenda)
-    page.line(CX, top + 36, CX, y + 10, pathColor, 1.4, [0.1, 4.2]);
+    // Camí fins al pas següent (o fins a la cloenda): punts, petjades o una línia fina
+    const from = top + R + 21;
+    const to = Math.min(y + 10, BOTTOM);
+    if (kids) {
+      let k = 0;
+      for (let fy = from + 8; fy < to - 6; fy += 26, k++) pdfFoot(page, CX + (k % 2 ? -4.2 : 4.2), fy, 180, 0.17, k % 2 === 0, tint(sc, 0.45));
+    } else if (sober) page.line(CX, top + R + 18, CX, to - 2, LINE, 0.8);
+    else page.line(CX, top + 36, CX, to, tint(brand, 0.42), 1.4, [0.1, 4.2]);
     y += 14;
   });
 
   // Cloenda
-  if (guide.steps.length) {
+  if (stepCount(guide)) {
     if (y + 50 > BOTTOM) newPage();
-    page.circle(CX, y + 22, 18, ring);
-    page.circle(CX, y + 22, 14, badge);
-    pdfFlag(page, CX, y + 22, 14);
-    page.rect(M + IND, y + 2, CW - IND, 40, { fill: soft, radius: 8 });
-    page.text(M + IND + 14, y + 19, d.doneTitle, 13, { bold: true, color: INK });
-    page.text(M + IND + 14, y + 33.5, d.doneText, 10, { color: [0.28, 0.33, 0.41] });
+    const cy = y + 22;
+    if (sober) {
+      page.circle(CX, cy, 14, WHITE);
+      page.rect(CX - 14, cy - 14, 28, 28, { stroke: brand, line: 1.3, radius: 14 });
+      pdfFlag(page, CX, cy, 14, brand);
+      page.text(M + IND, y + 19, d.doneTitle, 13, { bold: true, color: INK });
+      page.text(M + IND, y + 33.5, d.doneText, 10, { color: [0.28, 0.33, 0.41] });
+    } else {
+      page.circle(CX, cy, 18, tint(brand, 0.16));
+      page.circle(CX, cy, 14, mix(brand, deepOf(brand), 0.22));
+      if (kids) page.shapes(svgShapes(`<path d="${starPath(CX, cy, 9.5)}"/>`, IDENTITY, { fill: true, stroke: false }), STAR);
+      else pdfFlag(page, CX, cy, 14);
+      page.rect(M + IND, y + 2, CW - IND, 40, { fill: soft, radius: kids ? 12 : 8 });
+      page.text(M + IND + 14, y + 19, d.doneTitle, kids ? 14 : 13, { bold: true, color: INK });
+      page.text(M + IND + 14, y + 33.5, d.doneText, 10, { color: [0.28, 0.33, 0.41] });
+    }
+  }
+
+  // Índex, amb enllaços a cada pas i el número de pàgina
+  if (tocH && tocY + tocH < BOTTOM - 120) {
+    const p0 = pages[0];
+    if (sober) {
+      p0.line(M, tocY, M + CW, tocY, LINE, 0.8);
+      p0.line(M, tocY + tocH, M + CW, tocY + tocH, LINE, 0.8);
+    } else p0.rect(M, tocY, CW, tocH, { fill: kids ? tint(brand, 0.08) : [0.98, 0.976, 0.992], stroke: kids ? tint(brand, 0.22) : LINE, line: 0.6, radius: kids ? 14 : 10 });
+    const pad = sober ? 0 : 16;
+    pdfIcon(p0, 'toc', M + pad + 6, tocY + 19, 11, brand);
+    p0.text(M + pad + 17, tocY + 22.5, d.contents.toUpperCase(), 8.5, { bold: true, color: brand });
+    const rows = Math.ceil(toc.length / tocCols);
+    const colW = (CW - pad * 2 - (tocCols - 1) * 22) / tocCols;
+    toc.forEach((e, k) => {
+      const col = Math.floor(k / rows);
+      const row = k % rows;
+      const x = M + pad + col * (colW + 22);
+      const ry = tocY + 36 + row * ROW + 10;
+      const at = pos.get(e.id);
+      const num = e.section ? (e.range ? (e.range[0] === e.range[1] ? String(e.range[0]) : `${e.range[0]}–${e.range[1]}`) : '') : String(e.n);
+      const numW = e.section ? 38 : 20;
+      const pg = at ? String(at.page + 1) : '';
+      p0.text(x, ry, num, 9, { bold: true, color: brand });
+      const avail = colW - numW - 22;
+      const label = fit(e.text, 9.5, avail, e.section);
+      p0.text(x + numW, ry, label, 9.5, { bold: e.section, color: INK });
+      // Línia de punts fins al número de pàgina
+      const lx = x + numW + textWidth(label, 9.5, e.section) + 4;
+      if (colW - (lx - x) > 30) p0.line(lx, ry, x + colW - 16, ry, LINE, 0.8, [0.1, 2.6]);
+      p0.text(x + colW, ry, pg, 9, { color: MUTED, align: 'right' });
+      if (at) p0.linkTo(x - 2, ry - 10.5, colW + 4, ROW - 1, at.page, at.y - 8);
+    });
   }
 
   // Peu de cada full
@@ -269,6 +438,11 @@ export function buildPdf(guide: Guide, images: Images): Blob {
 }
 
 // ─── Word (.docx) ────────────────────────────────────────────────────────────────────────
+
+/** Color de la guia barrejat amb blanc (fons suaus del Word), en hexadecimal sense «#». */
+function softHex(c: string, t = 0.12): string {
+  return tint(hexToRgb(c), t).map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
 
 const xml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]!);
 
@@ -291,16 +465,31 @@ export function buildDocx(guide: Guide, images: Images): Blob {
   // Capçalera: tres paràgrafs amb el mateix fons i la mateixa vora formen una sola franja de color
   const band = (after: number, sides: string[]) =>
     `<w:pPr><w:keepNext/><w:pBdr>${sides.map((side) => `<w:${side} w:val="single" w:sz="4" w:space="${side === 'top' || side === 'bottom' ? 14 : 12}" w:color="${color}"/>`).join('')}</w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="${color}"/><w:ind w:left="284" w:right="284"/><w:spacing w:before="0" w:after="${after}"/></w:pPr>`;
-  body.push(`<w:p>${band(60, ['top', 'left', 'right'])}${run(d.kicker.toUpperCase(), { bold: true, color: 'EDE9FE', size: 17, spacing: 30 })}</w:p>`);
-  body.push(`<w:p>${band(100, ['left', 'right'])}${run(titleOf(guide), { bold: true, color: 'FFFFFF', size: 46 })}</w:p>`);
-  body.push(`<w:p>${band(0, ['left', 'bottom', 'right'])}${run(metaLine(guide), { color: 'FFFFFF', size: 19 })}</w:p>`);
+  const st = styleOf(guide);
+  if (st === 'sober') {
+    // Sòbria: sense fons de color, amb una línia del color de la guia a sota
+    body.push(`<w:p><w:pPr><w:keepNext/><w:spacing w:after="40"/></w:pPr>${run(d.kicker.toUpperCase(), { bold: true, color, size: 17, spacing: 30 })}</w:p>`);
+    body.push(`<w:p><w:pPr><w:keepNext/><w:spacing w:after="60"/></w:pPr>${run(titleOf(guide), { bold: true, color: '111827', size: 44 })}</w:p>`);
+    body.push(`<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="12" w:space="8" w:color="${color}"/></w:pBdr></w:pPr>${run(metaLine(guide), { color: '64748B', size: 19 })}</w:p>`);
+  } else {
+    body.push(`<w:p>${band(60, ['top', 'left', 'right'])}${run(d.kicker.toUpperCase(), { bold: true, color: 'EDE9FE', size: 17, spacing: 30 })}</w:p>`);
+    body.push(`<w:p>${band(100, ['left', 'right'])}${run(titleOf(guide), { bold: true, color: 'FFFFFF', size: st === 'kids' ? 50 : 46 })}</w:p>`);
+    body.push(`<w:p>${band(0, ['left', 'bottom', 'right'])}${run(metaLine(guide), { color: 'FFFFFF', size: 19 })}</w:p>`);
+  }
   body.push(`<w:p><w:pPr><w:spacing w:after="160"/></w:pPr></w:p>`);
   if (guide.intro.trim()) for (const para of guide.intro.trim().split(/\n+/)) body.push(`<w:p><w:pPr><w:spacing w:after="160"/></w:pPr>${run(para, { color: '334155', size: 23 })}</w:p>`);
   let n = 0;
-  guide.steps.forEach((step, i) => {
+  const nums = numbering(guide);
+  guide.steps.forEach((step) => {
     const text = stepText(step, guide.lang);
+    if (isSection(step)) {
+      body.push(`<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:keepNext/>${st === 'sober' ? `<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="4" w:color="${color}"/></w:pBdr>` : st === 'kids' ? `<w:shd w:val="clear" w:color="auto" w:fill="${softHex(guide.color)}"/>` : ''}</w:pPr>${run(text.trim() || '…', { bold: true, color: st === 'sober' ? '111827' : color })}</w:p>`);
+      return;
+    }
+    const i = nums.get(step.id)! - 1;
+    const numColor = st === 'kids' ? kidsColor(guide.color, i + 1).replace('#', '').toUpperCase() : color;
     body.push(
-      `<w:p><w:pPr><w:pStyle w:val="Heading2"/><w:keepNext/><w:tabs><w:tab w:val="left" w:pos="680"/></w:tabs><w:ind w:left="680" w:hanging="680"/></w:pPr>${run(`\u00a0${i + 1}\u00a0`, { bold: true, color: 'FFFFFF', shade: color })}<w:r><w:tab/></w:r>${run(text, { bold: true })}</w:p>`,
+      `<w:p><w:pPr><w:pStyle w:val="Heading2"/><w:keepNext/><w:tabs><w:tab w:val="left" w:pos="680"/></w:tabs><w:ind w:left="680" w:hanging="680"/></w:pPr>${st === 'sober' ? run(`${i + 1}.`, { bold: true, color }) : run(`\u00a0${i + 1}\u00a0`, { bold: true, color: 'FFFFFF', shade: numColor })}<w:r><w:tab/></w:r>${run(text, { bold: true, ...(st === 'kids' ? { size: 28 } : {}) })}</w:p>`,
     );
     if (step.note?.text.trim()) {
       const warn = step.note.kind === 'warn';
@@ -326,9 +515,9 @@ export function buildDocx(guide: Guide, images: Images): Blob {
       );
     } else body.push('<w:p/>');
   });
-  if (guide.steps.length)
+  if (stepCount(guide))
     body.push(
-      `<w:p><w:pPr><w:keepLines/><w:ind w:left="680"/><w:pBdr>${['top', 'left', 'bottom', 'right'].map((side) => `<w:${side} w:val="single" w:sz="4" w:space="8" w:color="F1EDFE"/>`).join('')}</w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="F1EDFE"/><w:spacing w:before="120"/></w:pPr>${run('\u2713 ', { bold: true, color, size: 28 })}${run(d.doneTitle, { bold: true, size: 26 })}<w:r><w:br/></w:r>${run(d.doneText, { color: '475569' })}</w:p>`,
+      `<w:p><w:pPr><w:keepLines/><w:ind w:left="680"/><w:pBdr>${['top', 'left', 'bottom', 'right'].map((side) => `<w:${side} w:val="single" w:sz="4" w:space="8" w:color="F1EDFE"/>`).join('')}</w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="F1EDFE"/><w:spacing w:before="120"/></w:pPr>${run(st === 'kids' ? '\u2605 ' : '\u2713 ', { bold: true, color, size: 28 })}${run(d.doneTitle, { bold: true, size: 26 })}<w:r><w:br/></w:r>${run(d.doneText, { color: '475569' })}</w:p>`,
     );
   const document =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body.join('')}` +
@@ -341,6 +530,7 @@ export function buildDocx(guide: Guide, images: Images): Blob {
     `<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="${xml(guide.lang)}"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>` +
     `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>` +
     `<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="80"/></w:pPr><w:rPr><w:b/><w:sz w:val="44"/><w:szCs w:val="44"/><w:color w:val="111827"/></w:rPr></w:style>` +
+    `<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="30"/><w:szCs w:val="30"/><w:color w:val="111827"/></w:rPr></w:style>` +
     `<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="120"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/><w:szCs w:val="24"/><w:color w:val="111827"/></w:rPr></w:style>` +
     `</w:styles>`;
   const contentTypes =
@@ -378,26 +568,49 @@ export function toBase64(bytes: Uint8Array): string {
 
 const dataUrl = (img: StepImage) => `data:image/jpeg;base64,${toBase64(img.bytes)}`;
 
+/** Rang de passos d'un apartat per a l'índex («3–7»). */
+const rangeText = (r?: [number, number]) => (!r ? '' : r[0] === r[1] ? String(r[0]) : `${r[0]}–${r[1]}`);
+
 export function buildHtml(guide: Guide, images: Images): string {
   const d = docText(guide.lang);
   const c = guide.color;
+  const st = styleOf(guide);
   const hosts = hostsOf(guide);
+  const nums = numbering(guide);
+  let sec = 0;
+  const anchor = (s: Step) => (isSection(s) ? `apartat-${guide.steps.filter(isSection).indexOf(s) + 1}` : `pas-${nums.get(s.id)}`);
   const steps = guide.steps
-    .map((s, i) => {
-      const img = images.get(s.id);
+    .map((s) => {
       const text = stepText(s, guide.lang);
+      if (isSection(s)) {
+        sec++;
+        return `<li class="section" id="apartat-${sec}"><h2>${html(text.trim() || '…')}</h2></li>`;
+      }
+      const n = nums.get(s.id)!;
+      const img = images.get(s.id);
       const warn = s.note?.kind === 'warn';
       const note = s.note?.text.trim()
         ? `<p class="note${warn ? ' warn' : ''}">${icon(warn ? 'warn' : 'tip', 16)}<span><strong>${html(warn ? d.warn : d.tip)}:</strong> ${html(s.note.text.trim())}</span></p>`
         : '';
       const host = hosts.get(s.id);
+      const mp = img && guide.showMark ? markPoint(s, guide.imageMode) : null;
       const shot = img
-        ? `<figure class="shot"><div class="bar" aria-hidden="true"><i></i><i></i><i></i>${host ? `<span class="addr">${icon('lock', 11)}<span>${html(host)}</span></span>` : ''}</div><img src="${dataUrl(img)}" width="${img.w}" height="${img.h}" alt="${html(text)}" loading="lazy" /></figure>`
+        ? `<figure class="shot"><div class="bar" aria-hidden="true"><i></i><i></i><i></i>${host ? `<span class="addr">${icon('lock', 11)}<span>${html(host)}</span></span>` : ''}</div><div class="pic"><img src="${dataUrl(img)}" width="${img.w}" height="${img.h}" alt="${html(text)}" loading="lazy" />${mp ? `<span class="ping" style="left:${mp.x}%;top:${mp.y}%" aria-hidden="true"></span>` : ''}</div></figure>`
         : '';
-      return `<li class="step"><div class="rail"><span class="num">${i + 1}<span class="kind">${icon(kindIcon(s), 13)}</span></span></div><div class="body"><p class="text">${html(text)}</p>${note}${shot}</div></li>`;
+      const color = st === 'kids' ? ` style="--sc:${kidsColor(c, n)}"` : '';
+      return `<li class="step" id="pas-${n}"${color}><div class="rail"><span class="num">${n}<span class="kind">${icon(kindIcon(s), 13)}</span></span></div><div class="body"><p class="text">${html(text)}</p>${note}${shot}</div></li>`;
     })
     .join('\n');
-  const pills = [['steps', d.count(guide.steps.length)], ['calendar', d.date(new Date(guide.updatedAt || Date.now()))], ...(guide.author.trim() ? [['user', guide.author.trim()]] : [])]
+  const toc = tocOf(guide, (s) => stepText(s, guide.lang));
+  const tocHtml = toc.length
+    ? `<nav class="toc" aria-label="${html(d.contents)}"><p class="toc-h">${icon('toc', 16)}<span>${html(d.contents)}</span></p><ol class="${toc.length > 10 && !toc[0].section ? 'two' : ''}">${toc
+        .map((e) => {
+          const s = guide.steps.find((x) => x.id === e.id)!;
+          return `<li${e.section ? ' class="sec"' : ''}><a href="#${anchor(s)}"><b>${e.section ? rangeText(e.range) : e.n}</b><span>${html(e.text)}</span></a></li>`;
+        })
+        .join('')}</ol></nav>`
+    : '';
+  const pills = [['steps', d.count(stepCount(guide))], ['calendar', d.date(new Date(guide.updatedAt || Date.now()))], ...(guide.author.trim() ? [['user', guide.author.trim()]] : [])]
     .map(([i, t]) => `<span class="pill">${icon(i, 15)}<span>${html(t)}</span></span>`)
     .join('');
   return `<!doctype html>
@@ -410,6 +623,7 @@ export function buildHtml(guide: Guide, images: Images): string {
 <style>
 :root { --c: ${c}; --deep: ${deepCss(c)}; --soft: color-mix(in srgb, var(--c) 9%, #fff); }
 * { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 body { margin: 0; background: #f3f1f9; color: #111827; font: 16px/1.5 Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 main { max-width: 880px; margin: 34px auto; background: #fff; border-radius: 22px; box-shadow: 0 1px 2px rgba(17,24,39,.05), 0 18px 50px rgba(46,16,101,.1); }
 .ico { flex-shrink: 0; display: block; }
@@ -421,12 +635,26 @@ h1 { position: relative; margin: 0; max-width: calc(100% - 210px); font-size: 36
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 9px; border-radius: 99px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.24); font-size: 13px; font-weight: 600; }
 .content { padding: 26px 44px 34px; }
 .intro { margin: 0 0 10px; font-size: 17px; line-height: 1.6; color: #334155; white-space: pre-line; }
-ol { list-style: none; margin: 0; padding: 0; }
-.step { display: grid; grid-template-columns: 52px 1fr; gap: 16px; padding: 18px 0 20px; break-inside: avoid; }
+.toc { margin: 14px 0 8px; padding: 14px 18px 12px; border-radius: 16px; background: #faf9fd; border: 1px solid #ebe7f5; }
+.toc-h { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; color: var(--c); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc ol.two { columns: 2; column-gap: 26px; }
+.toc li { break-inside: avoid; }
+.toc a { display: flex; align-items: baseline; gap: 10px; padding: 4px 8px; margin: 0 -8px; border-radius: 9px; color: inherit; text-decoration: none; font-size: 15px; }
+.toc a:hover, .toc a:focus-visible { background: var(--soft); }
+.toc b { flex-shrink: 0; min-width: 22px; color: var(--c); font-variant-numeric: tabular-nums; }
+.toc span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toc .sec span { font-weight: 700; }
+.toc .sec b { min-width: 46px; }
+ol.steps { list-style: none; margin: 0; padding: 0; }
+.step, .section { scroll-margin-top: 18px; }
+.section h2 { margin: 26px 0 4px; padding: 4px 0 4px 16px; border-left: 4px solid var(--c); font-size: 22px; line-height: 1.25; color: color-mix(in srgb, var(--c) 62%, #1b1034); }
+.step { --sc: var(--c); display: grid; grid-template-columns: 52px 1fr; gap: 16px; padding: 18px 0 20px; break-inside: avoid; }
 .rail { position: relative; display: flex; justify-content: center; }
-.rail::before { content: ''; position: absolute; left: calc(50% - 1px); top: 50px; bottom: -40px; border-left: 2px dashed color-mix(in srgb, var(--c) 32%, #fff); }
-.num { position: relative; width: 44px; height: 44px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 18px; display: grid; place-items: center; background: linear-gradient(140deg, var(--c), var(--deep)); box-shadow: 0 0 0 5px var(--soft), 0 6px 16px color-mix(in srgb, var(--c) 32%, transparent); }
-.kind { position: absolute; right: -8px; bottom: -6px; width: 23px; height: 23px; border-radius: 50%; background: #fff; color: var(--c); display: grid; place-items: center; box-shadow: 0 1px 4px rgba(15,23,42,.2); }
+.rail::before { content: ''; position: absolute; left: calc(50% - 1px); top: 50px; bottom: -40px; border-left: 2px dashed color-mix(in srgb, var(--sc) 32%, #fff); }
+.step:has(+ .section) .rail::before { bottom: -6px; }
+.num { position: relative; width: 44px; height: 44px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 18px; display: grid; place-items: center; background: linear-gradient(140deg, var(--sc), color-mix(in srgb, var(--sc) 58%, #1b1034)); box-shadow: 0 0 0 5px color-mix(in srgb, var(--sc) 9%, #fff), 0 6px 16px color-mix(in srgb, var(--sc) 32%, transparent); }
+.kind { position: absolute; right: -8px; bottom: -6px; width: 23px; height: 23px; border-radius: 50%; background: #fff; color: var(--sc); display: grid; place-items: center; box-shadow: 0 1px 4px rgba(15,23,42,.2); }
 .body { min-width: 0; }
 .text { margin: 9px 0 0; font-weight: 700; font-size: 18px; line-height: 1.4; }
 .note { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0 0; padding: 10px 14px 10px 10px; border-radius: 12px; background: var(--soft); border: 1px solid color-mix(in srgb, var(--c) 18%, #fff); font-size: 15px; }
@@ -439,7 +667,13 @@ ol { list-style: none; margin: 0; padding: 0; }
 .bar i { width: 10px; height: 10px; border-radius: 50%; background: #fca5a5; }
 .bar i:nth-child(2) { background: #fcd34d; } .bar i:nth-child(3) { background: #86efac; }
 .addr { display: flex; align-items: center; gap: 6px; max-width: 60%; height: 20px; margin-left: 10px; padding: 0 12px 0 9px; border-radius: 7px; background: #fff; color: #64748b; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.pic { position: relative; }
 .shot img { display: block; width: 100%; height: auto; }
+/* Ones al punt del clic */
+.ping { position: absolute; width: 0; height: 0; pointer-events: none; }
+.ping::before, .ping::after { content: ''; position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--c); box-shadow: 0 0 0 2px rgba(255,255,255,.75); opacity: 0; animation: ping 2.6s cubic-bezier(.2,.6,.35,1) infinite; }
+.ping::after { animation-delay: 1.3s; }
+@keyframes ping { 0% { transform: scale(.3); opacity: 0; } 12% { opacity: .95; } 100% { transform: scale(1.9); opacity: 0; } }
 .finish { display: grid; grid-template-columns: 52px 1fr; gap: 16px; align-items: center; padding-top: 18px; }
 .badge { justify-self: center; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, var(--c), var(--deep)); box-shadow: 0 0 0 5px var(--soft); }
 .badge .ico { fill: currentColor; }
@@ -448,24 +682,64 @@ ol { list-style: none; margin: 0; padding: 0; }
 .finish span { color: #475569; font-size: 15px; }
 footer { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 44px 26px; color: #94a3b8; font-size: 13px; }
 footer .ico { color: var(--c); }
-@media (max-width: 640px) { main { margin: 0; border-radius: 0; } header { border-radius: 0; padding: 24px 18px 22px; } h1 { font-size: 27px; max-width: none; } .meta { max-width: none; } .cover-art { width: 190px; height: 101px; opacity: .55; } .content { padding: 18px 18px 24px; } .step, .finish { grid-template-columns: 40px 1fr; gap: 10px; } .num { width: 34px; height: 34px; font-size: 14px; } .kind { width: 18px; height: 18px; right: -8px; bottom: -6px; } .kind .ico { width: 11px; height: 11px; } .rail::before { top: 40px; } .badge { width: 38px; height: 38px; } }
-@media print { body { background: #fff; } main { margin: 0; box-shadow: none; border-radius: 0; max-width: none; } header { border-radius: 14px; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .num, .badge, .kind, .note, .finish div, .bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .shot { box-shadow: none; } .shot img { max-height: 120mm; width: auto; max-width: 100%; margin: 0 auto; } }
+/* Estil sobri: per imprimir, sense fons de color */
+.st-sober body, body.st-sober { background: #f5f5f7; }
+.st-sober main { box-shadow: 0 1px 3px rgba(15,23,42,.08); border-radius: 12px; }
+.st-sober header { background: #fff; color: #111827; border-radius: 12px 12px 0 0; padding-bottom: 22px; border-bottom: 2px solid var(--c); margin: 0 44px; padding-left: 0; padding-right: 0; }
+.st-sober .kicker { color: var(--c); }
+.st-sober h1, .st-sober .meta { max-width: none; }
+.st-sober h1 { font-size: 32px; }
+.st-sober .pill { background: none; border: 0; padding: 0 10px 0 0; color: #64748b; }
+.st-sober .num { background: #fff; color: var(--c); border: 2px solid var(--c); box-shadow: none; width: 40px; height: 40px; font-size: 17px; }
+.st-sober .kind { color: #64748b; box-shadow: 0 0 0 1px #cbd5e1; }
+.st-sober .rail::before { border-left: 1px solid #e2e8f0; left: 50%; top: 48px; }
+.st-sober .shot { border-radius: 4px; box-shadow: none; border-color: #d1d5db; }
+.st-sober .bar { display: none; }
+.st-sober .note { background: none; border: 0; border-left: 3px solid var(--c); border-radius: 0; }
+.st-sober .note.warn { border-left-color: #f59e0b; }
+.st-sober .section h2 { border-left: 0; padding: 0 0 6px; border-bottom: 1px solid var(--c); color: #111827; }
+.st-sober .toc { background: none; border-width: 1px 0; border-radius: 0; padding-left: 0; padding-right: 0; }
+.st-sober .badge { background: #fff; color: var(--c); border: 2px solid var(--c); box-shadow: none; }
+.st-sober .badge .ico { fill: none; }
+.st-sober .finish div { background: none; padding-left: 0; }
+/* Estil infantil: petjades, colors vius i formes rodones */
+.st-kids { font-family: Nunito, 'Arial Rounded MT Bold', 'Segoe UI', system-ui, sans-serif; }
+.st-kids main { border-radius: 28px; }
+.st-kids header { border-radius: 28px 28px 0 0; }
+.st-kids h1 { font-size: 38px; }
+.st-kids .num { width: 50px; height: 50px; font-size: 21px; }
+.st-kids .step { grid-template-columns: 58px 1fr; }
+.st-kids .rail::before { border: 0; width: 28px; left: calc(50% - 14px); top: 60px; bottom: -30px; background: color-mix(in srgb, var(--sc) 40%, #fff); -webkit-mask: ${FEET_MASK} repeat-y center top / 28px 56px; mask: ${FEET_MASK} repeat-y center top / 28px 56px; }
+.st-kids .text { font-size: 20px; margin-top: 11px; }
+.st-kids .shot { border: 3px solid color-mix(in srgb, var(--sc) 35%, #fff); border-radius: 20px; box-shadow: none; }
+.st-kids .bar { display: none; }
+.st-kids .note { border-radius: 16px; }
+.st-kids .section h2 { border: 0; padding: 12px 18px; border-radius: 16px; background: color-mix(in srgb, var(--c) 13%, #fff); }
+.st-kids .toc { border-radius: 20px; }
+.st-kids .badge .ico { color: #fde68a; }
+.st-kids .finish { grid-template-columns: 58px 1fr; }
+.st-kids .finish div { border-radius: 18px; }
+.st-kids .finish strong { font-size: 21px; }
+@media (max-width: 640px) { main { margin: 0; border-radius: 0; } header { border-radius: 0; padding: 24px 18px 22px; } h1 { font-size: 27px; max-width: none; } .meta { max-width: none; } .cover-art { width: 190px; height: 101px; opacity: .55; } .content { padding: 18px 18px 24px; } .step, .finish, .st-kids .step, .st-kids .finish { grid-template-columns: 40px 1fr; gap: 10px; } .num, .st-kids .num, .st-sober .num { width: 34px; height: 34px; font-size: 14px; } .kind { width: 18px; height: 18px; right: -8px; bottom: -6px; } .kind .ico { width: 11px; height: 11px; } .rail::before { top: 40px; } .badge { width: 38px; height: 38px; } .toc ol.two { columns: 1; } .st-sober header { margin: 0 18px; } .st-kids h1 { font-size: 29px; } .st-kids .text { font-size: 18px; } .st-kids .rail::before { top: 44px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .ping { display: none; } }
+@media print { html { scroll-behavior: auto; } body { background: #fff; } main { margin: 0; box-shadow: none; border-radius: 0; max-width: none; } header { border-radius: 14px; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .num, .badge, .kind, .note, .finish div, .bar, .toc, .section h2, .rail::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .shot { box-shadow: none; } .shot img { max-height: 120mm; width: auto; max-width: 100%; margin: 0 auto; } .ping { display: none; } }
 </style>
 </head>
-<body>
+<body class="st-${st}">
 <main>
 <header>
-${COVER_ART}
+${coverArt(st)}
 <p class="kicker">${icon('steps', 16)}<span>${html(d.kicker)}</span></p>
 <h1>${html(titleOf(guide))}</h1>
 <div class="meta">${pills}</div>
 </header>
 <div class="content">
 ${guide.intro.trim() ? `<p class="intro">${html(guide.intro.trim())}</p>` : ''}
-<ol>
+${tocHtml}
+<ol class="steps">
 ${steps}
 </ol>
-${guide.steps.length ? `<div class="finish"><span class="badge">${icon('flag', 22)}</span><div><strong>${html(d.doneTitle)}</strong><span>${html(d.doneText)}</span></div></div>` : ''}
+${stepCount(guide) ? `<div class="finish"><span class="badge">${icon(st === 'kids' ? 'star' : 'flag', 22)}</span><div><strong>${html(d.doneTitle)}</strong><span>${html(d.doneText)}</span></div></div>` : ''}
 </div>
 <footer>${icon('steps', 15)}<span>${html(d.madeWith)}</span></footer>
 </main>
@@ -479,20 +753,27 @@ const mdEscape = (s: string) => s.replace(/([\\`*_[\]#<>|])/g, '\\$1');
 export function buildMarkdownZip(guide: Guide, images: Images): Blob {
   const d = docText(guide.lang);
   const files: ZipEntry[] = [];
+  const nums = numbering(guide);
+  const hasSections = guide.steps.some(isSection);
   const out: string[] = [`# ${mdEscape(titleOf(guide))}`, '', `*${mdEscape(metaLine(guide))}*`, ''];
   if (guide.intro.trim()) out.push(mdEscape(guide.intro.trim()), '');
-  guide.steps.forEach((s, i) => {
+  guide.steps.forEach((s) => {
     const text = stepText(s, guide.lang);
-    out.push(`## ${i + 1}. ${mdEscape(text)}`, '');
+    if (isSection(s)) {
+      out.push(`## ${mdEscape(text.trim() || '…')}`, '');
+      return;
+    }
+    const n = nums.get(s.id)!;
+    out.push(`${hasSections ? '###' : '##'} ${n}. ${mdEscape(text)}`, '');
     if (s.note?.text.trim()) out.push(`> **${s.note.kind === 'warn' ? d.warn : d.tip}:** ${mdEscape(s.note.text.trim())}`, '');
     const img = images.get(s.id);
     if (img) {
-      const name = `imatges/pas-${String(i + 1).padStart(2, '0')}.jpg`;
+      const name = `imatges/pas-${String(n).padStart(2, '0')}.jpg`;
       files.push({ name, data: img.bytes });
-      out.push(`![${mdEscape(d.stepN(i + 1))}](${name})`, '');
+      out.push(`![${mdEscape(d.stepN(n))}](${name})`, '');
     }
   });
-  if (guide.steps.length) out.push(`**${mdEscape(d.doneTitle)}** ${mdEscape(d.doneText)}`, '');
+  if (stepCount(guide)) out.push(`**${mdEscape(d.doneTitle)}** ${mdEscape(d.doneText)}`, '');
   out.push('---', '', `*${d.madeWith}*`, '');
   return makeZip([{ name: fileName(guide, 'md'), data: out.join('\n') }, ...files]);
 }
@@ -501,16 +782,23 @@ export function buildMarkdownZip(guide: Guide, images: Images): Blob {
 export function buildClipboard(guide: Guide, images: Images): { html: string; text: string } {
   const d = docText(guide.lang);
   const c = guide.color;
+  const nums = numbering(guide);
   const parts: string[] = [`<h2>${html(titleOf(guide))}</h2>`];
   const plain: string[] = [titleOf(guide), ''];
   if (guide.intro.trim()) {
     parts.push(`<p>${html(guide.intro.trim())}</p>`);
     plain.push(guide.intro.trim(), '');
   }
-  guide.steps.forEach((s, i) => {
+  guide.steps.forEach((s) => {
     const text = stepText(s, guide.lang);
-    parts.push(`<p><b><span style="color:${c}">${i + 1}.</span> ${html(text)}</b></p>`);
-    plain.push(`${i + 1}. ${text}`);
+    if (isSection(s)) {
+      parts.push(`<h3 style="color:${c}">${html(text.trim() || '…')}</h3>`);
+      plain.push('', (text.trim() || '…').toUpperCase(), '');
+      return;
+    }
+    const n = nums.get(s.id)!;
+    parts.push(`<p><b><span style="color:${c}">${n}.</span> ${html(text)}</b></p>`);
+    plain.push(`${n}. ${text}`);
     if (s.note?.text.trim()) {
       parts.push(`<p><i><b>${html(s.note.kind === 'warn' ? d.warn : d.tip)}:</b> ${html(s.note.text.trim())}</i></p>`);
       plain.push(`   ${s.note.kind === 'warn' ? d.warn : d.tip}: ${s.note.text.trim()}`);
@@ -521,8 +809,8 @@ export function buildClipboard(guide: Guide, images: Images): { html: string; te
       parts.push(`<p><img src="${dataUrl(img)}" width="${w}" height="${Math.round((w * img.h) / img.w)}" alt="${html(text)}" /></p>`);
     }
   });
-  if (guide.steps.length) {
-    parts.push(`<p><b><span style="color:${c}">\u2713</span> ${html(d.doneTitle)}</b> ${html(d.doneText)}</p>`);
+  if (stepCount(guide)) {
+    parts.push(`<p><b><span style="color:${c}">✓</span> ${html(d.doneTitle)}</b> ${html(d.doneText)}</p>`);
     plain.push('', `${d.doneTitle} ${d.doneText}`);
   }
   return { html: parts.join('\n'), text: plain.join('\n') };

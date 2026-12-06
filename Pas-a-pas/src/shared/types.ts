@@ -9,7 +9,7 @@ export interface Rect {
 }
 
 /** Què ha fet la persona en aquest pas. */
-export type StepKind = 'open' | 'click' | 'type' | 'select' | 'check' | 'uncheck' | 'key' | 'switch' | 'capture' | 'note';
+export type StepKind = 'open' | 'click' | 'type' | 'select' | 'check' | 'uncheck' | 'key' | 'switch' | 'capture' | 'note' | 'scroll' | 'hover' | 'section';
 
 /** Quin tipus d'element ha tocat (serveix per escriure bé la instrucció). */
 export type Target = 'button' | 'link' | 'field' | 'list' | 'checkbox' | 'radio' | 'tab' | 'menu' | 'option' | 'image' | 'text' | 'other';
@@ -33,7 +33,7 @@ export interface Step {
   target?: Target;
   /** Nom visible de l'element (botó, camp, enllaç...). */
   label?: string;
-  /** Opció triada o text escrit (només si està permès i no és una dada sensible). */
+  /** Opció triada o text escrit (només si està permès i no és una dada sensible). En un desplaçament, 'up' o 'down'. */
   value?: string;
   /** Tecla premuda (Enter, Tab, Escape...). */
   key?: string;
@@ -58,6 +58,9 @@ export interface Step {
 
 export type ImageMode = 'zoom' | 'full';
 
+/** Estil de la guia: modern (degradats i camí de punts), sobri (per imprimir) o infantil (petjades i colors vius). */
+export type GuideStyle = 'modern' | 'sober' | 'kids';
+
 export interface Guide {
   id: string;
   title: string;
@@ -75,6 +78,8 @@ export interface Guide {
   color: string;
   /** Autor o centre (apareix a la capçalera del PDF i del document). */
   author: string;
+  /** Estil de la guia (si no n'hi ha, modern). */
+  style?: GuideStyle;
   /** Miniatura per a la biblioteca. */
   thumb?: Blob;
   /** La guia encara s'està enregistrant. */
@@ -91,6 +96,7 @@ export interface Settings {
   showMark: boolean;
   color: string;
   author: string;
+  style: GuideStyle;
   exportFormat: ExportFormat;
 }
 

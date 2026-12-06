@@ -6,13 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Pas a pas</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <script type="module" crossorigin src="./assets/editor-DWUcAIDa.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/lang-nrvN_iYB.js">
-    <link rel="modulepreload" crossorigin href="./assets/ui-DsqaWpaw.js">
+    <script type="module" crossorigin src="./assets/editor-CGri9cPO.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/lang-BqN8DfjV.js">
+    <link rel="modulepreload" crossorigin href="./assets/ui-BjtcflLk.js">
     <link rel="modulepreload" crossorigin href="./assets/db-D3x2-srX.js">
-    <link rel="modulepreload" crossorigin href="./assets/export-DkNm2PDy.js">
+    <link rel="modulepreload" crossorigin href="./assets/guideStyle-DmrDs3r5.js">
+    <link rel="modulepreload" crossorigin href="./assets/export-BlWxc9GN.js">
     <link rel="stylesheet" crossorigin href="./assets/ui-DV0z-nlj.css">
-    <link rel="stylesheet" crossorigin href="./assets/editor-DWW13hGm.css">
+    <link rel="stylesheet" crossorigin href="./assets/editor-B-1e0aEa.css">
   </head>
   <body>
     <header class="topbar">
@@ -35,6 +36,9 @@
     </header>
 
     <div id="look" class="look" hidden>
+      <div class="field"><span data-i18n="look_style">Estil</span>
+        <div class="seg" id="styleSeg" role="group"><button type="button" data-v="modern" data-i18n="look_modern">Modern</button><button type="button" data-v="sober" data-i18n="look_sober">Sobri</button><button type="button" data-v="kids" data-i18n="look_kids">Infantil</button></div>
+      </div>
       <div class="field"><span data-i18n="look_images">Imatges</span>
         <div class="seg" id="modeSeg" role="group"><button type="button" data-v="zoom"><span data-icon="shrink"></span><span data-i18n="look_zoom">Apropades</span></button><button type="button" data-v="full"><span data-icon="expand"></span><span data-i18n="look_full">Senceres</span></button></div>
       </div>
@@ -56,9 +60,10 @@
         <div class="sheet-body">
           <div id="intro" class="intro" contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-multiline="true"></div>
           <ol id="steps" class="steps"></ol>
-          <div id="finish" class="finish"><span class="finish-badge"><span data-icon="flag"></span></span><div class="finish-text"><strong id="doneTitle"></strong><span id="doneText"></span></div></div>
+          <div id="finish" class="finish"><span id="finishIcon" class="finish-badge"><span data-icon="flag"></span></span><div class="finish-text"><strong id="doneTitle"></strong><span id="doneText"></span></div></div>
           <div class="add-end">
             <button id="addText" class="btn" type="button"><span data-icon="plus"></span><span data-i18n="ed_addText">Un pas de text</span></button>
+            <button id="addSection" class="btn" type="button"><span data-icon="section"></span><span data-i18n="ed_addSection">Un apartat</span></button>
             <button id="addImage" class="btn" type="button"><span data-icon="upload"></span><span data-i18n="ed_addImage">Una imatge de l'ordinador</span></button>
             <p class="hint" data-i18n="ed_addHint">També pots enganxar una imatge (Ctrl+V) en un pas.</p>
           </div>
@@ -106,6 +111,6 @@
         <button id="prNext" class="pr-nav" type="button" data-i18n-title="pr_next"><span data-icon="right"></span></button>
       </div>
       <span id="prCount" class="pr-count"></span>
-    </section>
+    </section>
   </body>
 </html>

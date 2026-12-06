@@ -2,7 +2,7 @@
 
 Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa un tutorial pas a pas: una captura i una instrucció automàtica per a cada acció, editor, presentació i exportació en PDF, Word, web, Markdown, porta-retalls i fitxer `.pasapas`. Gratuïta, sense compte, tot en local. Nom complet: **Pas a pas – Tutorials automàtics**. Origen: recerca de `Conversa amb el ChatGPT.txt` (privada, fora de git); Captura i Traces són les extensions germanes i de referència.
 
-## Estat (5-12-2026)
+## Estat (6-12-2026)
 
 **Fet i verificat**
 
@@ -10,23 +10,28 @@ Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa 
   - finestra emergent amb un sol botó; barra flotant amb ombra DOM tancada (pausa, captura a mà, acabar, descartar amb confirmació), arrossegable i amagada a les captures;
   - dreceres <kbd>Alt</kbd>+<kbd>Maj</kbd>+<kbd>A</kbd> (finestra) i <kbd>Alt</kbd>+<kbd>Maj</kbd>+<kbd>P</kbd> (començar o acabar); `manual-capture` sense tecla per defecte;
   - un pas per acció: clic + escriptura = un pas; llistes, caselles, ràdios, Retorn, pestanyes, enllaços, URL escrites a mà i canvis de pestanya;
+  - desplaçaments i menús que s'obren passant-hi el ratolí, com a passos sense captura que es posen just abans de l'acció que els necessita: el desplaçament només compta si el fa l'usuari (roda, tecles, arrossegar) i és de mitja pantalla com a mínim; el menú, si conté l'element clicat (`li` amb submenú, `aria-controls`/`aria-owns` o `role=menu` obert);
   - el text escrit no es desa per defecte (`recordTyping`); mai els camps sensibles (`isSensitive`); la captura del camp es fa abans d'escriure;
   - el permís `<all_urls>` és opcional i es demana el primer cop (finestra emergent o benvinguda); si la finestra es tanca en demanar-lo, `permissions.onAdded` comença la gravació pendent.
 - Instruccions automàtiques (`src/core/describe.ts`) en 8 idiomes, independents de l'idioma de la interfície; el text editat es desa a `step.text` i un botó torna a l'automàtic.
-- Editor: títol, introducció, consells i avisos, ordre (arrossegar o fletxes), esborrar amb «Desfés», inserir text o imatge, enganxar imatges, desfer i refer, desament automàtic, idioma de la guia, aparença (imatges ampliades o senceres, marca, 6 colors, autor) i editor d'imatges (enquadrar, amagar amb pixelat real, marca).
-- Disseny de la guia (editor, PDF, Word i web): portada amb degradat i escala amb bandera, passos units per un camí de punts, icona del tipus d'acció a cada número, captures dins d'un marc de navegador amb l'adreça i cloenda «Ja ho tens!» (`src/core/guideStyle.ts`). El PDF encongeix una mica les imatges per no deixar buits i mai no deixa la cloenda sola en un full.
+- Editor: títol, introducció, consells i avisos, ordre (arrossegar o fletxes), esborrar amb «Desfés», inserir text, apartats (`kind: 'section'`, no es numeren) o imatge, enganxar imatges, desfer i refer, desament automàtic, idioma de la guia, aparença (estil, imatges ampliades o senceres, marca, 6 colors, autor) i editor d'imatges (enquadrar, amagar amb pixelat real, marca).
+- Disseny de la guia (editor, PDF, Word i web, `src/core/guideStyle.ts`), en tres estils (`guide.style`, per defecte el de la configuració):
+  - **Modern:** portada amb degradat i escala amb bandera, camí de punts, captures en un marc de navegador amb l'adreça i cloenda «Ja ho tens!»;
+  - **Sobri** (per imprimir): sense fons de color, números amb contorn, línia fina i vora grisa;
+  - **Infantil:** petjades que porten a una estrella, números de colors, camí de petjades i vores de color.
+- A tots: icona del tipus d'acció a cada número (també al PDF, amb els traçats SVG convertits per `src/core/svgpath.ts`); índex clicable a la web i al PDF (amb marcadors) si hi ha dos apartats o més, o entre 6 i 40 passos; a la web, una ona animada on es clica. El PDF encongeix una mica les imatges per no deixar buits, no deixa mai un apartat ni la cloenda sols al final d'un full.
 - Presentació a pantalla completa per projectar.
 - Exportació amb codi propi, sense biblioteques: PDF A4 (Helvetica, WinAnsi), Word (OOXML), HTML autònom, Markdown en .zip, porta-retalls (HTML + text) i `.pasapas` (JSON amb les imatges).
 - Biblioteca amb miniatures, cercador sense accents i importació de `.pasapas` (amb miniatura nova).
 - Vuit idiomes (ca, es, eu, gl, en, fr, it, pt) a la interfície, a la barra, a les instruccions, als documents i al manifest (`_locales`, també `pt_BR`).
-- Icona: tres petjades en diagonal que s'intensifiquen (de lila clar a violeta), sense fons; a 16 i 32 px, només dues (`scripts/generate-icons.py`). Descartades: el quadre lila amb fites numerades i l'escala, «massa burdes».
+- Icona: una sola petjada gran, inclinada i en degradat violeta fosc, que omple el quadre, sense fons; a 16 i 32 px, una versió més ampla amb tres dits grossos (`FOOT_BOLD`, la mateixa del camí infantil) (`scripts/generate-icons.py`). Descartades: el quadre lila amb fites numerades i l'escala («massa burdes») i tres petjades petites («es veu poc»).
 - Peus de pàgina sempre a baix (finestra emergent, biblioteca i benvinguda).
 - Web de presentació en vuit idiomes (`index.html`, amb una guia de mostra feta en HTML mentre no hi ha captures; `privadesa.html`), enllaç **`ja.cat/pas-a-pas`** (`pasapas` era d'una altra persona) i targeta al menú d'util-apps.
 - `LICENSE`, `README.md`, `store/FITXA.md`, `store/PUBLICACIO.md` (guia per publicar-la), formulari d'errors (`../.github/ISSUE_TEMPLATE/pas-a-pas.yml`).
 - Programat però sense executar: `scripts/captures.py` (captures de la botiga i de la web) i el vídeo (`video/GUIO.md`, `video/veu_elevenlabs.py`).
 - Proves:
-  - 33 unitàries (`npm test`, dins de `scripts/build.sh`);
-  - 48 de reals en Chromium (`tests/e2e/run_e2e.py`) amb una aula virtual fictícia (`tests/e2e/fixtures`), totes correctes a 1366 × 768 amb l'escalat del 125 % i sense desplaçament horitzontal a 1920, 1280, 1024 i 760 px.
+  - 45 unitàries (`npm test`, dins de `scripts/build.sh`);
+  - 69 de reals en Chromium (`tests/e2e/run_e2e.py`) amb una aula virtual i un portal amb menús ficticis (`tests/e2e/fixtures`), també els tres estils, els apartats i l'índex; totes correctes a 1366 × 768 amb l'escalat del 125 % i sense desplaçament horitzontal a 1920, 1280, 1024 i 760 px.
 
 **Pendent**
 

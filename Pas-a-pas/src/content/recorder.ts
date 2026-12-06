@@ -4,6 +4,8 @@
  *  - Detecta els clics, els camps omplerts, les llistes, les caselles i les tecles importants.
  *  - Agrupa les accions d'un mateix pas: fer clic en un camp i escriure-hi és un sol pas.
  *  - No guarda mai el que s'escriu a les contrasenyes ni a altres camps sensibles; per defecte, no guarda cap text escrit.
+ *  - Anota els desplaçaments llargs de la pàgina i els menús que s'obren passant-hi el ratolí per sobre,
+ *    com a passos sense captura just abans de l'acció que els fa necessaris.
  *  - Mostra una barra petita per posar en pausa, capturar la pantalla a mà o acabar.
  * Tot es comunica només amb el Service Worker de l'extensió.
  */
@@ -32,6 +34,17 @@ interface Pending {
   value?: string;
 }
 
+interface Hover {
+  /** Element que obre el menú (el que es veu i té nom). */
+  el: Element;
+  /** Element que conté el menú que s'obre (el mateix o un ascendent, com un <li>). */
+  scope: Element;
+  at: number;
+}
+
+/** Tecles que desplacen la pàgina. */
+const SCROLL_KEYS = ['PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'End', 'Home', ' '];
+
 const W = window as unknown as { __pasapas?: { stop: () => void } };
 
 if (!W.__pasapas) start();
@@ -48,6 +61,13 @@ function start(): void {
   let lastId = '';
   /** Cada pas s'envia una sola vegada; els canvis posteriors esperen que el pas hagi arribat. */
   const sent = new Map<string, Promise<void>>();
+  /** Desplaçament fet per la persona (roda, tecles, tàctil) des de l'últim pas, per element que es desplaça. */
+  const scrolled = new Map<Element, number>();
+  const lastTop = new WeakMap<Element, number>();
+  let gestureAt = 0;
+  /** Menús que s'obren en passar-hi el ratolí, des de l'últim pas. */
+  let hovers: Hover[] = [];
+  let lastStepAt = Date.now();
 
   const uid = () => `${Date.now().toString(36)}-${(seq++).toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   const send = <T = unknown>(msg: Record<string, unknown>) => chrome.runtime.sendMessage(msg).catch(() => undefined) as Promise<T | undefined>;
@@ -71,6 +91,13 @@ function start(): void {
     window.addEventListener('input', onInput, true);
     window.addEventListener('change', onChange, true);
     window.addEventListener('pagehide', flush, true);
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('wheel', onGesture, { capture: true, passive: true });
+    window.addEventListener('touchmove', onGesture, { capture: true, passive: true });
+    window.addEventListener('pointermove', onDrag, { capture: true, passive: true });
+    window.addEventListener('pointerover', onPointerOver, true);
+    const root = document.scrollingElement ?? document.documentElement;
+    lastTop.set(root, root.scrollTop);
   });
 
   chrome.runtime.onMessage.addListener(onMessage);
@@ -96,6 +123,11 @@ function start(): void {
     window.removeEventListener('input', onInput, true);
     window.removeEventListener('change', onChange, true);
     window.removeEventListener('pagehide', flush, true);
+    window.removeEventListener('scroll', onScroll, true);
+    window.removeEventListener('wheel', onGesture, true);
+    window.removeEventListener('touchmove', onGesture, true);
+    window.removeEventListener('pointermove', onDrag, true);
+    window.removeEventListener('pointerover', onPointerOver, true);
     chrome.runtime.onMessage.removeListener(onMessage);
     window.clearInterval(timer);
     host?.remove();
@@ -122,6 +154,10 @@ function start(): void {
 
   /** Amaga la barra, espera que la pàgina es repinti i envia el pas perquè se'n faci la captura. */
   function emit(step: Omit<Step, 'shot' | 'at'>, shoot = true): Promise<void> {
+    // Abans de l'acció, els passos que la fan possible: desplaçar-se i obrir un menú passant-hi el ratolí
+    const before = [scrollStep(step), ...hoverSteps(step)].filter((x): x is Omit<Step, 'shot' | 'at'> => !!x);
+    for (const b of before) void send({ type: 'pap:step', step: b, shoot: false });
+    lastStepAt = Date.now();
     lastId = step.id;
     const p = emitNow(step, shoot);
     sent.set(step.id, p);
@@ -155,6 +191,110 @@ function start(): void {
     if (!p) return;
     if (p.typed) patch(p.id, { kind: 'type', ...(p.value ? { value: p.value } : {}) });
     else if (p.tentative) remove(p.id);
+  }
+
+  // ─── Desplaçaments i menús de ratolí ───────────────────────────────────────────────────
+
+  function onGesture(): void {
+    gestureAt = Date.now();
+  }
+
+  /** Arrossegar la barra de desplaçament (o seleccionar text cap avall) també és desplaçar-se. */
+  function onDrag(e: PointerEvent): void {
+    if (e.buttons) gestureAt = Date.now();
+  }
+
+  function onScroll(e: Event): void {
+    const t = e.target;
+    const el = t instanceof Element ? t : document.scrollingElement ?? document.documentElement;
+    const top = el.scrollTop;
+    const prev = lastTop.get(el);
+    lastTop.set(el, top);
+    // Només compta el que fa la persona, no els salts de la pàgina (àncores, càrregues...)
+    if (paused() || prev === undefined || Date.now() - gestureAt > 1200) return;
+    scrolled.set(el, (scrolled.get(el) ?? 0) + top - prev);
+  }
+
+  /** Pas «Desplaça't...» si, des de l'últim pas, s'ha recorregut més de mitja pantalla. */
+  function scrollStep(next: Omit<Step, 'shot' | 'at'>): Omit<Step, 'shot' | 'at'> | null {
+    let best = 0;
+    for (const [el, d] of scrolled) {
+      const h = el === document.scrollingElement || el === document.documentElement ? window.innerHeight : el.clientHeight;
+      if (el.isConnected && Math.abs(d) >= Math.max(160, h * 0.5) && Math.abs(d) > Math.abs(best)) best = d;
+    }
+    scrolled.clear();
+    if (!best) return null;
+    const named = next.label && next.kind !== 'capture' && next.kind !== 'key';
+    return {
+      id: uid(),
+      kind: 'scroll',
+      value: best > 0 ? 'down' : 'up',
+      ...(named ? { label: next.label, target: next.target } : {}),
+      pageTitle: document.title,
+      url: location.href,
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+    };
+  }
+
+  /** L'element que obre un menú en passar-hi el ratolí (o null). */
+  function menuOpener(start: Element): Hover | null {
+    let el: Element | null = start;
+    for (let depth = 0; el && depth < 6 && el !== document.body; depth++, el = el.parentElement) {
+      const popup = el.getAttribute('aria-haspopup');
+      if ((popup && popup !== 'false') || (el.hasAttribute('aria-expanded') && el.matches('a, button, [role="menuitem"], [role="button"], [role="link"], li'))) {
+        return { el, scope: el.tagName === 'LI' ? el : el.closest('li') ?? el, at: Date.now() };
+      }
+      // Menús fets amb CSS: un <li> que conté una altra llista desplegable (no les llistes niades normals ni els arbres)
+      const sub = el.tagName === 'LI' ? el.querySelector(':scope > ul, :scope > ol, :scope > [role="menu"]') : null;
+      if (sub && ['absolute', 'fixed'].includes(getComputedStyle(sub).position)) {
+        const named = el.querySelector(':scope > a, :scope > button, :scope > span, :scope > [role="menuitem"]') ?? el;
+        return { el: named, scope: el, at: Date.now() };
+      }
+    }
+    return null;
+  }
+
+  function onPointerOver(e: PointerEvent): void {
+    if (paused() || ours(e) || e.pointerType !== 'mouse') return;
+    const deep = e.composedPath()[0];
+    if (!(deep instanceof Element)) return;
+    const h = menuOpener(deep);
+    if (!h || hovers.some((x) => x.el === h.el)) return;
+    hovers.push(h);
+    if (hovers.length > 8) hovers.shift();
+  }
+
+  /** Passos «Passa el ratolí per sobre de...» per als menús que contenen l'element on s'actua. */
+  function hoverSteps(next: Omit<Step, 'shot' | 'at'>): Array<Omit<Step, 'shot' | 'at'>> {
+    const list = hovers;
+    hovers = [];
+    const target = next.kind === 'capture' ? null : lastDown && Date.now() - lastDown.at < 1500 ? lastDown.el : document.activeElement;
+    if (!target || next.kind === 'capture') return [];
+    const menuOf = (h: Hover) => {
+      const id = h.el.getAttribute('aria-controls') || h.el.getAttribute('aria-owns');
+      return id ? document.getElementById(id) : null;
+    };
+    return list
+      .filter((h) => {
+        if (h.at < lastStepAt || !h.el.isConnected || h.el === target || h.el.contains(target)) return false;
+        if (h.el.getAttribute('aria-expanded') === 'false') return false;
+        if (h.scope !== h.el && h.scope.contains(target)) return true;
+        if (menuOf(h)?.contains(target)) return true;
+        // Menú que es mostra en una altra part de la pàgina: l'element que l'obre ha de seguir obert
+        return h.el.getAttribute('aria-expanded') === 'true' && !!target.closest('[role="menu"], [role="menubar"], [role="listbox"]');
+      })
+      .map((h) => ({
+        id: uid(),
+        kind: 'hover' as const,
+        target: targetOf(h.el),
+        label: labelOf(h.el),
+        box: boxOf(h.el),
+        pageTitle: document.title,
+        url: location.href,
+        vw: window.innerWidth,
+        vh: window.innerHeight,
+      }));
   }
 
   function onPointerDown(e: PointerEvent): void {
@@ -241,6 +381,7 @@ function start(): void {
     if (paused() || ours(e) || e.isComposing) return;
     const el = e.composedPath()[0];
     if (!(el instanceof Element)) return;
+    if (SCROLL_KEYS.includes(e.key) && !isTextField(el)) gestureAt = Date.now();
     if (e.key === 'Enter' && isTextField(el) && !(el instanceof HTMLTextAreaElement) && !(el as HTMLElement).isContentEditable) {
       // Escriure i prémer Retorn (per exemple, en un cercador): el pas de l'escriptura i el de la tecla
       if (pending && (pending.el === el || pending.el.contains(el))) {

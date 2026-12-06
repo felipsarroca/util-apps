@@ -81,7 +81,16 @@ const P: Record<string, string> = {
   steps: '<path d="M3 19h5v-5h5V9h5V4h3"/>',
   external: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   zoom: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  scroll: '<rect x="7" y="2.5" width="10" height="15" rx="5"/><path d="M12 6.5v3"/><path d="M8.5 20l3.5 2.5 3.5-2.5"/>',
+  hover: '<path d="M9 9.5l11 4.6-4.8 1.6-1.7 4.8z"/><path d="M3 9a7 7 0 0 1 6-6M6.2 9.4A3.6 3.6 0 0 1 9.4 6.2"/>',
+  section: '<path d="M4 6h16M4 12h10M4 18h13"/>',
+  toc: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h1M4 12h1M4 18h1"/>',
+  star: '<path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/>',
+  style: '<path d="M4 20h4l10.5-10.5a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
 };
+
+/** Traç SVG d'una icona (dins d'un viewBox 0 0 24 24), per dibuixar-la en altres formats. */
+export const iconPaths = (name: string): string => P[name] ?? '';
 
 export function icon(name: keyof typeof P | string, size = 20, extra = ''): string {
   return `<svg class="ico ${extra}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] ?? ''}</svg>`;
