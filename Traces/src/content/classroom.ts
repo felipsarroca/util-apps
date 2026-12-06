@@ -72,9 +72,9 @@ const TEXTS: Record<UiLang, ClassroomTexts> = {
     tooltip: '{a}: {d} de treball actiu en {s} ({days}). {p} % escrit pas a pas · {b} % enganxat.',
     sessions: ['sessió', 'sessions'],
     days: ['dia', 'dies'],
-    button: 'Analitza la classe ({n})',
+    button: 'Analitza tota la classe ({n})',
     progress: 'Analitzant {a}/{b}…',
-    folderButton: 'Analitza la classe',
+    folderButton: 'Analitza tota la classe',
     folderTip: 'Obre la carpeta de la tasca a Drive. Després, feu clic a la icona de Traces i l’anàlisi començarà sola.',
     folderOpened: 'Ara feu clic a la icona de Traces',
   },
@@ -87,9 +87,9 @@ const TEXTS: Record<UiLang, ClassroomTexts> = {
     tooltip: '{a}: {d} de trabajo activo en {s} ({days}). {p} % escrito paso a paso · {b} % pegado.',
     sessions: ['sesión', 'sesiones'],
     days: ['día', 'días'],
-    button: 'Analizar la clase ({n})',
+    button: 'Analizar toda la clase ({n})',
     progress: 'Analizando {a}/{b}…',
-    folderButton: 'Analizar la clase',
+    folderButton: 'Analizar toda la clase',
     folderTip: 'Abre la carpeta de la tarea en Drive. Después, haz clic en el icono de Traces y el análisis empezará solo.',
     folderOpened: 'Ahora haz clic en el icono de Traces',
   },
@@ -102,9 +102,9 @@ const TEXTS: Record<UiLang, ClassroomTexts> = {
     tooltip: '{a}: {d} of active work in {s} ({days}). {p} % typed step by step · {b} % pasted.',
     sessions: ['session', 'sessions'],
     days: ['day', 'days'],
-    button: 'Analyse the class ({n})',
+    button: 'Analyse the whole class ({n})',
     progress: 'Analysing {a}/{b}…',
-    folderButton: 'Analyse the class',
+    folderButton: 'Analyse the whole class',
     folderTip: 'Opens the assignment folder in Drive. Then click the Traces icon and the analysis starts on its own.',
     folderOpened: 'Now click the Traces icon',
   },
@@ -117,9 +117,9 @@ const TEXTS: Record<UiLang, ClassroomTexts> = {
     tooltip: '{a}: {d} di lavoro attivo in {s} ({days}). {p} % scritto passo dopo passo · {b} % incollato.',
     sessions: ['sessione', 'sessioni'],
     days: ['giorno', 'giorni'],
-    button: 'Analizza la classe ({n})',
+    button: 'Analizza tutta la classe ({n})',
     progress: 'Analisi {a}/{b}…',
-    folderButton: 'Analizza la classe',
+    folderButton: 'Analizza tutta la classe',
     folderTip: 'Apre la cartella del compito in Drive. Poi fai clic sull’icona di Traces e l’analisi parte da sola.',
     folderOpened: 'Ora fai clic sull’icona di Traces',
   },
@@ -132,9 +132,9 @@ const TEXTS: Record<UiLang, ClassroomTexts> = {
     tooltip: '{a}: {d} lan aktibo, {s}tan ({days}). {p} % pausoz pauso idatzia · {b} % itsatsia.',
     sessions: ['saio', 'saio'],
     days: ['egun', 'egun'],
-    button: 'Aztertu klasea ({n})',
+    button: 'Aztertu klase osoa ({n})',
     progress: 'Aztertzen {a}/{b}…',
-    folderButton: 'Aztertu klasea',
+    folderButton: 'Aztertu klase osoa',
     folderTip: 'Zereginaren karpeta irekitzen du Driven. Gero, egin klik Traces-en ikonoan eta azterketa bere kabuz hasiko da.',
     folderOpened: 'Orain egin klik Traces-en ikonoan',
   },
@@ -147,9 +147,9 @@ const TEXTS: Record<UiLang, ClassroomTexts> = {
     tooltip: '{a}: {d} de traballo activo en {s} ({days}). {p} % escrito paso a paso · {b} % pegado.',
     sessions: ['sesión', 'sesións'],
     days: ['día', 'días'],
-    button: 'Analizar a clase ({n})',
+    button: 'Analizar toda a clase ({n})',
     progress: 'Analizando {a}/{b}…',
-    folderButton: 'Analizar a clase',
+    folderButton: 'Analizar toda a clase',
     folderTip: 'Abre o cartafol da tarefa en Drive. Despois, fai clic na icona de Traces e a análise comezará soa.',
     folderOpened: 'Agora fai clic na icona de Traces',
   },
@@ -162,9 +162,9 @@ const TEXTS: Record<UiLang, ClassroomTexts> = {
     tooltip: '{a}: {d} de trabalho ativo em {s} ({days}). {p} % escrito passo a passo · {b} % colado.',
     sessions: ['sessão', 'sessões'],
     days: ['dia', 'dias'],
-    button: 'Analisar a turma ({n})',
+    button: 'Analisar a turma toda ({n})',
     progress: 'A analisar {a}/{b}…',
-    folderButton: 'Analisar a turma',
+    folderButton: 'Analisar a turma toda',
     folderTip: 'Abre a pasta da tarefa no Drive. Depois, clique no ícone do Traces e a análise começa sozinha.',
     folderOpened: 'Agora clique no ícone do Traces',
   },
@@ -177,9 +177,9 @@ const TEXTS: Record<UiLang, ClassroomTexts> = {
     tooltip: '{a} : {d} de travail actif en {s} ({days}). {p} % écrit pas à pas · {b} % collé.',
     sessions: ['session', 'sessions'],
     days: ['jour', 'jours'],
-    button: 'Analyser la classe ({n})',
+    button: 'Analyser toute la classe ({n})',
     progress: 'Analyse {a}/{b}…',
-    folderButton: 'Analyser la classe',
+    folderButton: 'Analyser toute la classe',
     folderTip: 'Ouvre le dossier du devoir dans Drive. Cliquez ensuite sur l’icône de Traces et l’analyse démarre toute seule.',
     folderOpened: 'Cliquez maintenant sur l’icône de Traces',
   },
@@ -220,15 +220,20 @@ function injectStyles(): void {
   style.id = STYLE_ID;
   style.textContent = `
     #${CLASS_BTN_ID} {
-      position: fixed; right: 20px; bottom: 20px; z-index: 2147483000;
-      display: inline-flex; align-items: center; gap: 8px;
-      height: 40px; padding: 0 16px 0 12px; border-radius: 20px;
-      border: 1px solid #BAE6FD; background: #FFFFFF; color: #0C4A6E;
-      font: 600 14px/1 'Google Sans', Roboto, Arial, sans-serif; cursor: pointer;
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+      position: fixed; right: 24px; bottom: 24px; z-index: 2147483000;
+      display: inline-flex; align-items: center; gap: 10px;
+      height: 48px; padding: 0 20px 0 8px; border-radius: 24px;
+      border: 0; background: #0284C7; color: #FFFFFF;
+      font: 600 15px/1 'Google Sans', Roboto, Arial, sans-serif; cursor: pointer;
+      box-shadow: 0 8px 24px rgba(2, 132, 199, 0.35), 0 2px 6px rgba(15, 23, 42, 0.18);
+      animation: traces-cr-in .45s ease-out both;
     }
-    #${CLASS_BTN_ID}:hover { background: #F0F9FF; }
-    #${CLASS_BTN_ID}[disabled] { opacity: .75; cursor: progress; }
+    #${CLASS_BTN_ID} img { width: 32px; height: 32px; padding: 4px; border-radius: 50%; background: #FFFFFF; box-sizing: border-box; }
+    #${CLASS_BTN_ID}:hover { background: #0369A1; }
+    #${CLASS_BTN_ID}:focus-visible { outline: 3px solid #7DD3FC; outline-offset: 2px; }
+    #${CLASS_BTN_ID}[disabled] { opacity: .8; cursor: progress; }
+    @keyframes traces-cr-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { #${CLASS_BTN_ID} { animation: none; } }
     .${CHIP_CLASS} {
       display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 2px 6px;
       padding: 2px 8px; border-radius: 10px; vertical-align: middle;
@@ -414,6 +419,16 @@ function readClassroomContext(): { courseId?: string; courseName?: string; taskI
   return { courseId, courseName: courseName || undefined, taskId, taskTitle };
 }
 
+/** Alumnes amb fitxers lliurats a «Treball de l'alumne» (enllaços a l'eina de correcció). */
+function countSubmissions(): number {
+  const ids = new Set<string>();
+  document.querySelectorAll<HTMLAnchorElement>('a[href*="/student/"][href$="/tg"]').forEach((a) => {
+    const m = (a.getAttribute('href') || '').match(/\/student\/([\w-]+)\/tg$/);
+    if (m) ids.add(m[1]);
+  });
+  return ids.size;
+}
+
 /** Carpeta de Drive de la tasca («Obre la carpeta de tasques»), a les pàgines d'una tasca. */
 function findTaskFolderUrl(): string | null {
   if (!/\/a\/[\w-]+/.test(window.location.pathname)) return null;
@@ -446,13 +461,29 @@ function updateClassButton(): void {
     document.body.appendChild(btn);
   }
   const mode = folderUrl ? 'folder' : 'links';
-  const label = folderUrl ? (folderOpened ? tx('folderOpened') : tx('folderButton')) : tx('button', { n: links.size });
+  const subs = folderUrl ? countSubmissions() : 0;
+  const label = folderUrl
+    ? folderOpened
+      ? tx('folderOpened')
+      : subs > 1
+        ? tx('button', { n: subs })
+        : tx('folderButton')
+    : tx('button', { n: links.size });
   btn.dataset.mode = mode;
   btn.title = folderUrl ? tx('folderTip') : '';
   // Només es reescriu si canvia, per no provocar un bucle amb l'observador
   if (!analyzing && btn.querySelector('span')?.textContent !== label) {
     const iconUrl = chrome.runtime.getURL('icons/icon32.png');
-    btn.innerHTML = `<img src="${iconUrl}" width="20" height="20" alt="" aria-hidden="true"><span>${label}</span>`;
+    // Sense innerHTML: Classroom exigeix Trusted Types
+    const img = document.createElement('img');
+    img.src = iconUrl;
+    img.width = 32;
+    img.height = 32;
+    img.alt = '';
+    img.setAttribute('aria-hidden', 'true');
+    const span = document.createElement('span');
+    span.textContent = label;
+    btn.replaceChildren(img, span);
     btn.disabled = false;
   }
 }
@@ -502,6 +533,19 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg.done >= msg.total) {
       analyzing = false;
       updateClassButton();
+    }
+    return false;
+  }
+  // El panell de Traces demana d'analitzar tota la classe
+  if (msg?.type === 'TRACES_START_CLASS' && window === window.top) {
+    if (collectDocLinks().size >= 2) {
+      startClassAnalysis();
+      sendResponse({ ok: true, mode: 'links' });
+    } else if (findTaskFolderUrl()) {
+      startFolderAnalysis();
+      sendResponse({ ok: true, mode: 'folder' });
+    } else {
+      sendResponse({ ok: false });
     }
     return false;
   }

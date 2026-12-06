@@ -25,7 +25,7 @@
 - **Presentacions:** diapositives amb paraules, imatges, enganxats i qui hi ha participat.
 - **Fulls de càlcul:** cel·les escrites a mà, enganxades i fórmules, per autor, i llista de dades enganxades.
 - **Documents amb pestanyes:** analitza totes les pestanyes.
-- **Classroom:** botó **Analitza la classe** a la pàgina de la tasca, etiquetes al costat de cada treball i taula comparativa ordenable (exportable en CSV). Al qualificador, botó **Al comentari privat**, que escriu el resum sense enviar-lo.
+- **Classroom:** botó **Analitza tota la classe** a la pàgina de la tasca (a baix a la dreta i al panell de Traces), etiquetes al costat de cada treball i taula comparativa ordenable (exportable en CSV). Al qualificador, botó **Al comentari privat**, que escriu el resum sense enviar-lo.
 - **Carpetes de Drive:** amb una carpeta oberta (o «El meu Drive», «Compartit amb mi», «Recents», «Destacats» o una cerca), cliqueu la icona de Traces i premeu **Analitza la carpeta** per analitzar-ne tots els documents, presentacions i fulls de càlcul. No cal cap permís nou: Traces només llegeix la carpeta quan es clica la icona.
 - **Tauler de la classe:** des de la taula de la classe, el botó d'ampliar obre un tauler a pestanya completa amb dues vistes: **Una tasca** (indicadors, calendari de quan ha treballat cada alumne amb el dia de lliurament marcat, gràfic de temps i text enganxat, i taula detallada) i **Tot el curs** (graella alumne × tasca amb el temps, l'escrit pas a pas o l'enganxat de cada treball).
 - **Informe d'una pàgina** per imprimir o desar en PDF.
@@ -51,8 +51,8 @@ Per provar-la des del codi: `chrome://extensions` › **Mode de desenvolupador**
 
 - **Un treball:** obriu el fitxer (cal permís d'edició) i premeu el botó **Traces** de dalt a la dreta. Si la finestra és prou ampla, el fitxer s'estreny per fer lloc al panell.
 - **Al qualificador de Classroom:** el botó apareix a baix a la dreta del treball. En passar a l'alumne següent, Traces l'analitza sol.
-- **Tota la classe:** obriu la tasca a Classroom (pestanya *Treball de l'alumnat*) i premeu **Analitza la classe**. Com que Classroom no hi enllaça els documents, s'obre la carpeta de la tasca a Drive amb un avís (▶) a la icona de Traces: cliqueu-la i l'anàlisi comença sola, amb el nom del curs i de la tasca. La taula es consulta amb la icona de taula del panell.
-- **Tot el curs:** analitzeu cada tasca des de Classroom; Traces recorda el curs i la tasca i els reuneix al **tauler de la classe** (icona de taula del panell › botó d'ampliar).
+- **Tota la classe:** obriu la tasca a Classroom (pestanya *Treball de l'alumne*) i premeu **Analitza tota la classe** (a baix a la dreta o al panell de Traces). Com que Classroom no hi enllaça els documents, s'obre la carpeta de la tasca a Drive amb un avís (▶) a la icona de Traces: cliqueu-la i l'anàlisi comença sola, amb el nom del curs i de la tasca. La taula es consulta amb la icona de taula del panell.
+- **Tot el curs:** analitzeu cada tasca des de Classroom amb **Analitza tota la classe**; Traces recorda el curs i la tasca i els reuneix al **tauler de la classe** (icona de taula del panell › botó d'ampliar).
 - **Una carpeta de Drive:** obriu la carpeta, cliqueu la icona de Traces i premeu **Analitza la carpeta**. Si és molt llarga, desplaceu-vos fins al final abans perquè es carreguin tots els fitxers.
 - **Reproducció gran:** pestanya **Text** › **Reprodueix** › **Pantalla completa**.
 

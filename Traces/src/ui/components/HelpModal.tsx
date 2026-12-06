@@ -23,6 +23,20 @@ export function HelpModal({ version, onClose }: HelpModalProps) {
         </div>
 
         <div className="drawer-body help-copy">
+          <h3>
+            <Icon name="play" size={14} /> {t('help_use_title')}
+          </h3>
+          <ul className="help-list">
+            {(['help_use_one', 'help_use_class', 'help_use_drive', 'help_use_results'] as const).map((k) => (
+              <li key={k}>
+                <Rich text={t(k)} />
+              </li>
+            ))}
+          </ul>
+
+          <h3>
+            <Icon name="help" size={14} /> {t('help_reading_title')}
+          </h3>
           <ul className="help-list">
             {(['help_work', 'help_progressive', 'help_pasted', 'help_moved', 'help_few_corrections'] as const).map((k) => (
               <li key={k}>

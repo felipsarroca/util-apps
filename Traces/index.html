@@ -204,6 +204,20 @@
         font-size: 0.9rem;
         color: #334155;
       }
+      .use-title {
+        margin: 18px 0 8px;
+        font-size: 1rem;
+        color: var(--brand-dark);
+      }
+      .use-list {
+        margin: 0;
+        padding-left: 1.1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 0.9rem;
+        color: #334155;
+      }
       .step-num {
         width: 26px;
         height: 26px;
@@ -408,6 +422,13 @@
             </li>
           </ol>
 
+          <h3 class="use-title" data-i18n="useTitle">Com s'utilitza</h3>
+          <ul class="use-list">
+            <li data-i18n-html="use1"><strong>Un treball:</strong> obre el document i prem el botó <strong>Traces</strong> de dalt a la dreta.</li>
+            <li data-i18n-html="use2"><strong>Tota una tasca de Classroom:</strong> a <em>Treball de l'alumne</em>, prem <strong>Analitza tota la classe</strong>. S'obre la carpeta de la tasca: clica-hi la icona de Traces i l'anàlisi comença sola.</li>
+            <li data-i18n-html="use3"><strong>Una carpeta de Drive:</strong> obre-la, clica la icona de Traces i prem <strong>Analitza la carpeta</strong>. Els resultats queden a la taula i al tauler de la classe.</li>
+          </ul>
+
           <p class="privacy-note" data-i18n-html="school">
             <strong>Comptes de centre:</strong> si la botiga diu que l'extensió està bloquejada, l'administrador del Google Workspace l'ha de permetre amb l'identificador <code>bhefekpdnechibijoigoomnjlgcbhilb</code>.
           </p>
@@ -484,6 +505,9 @@
           stepsTitle: 'Instal·lació a Google Chrome en 2 passos',
           step1: 'Obre la fitxa de <a class="store-link">Traces a Chrome Web Store</a> i prem <strong>Afegeix a Chrome</strong>.',
           step2: 'En obrir un document, una presentació o un full de càlcul veuràs el botó <strong>Traces</strong> a dalt a la dreta. Les versions noves arriben soles.',
+          useTitle: "Com s'utilitza", use1: "<strong>Un treball:</strong> obre el document i prem el botó <strong>Traces</strong> de dalt a la dreta.",
+          use2: "<strong>Tota una tasca de Classroom:</strong> a <em>Treball de l'alumne</em>, prem <strong>Analitza tota la classe</strong>. S'obre la carpeta de la tasca: clica-hi la icona de Traces i l'anàlisi comença sola.",
+          use3: "<strong>Una carpeta de Drive:</strong> obre-la, clica la icona de Traces i prem <strong>Analitza la carpeta</strong>. Els resultats queden a la taula i al tauler de la classe.",
           school: "<strong>Comptes de centre:</strong> si la botiga diu que l'extensió està bloquejada, l'administrador del Google Workspace l'ha de permetre amb l'identificador <code>ID</code>.",
           privacy: "<strong>Privadesa:</strong> cap text ni cap dada de l'alumnat surt del navegador. Traces no és un detector d'IA: mostra el procés per parlar-ne amb l'alumne. <a href=\"./privadesa.html\">Privadesa i full per a famílies</a>.",
           demo: 'Demostració interactiva en viu', panel: 'Panell ample (480 px)',
@@ -500,6 +524,9 @@
           stepsTitle: 'Instalación en Google Chrome en 2 pasos',
           step1: 'Abre la ficha de <a class="store-link">Traces en Chrome Web Store</a> y pulsa <strong>Añadir a Chrome</strong>.',
           step2: 'Al abrir un documento, una presentación o una hoja de cálculo verás el botón <strong>Traces</strong> arriba a la derecha. Las versiones nuevas llegan solas.',
+          useTitle: "Cómo se usa", use1: "<strong>Un trabajo:</strong> abre el documento y pulsa el botón <strong>Traces</strong> de arriba a la derecha.",
+          use2: "<strong>Toda una tarea de Classroom:</strong> en <em>Trabajo del alumno</em>, pulsa <strong>Analizar toda la clase</strong>. Se abre la carpeta de la tarea: haz clic allí en el icono de Traces y el análisis empieza solo.",
+          use3: "<strong>Una carpeta de Drive:</strong> ábrela, haz clic en el icono de Traces y pulsa <strong>Analizar la carpeta</strong>. Los resultados quedan en la tabla y el panel de la clase.",
           school: '<strong>Cuentas de centro:</strong> si la tienda indica que la extensión está bloqueada, el administrador de Google Workspace debe permitirla con el identificador <code>ID</code>.',
           privacy: '<strong>Privacidad:</strong> ningún texto ni dato del alumnado sale del navegador. Traces no es un detector de IA: muestra el proceso para hablarlo con el alumno. <a href="./privadesa.html">Privacidad y carta para las familias (en catalán)</a>.',
           demo: 'Demostración interactiva en vivo', panel: 'Panel ancho (480 px)',
@@ -516,6 +543,9 @@
           stepsTitle: 'Google Chrome-n instalatzea 2 urratsetan',
           step1: 'Ireki <a class="store-link">Traces Chrome Web Store-n</a> eta sakatu <strong>Gehitu Chrome-n</strong>.',
           step2: 'Dokumentu, aurkezpen edo kalkulu-orri bat irekitzean <strong>Traces</strong> botoia ikusiko duzu goian eskuinean. Bertsio berriak berez iristen dira.',
+          useTitle: "Nola erabili", use1: "<strong>Lan bat:</strong> ireki dokumentua eta sakatu goian eskuinean dagoen <strong>Traces</strong> botoia.",
+          use2: "<strong>Classroom-eko zeregin oso bat:</strong> <em>Ikasleen lanak</em> atalean, sakatu <strong>Aztertu klase osoa</strong>. Zereginaren karpeta irekitzen da: egin klik han Traces-en ikonoan eta azterketa bere kabuz hasten da.",
+          use3: "<strong>Driveko karpeta bat:</strong> ireki ezazu, egin klik Traces-en ikonoan eta sakatu <strong>Aztertu karpeta</strong>. Emaitzak klasearen taulan eta panelean geratzen dira.",
           school: '<strong>Ikastetxeko kontuak:</strong> dendak luzapena blokeatuta dagoela esaten badu, Google Workspace-ko administratzaileak baimendu behar du identifikatzaile honekin: <code>ID</code>.',
           privacy: '<strong>Pribatutasuna:</strong> ikasleen testurik eta daturik ez da nabigatzailetik ateratzen. Traces ez da AA detektagailu bat: prozesua erakusten du ikaslearekin horretaz hitz egiteko. <a href="./privadesa.html">Pribatutasuna eta familientzako gutuna (katalanez)</a>.',
           demo: 'Zuzeneko demo interaktiboa', panel: 'Panel zabala (480 px)',
@@ -532,6 +562,9 @@
           stepsTitle: 'Instalación en Google Chrome en 2 pasos',
           step1: 'Abre a ficha de <a class="store-link">Traces na Chrome Web Store</a> e preme <strong>Engadir a Chrome</strong>.',
           step2: 'Ao abrir un documento, unha presentación ou unha folla de cálculo verás o botón <strong>Traces</strong> arriba á dereita. As versións novas chegan soas.',
+          useTitle: "Como se usa", use1: "<strong>Un traballo:</strong> abre o documento e preme o botón <strong>Traces</strong> de arriba á dereita.",
+          use2: "<strong>Toda unha tarefa de Classroom:</strong> en <em>Traballo do alumnado</em>, preme <strong>Analizar toda a clase</strong>. Ábrese o cartafol da tarefa: fai clic alí na icona de Traces e a análise comeza soa.",
+          use3: "<strong>Un cartafol de Drive:</strong> ábreo, fai clic na icona de Traces e preme <strong>Analizar o cartafol</strong>. Os resultados quedan na táboa e no panel da clase.",
           school: '<strong>Contas de centro:</strong> se a tenda indica que a extensión está bloqueada, o administrador de Google Workspace debe permitila co identificador <code>ID</code>.',
           privacy: '<strong>Privacidade:</strong> ningún texto nin dato do alumnado sae do navegador. Traces non é un detector de IA: amosa o proceso para falalo co alumno. <a href="./privadesa.html">Privacidade e carta para as familias (en catalán)</a>.',
           demo: 'Demostración interactiva en directo', panel: 'Panel ancho (480 px)',
@@ -548,6 +581,9 @@
           stepsTitle: 'Install it in Google Chrome in 2 steps',
           step1: 'Open the <a class="store-link">Traces page on the Chrome Web Store</a> and click <strong>Add to Chrome</strong>.',
           step2: 'When you open a document, presentation or spreadsheet, you will see the <strong>Traces</strong> button at the top right. New versions arrive automatically.',
+          useTitle: "How to use it", use1: "<strong>One piece of work:</strong> open the document and press the <strong>Traces</strong> button at the top right.",
+          use2: "<strong>A whole Classroom assignment:</strong> on <em>Student work</em>, press <strong>Analyse the whole class</strong>. The assignment folder opens: click the Traces icon there and the analysis starts on its own.",
+          use3: "<strong>A Drive folder:</strong> open it, click the Traces icon and press <strong>Analyse the folder</strong>. The results go to the class table and board.",
           school: '<strong>School accounts:</strong> if the store says the extension is blocked, your Google Workspace administrator must allow it with the ID <code>ID</code>.',
           privacy: '<strong>Privacy:</strong> no text or student data ever leaves the browser. Traces is not an AI detector: it shows the process so you can talk it through with the student. <a href="./privadesa.html">Privacy and letter for families (in Catalan)</a>.',
           demo: 'Live interactive demo', panel: 'Wide panel (480 px)',
@@ -564,6 +600,9 @@
           stepsTitle: 'Installation dans Google Chrome en 2 étapes',
           step1: 'Ouvrez la fiche de <a class="store-link">Traces sur le Chrome Web Store</a> et cliquez sur <strong>Ajouter à Chrome</strong>.',
           step2: 'En ouvrant un document, une présentation ou une feuille de calcul, vous verrez le bouton <strong>Traces</strong> en haut à droite. Les nouvelles versions arrivent toutes seules.',
+          useTitle: "Comment l'utiliser", use1: "<strong>Un travail :</strong> ouvrez le document et appuyez sur le bouton <strong>Traces</strong> en haut à droite.",
+          use2: "<strong>Tout un devoir Classroom :</strong> dans <em>Travaux des élèves</em>, appuyez sur <strong>Analyser toute la classe</strong>. Le dossier du devoir s'ouvre : cliquez-y sur l'icône de Traces et l'analyse démarre toute seule.",
+          use3: "<strong>Un dossier Drive :</strong> ouvrez-le, cliquez sur l'icône de Traces et appuyez sur <strong>Analyser le dossier</strong>. Les résultats vont dans le tableau et le tableau de bord de la classe.",
           school: "<strong>Comptes d'établissement :</strong> si la boutique indique que l'extension est bloquée, l'administrateur de Google Workspace doit l'autoriser avec l'identifiant <code>ID</code>.",
           privacy: "<strong>Confidentialité :</strong> aucun texte ni aucune donnée des élèves ne quitte le navigateur. Traces n'est pas un détecteur d'IA : il montre le processus pour en parler avec l'élève. <a href=\"./privadesa.html\">Confidentialité et lettre aux familles (en catalan)</a>.",
           demo: 'Démonstration interactive en direct', panel: 'Panneau large (480 px)',
@@ -580,6 +619,9 @@
           stepsTitle: 'Installazione su Google Chrome in 2 passaggi',
           step1: 'Apri la scheda di <a class="store-link">Traces sul Chrome Web Store</a> e premi <strong>Aggiungi a Chrome</strong>.',
           step2: 'Aprendo un documento, una presentazione o un foglio di lavoro vedrai il pulsante <strong>Traces</strong> in alto a destra. Le nuove versioni arrivano da sole.',
+          useTitle: "Come si usa", use1: "<strong>Un lavoro:</strong> apri il documento e premi il pulsante <strong>Traces</strong> in alto a destra.",
+          use2: "<strong>Un intero compito di Classroom:</strong> in <em>Lavori degli studenti</em>, premi <strong>Analizza tutta la classe</strong>. Si apre la cartella del compito: lì fai clic sull'icona di Traces e l'analisi parte da sola.",
+          use3: "<strong>Una cartella di Drive:</strong> aprila, fai clic sull'icona di Traces e premi <strong>Analizza la cartella</strong>. I risultati finiscono nella tabella e nella bacheca della classe.",
           school: "<strong>Account della scuola:</strong> se lo store indica che l'estensione è bloccata, l'amministratore di Google Workspace deve consentirla con l'identificativo <code>ID</code>.",
           privacy: '<strong>Privacy:</strong> nessun testo né dato degli studenti esce dal browser. Traces non è un rilevatore di IA: mostra il processo per parlarne con lo studente. <a href="./privadesa.html">Privacy e lettera per le famiglie (in catalano)</a>.',
           demo: 'Demo interattiva dal vivo', panel: 'Pannello largo (480 px)',
@@ -596,6 +638,9 @@
           stepsTitle: 'Instalação no Google Chrome em 2 passos',
           step1: 'Abra a página do <a class="store-link">Traces na Chrome Web Store</a> e clique em <strong>Adicionar ao Chrome</strong>.',
           step2: 'Ao abrir um documento, uma apresentação ou uma folha de cálculo, verá o botão <strong>Traces</strong> no canto superior direito. As novas versões chegam sozinhas.',
+          useTitle: "Como se usa", use1: "<strong>Um trabalho:</strong> abra o documento e prima o botão <strong>Traces</strong> no canto superior direito.",
+          use2: "<strong>Uma tarefa inteira do Classroom:</strong> em <em>Trabalhos dos alunos</em>, prima <strong>Analisar a turma toda</strong>. Abre-se a pasta da tarefa: clique aí no ícone do Traces e a análise começa sozinha.",
+          use3: "<strong>Uma pasta do Drive:</strong> abra-a, clique no ícone do Traces e prima <strong>Analisar a pasta</strong>. Os resultados ficam na tabela e no painel da turma.",
           school: '<strong>Contas da escola:</strong> se a loja indicar que a extensão está bloqueada, o administrador do Google Workspace tem de a permitir com o identificador <code>ID</code>.',
           privacy: '<strong>Privacidade:</strong> nenhum texto nem dado dos alunos sai do navegador. O Traces não é um detetor de IA: mostra o processo para conversar sobre ele com o aluno. <a href="./privadesa.html">Privacidade e carta para as famílias (em catalão)</a>.',
           demo: 'Demonstração interativa ao vivo', panel: 'Painel largo (480 px)',

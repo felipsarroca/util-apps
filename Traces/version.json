@@ -1,11 +1,11 @@
 {
-  "version": "2.2.1",
+  "version": "2.2.2",
   "date": "2026-12-06",
   "notes": [
-    "Classroom: «Analitza la classe» torna a funcionar a «Treball de l'alumne»",
-    "Drive: el botó «Analitza la carpeta» surt sempre en clicar la icona",
-    "També a «El meu Drive», «Compartit amb mi», «Recents» i «Destacats»",
-    "Reproducció a pantalla completa amb la lletra de Google Docs"
+    "Classroom: «Analitza tota la classe», ben visible a la tasca i al panell",
+    "En una tasca de Classroom, el panell ja no analitza un sol alumne",
+    "Ajuda nova: «Com s'utilitza» (un treball, tota la classe, una carpeta)",
+    "Classroom i Drive: carpeta de la tasca amb dos clics"
   ],
   "url": "https://felipsarroca.github.io/util-apps/Traces/#actualitzar"
 }

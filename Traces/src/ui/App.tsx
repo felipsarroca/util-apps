@@ -47,6 +47,21 @@ async function detectDriveFolderTab(hint?: { tabId?: number; url?: string }): Pr
   }
 }
 
+/** Pestanya activa amb una tasca de Classroom (instruccions o «Treball de l'alumne»), no el qualificador. */
+const CLASSROOM_TASK_RE = /^https:\/\/classroom\.google\.com\/(?:u\/\d+\/)?c\/[\w-]+\/a\/[\w-]+/;
+
+async function detectClassroomTaskTab(hint?: { tabId?: number; url?: string }): Promise<number | null> {
+  try {
+    if (typeof chrome === 'undefined' || !chrome.tabs?.query) return null;
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    if (tab?.id && CLASSROOM_TASK_RE.test(tab.url || '')) return tab.id;
+    if (hint?.tabId && hint.tabId === tab?.id && CLASSROOM_TASK_RE.test(hint.url || '')) return hint.tabId;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 async function loadStoredSettings(): Promise<AnalysisSettings> {
   try {
     if (typeof chrome !== 'undefined' && chrome.storage?.local) {
@@ -115,6 +130,8 @@ export function App() {
   const [view, setView] = useState<'analisi' | 'classe'>('analisi');
   const [driveTabId, setDriveTabId] = useState<number | null>(null);
   const [driveNote, setDriveNote] = useState<{ text: string; tone: 'info' | 'warn' } | null>(null);
+  const [classroomTabId, setClassroomTabId] = useState<number | null>(null);
+  const [classroomNote, setClassroomNote] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>('resum');
   const [focusedOpId, setFocusedOpId] = useState<number | null>(null);
 
@@ -222,8 +239,13 @@ export function App() {
         const candidate = await detectActiveGoogleDoc();
         if (!mounted) return;
         setActiveDocCandidate(candidate);
-        if (!isEmbeddedInDoc) setDriveTabId(await detectDriveFolderTab());
-        if (candidate || isEmbeddedInDoc) void runLiveExtraction();
+        const crTab = isEmbeddedInDoc ? null : await detectClassroomTaskTab();
+        if (!isEmbeddedInDoc) {
+          setDriveTabId(await detectDriveFolderTab());
+          setClassroomTabId(crTab);
+        }
+        // A la llista de treballs d'una tasca no s'analitza cap alumne sol: es proposa tota la classe
+        if (isEmbeddedInDoc || (candidate && crTab === null)) void runLiveExtraction();
       } else {
         setRawHistory(DEMO_SCENARIOS[0].build());
       }
@@ -256,7 +278,10 @@ export function App() {
         setActiveDocCandidate(candidate);
         setDriveTabId(await detectDriveFolderTab({ tabId: msg.tabId, url: msg.url }));
         setDriveNote(null);
-        if (!candidate) return;
+        const crTab = await detectClassroomTaskTab({ tabId: msg.tabId, url: msg.url });
+        setClassroomTabId(crTab);
+        setClassroomNote(null);
+        if (!candidate || crTab !== null) return;
         const key = `${candidate.docId}:${candidate.tabParam || ''}`;
         if (settings.autoAnalyzeOnSwitch && key !== lastAnalyzedDocKeyRef.current) void runLiveExtraction();
       })();
@@ -290,6 +315,27 @@ export function App() {
     } catch {
       setDriveNote({ text: t('drive_error'), tone: 'warn' });
     }
+  };
+
+  const analyzeWholeClass = async () => {
+    if (classroomTabId === null) return;
+    const ask = () => chrome.tabs.sendMessage(classroomTabId, { type: 'TRACES_START_CLASS' }, { frameId: 0 });
+    let resp: { ok?: boolean; mode?: string } | undefined;
+    try {
+      resp = await ask();
+    } catch {
+      // Pàgina oberta abans d'instal·lar o actualitzar Traces: s'hi injecta l'script i es torna a provar
+      try {
+        await chrome.scripting.executeScript({ target: { tabId: classroomTabId }, files: ['classroom.js'] });
+        await new Promise((r) => setTimeout(r, 400));
+        resp = await ask();
+      } catch {
+        resp = undefined;
+      }
+    }
+    if (resp?.ok && resp.mode === 'folder') setClassroomNote(t('cr_folder_opened'));
+    else if (resp?.ok) setView('classe');
+    else setClassroomNote(t('cr_error'));
   };
 
   const summaryText = () => (analysis ? buildSummaryText(analysis, deadlineStats) : '');
@@ -562,6 +608,20 @@ export function App() {
         </div>
       )}
 
+      {classroomTabId !== null && !isEmbeddedInDoc && (analysis || loading || error) && view === 'analisi' && (
+        <div className="cr-bar" role="region" aria-label={t('cr_title')}>
+          <div className="cr-bar-text">
+            <strong>{t('cr_title')}</strong>
+            <span>{classroomNote ?? t('cr_text')}</span>
+          </div>
+          {!classroomNote && (
+            <button type="button" className="btn cr-bar-btn" onClick={() => void analyzeWholeClass()}>
+              <Icon name="users" size={15} /> {t('cr_button')}
+            </button>
+          )}
+        </div>
+      )}
+
       {driveTabId !== null && !isEmbeddedInDoc && !loading && (
         <div className="drive-bar">
           <div className="drive-bar-text">
@@ -636,7 +696,27 @@ export function App() {
             </div>
           )}
 
-          {!loading && !analysis && !error && (
+          {!loading && !analysis && !error && classroomTabId !== null && !isEmbeddedInDoc && (
+            <main className="center-state">
+              <div className="welcome-card cr-card">
+                <div className="cr-card-icon" aria-hidden="true">
+                  <Icon name="users" size={30} />
+                </div>
+                <h1>{t('cr_title')}</h1>
+                <p>{classroomNote ?? t('cr_text')}</p>
+                {!classroomNote && (
+                  <div className="welcome-actions">
+                    <button type="button" className="btn btn-primary cr-card-btn" onClick={() => void analyzeWholeClass()}>
+                      <Icon name="users" size={16} /> {t('cr_button')}
+                    </button>
+                  </div>
+                )}
+                <p className="cr-card-hint">{t('cr_one_hint')}</p>
+              </div>
+            </main>
+          )}
+
+          {!loading && !analysis && !error && (classroomTabId === null || isEmbeddedInDoc) && (
             <main className="center-state">
               <div className="welcome-card">
                 <div className="welcome-icon">
