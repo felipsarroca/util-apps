@@ -1,5 +1,6 @@
 ﻿const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwnwy8f8FLAly4kCIA0mDaJym9b9gC5m_Dzx0NvP9p6UhK-8NR4eov7sIMALwJzfoN9ZQ/exec';
 const API_TIMEOUT_MS = 15000;
+const MAX_TEAM_SIZE = 10;
 const LAST_CLASS_KEY = 'synapp:last-class';
 const emptyState = () => ({ classes: [], students: [], conditions: [], selectedClassId: '', lastTeams: [] });
 
@@ -599,13 +600,13 @@ function groupCapacities(count, size, leftovers) {
   if (!count) return [];
   const full = Math.floor(count / size);
   const rest = count % size;
-  if (leftovers === 'small-team' || full < 2) {
-    if (leftovers === 'spread' && full === 1) return [count];
+  if (leftovers === 'small-team') {
     return [...Array(full).fill(size), ...(rest ? [rest] : [])];
   }
-  const base = Math.floor(count / full);
-  const extra = count % full;
-  return Array.from({ length: full }, (_, index) => base + (index < extra ? 1 : 0));
+  const teamCount = Math.max(full, Math.ceil(count / MAX_TEAM_SIZE));
+  const base = Math.floor(count / teamCount);
+  const extra = count % teamCount;
+  return Array.from({ length: teamCount }, (_, index) => base + (index < extra ? 1 : 0));
 }
 
 function requiredGroups(students, conditions) {
@@ -681,14 +682,25 @@ function buildTeams(students, options) {
 
   const limit = Math.max(...capacities);
   const fallbackUnits = ordered.flatMap(unit => unit.length > limit ? unit.map(student => [student]) : [unit]);
-  for (const unit of fallbackUnits) {
-    const best = teams.reduce((winner, team, index) => {
+  function placeFallback(unit) {
+    let bestIndex = -1;
+    let bestScore = Infinity;
+    for (const [index, team] of teams.entries()) {
+      if (team.length + unit.length > MAX_TEAM_SIZE) continue;
       const remaining = capacities[index] - team.length;
       const penalty = Math.max(0, unit.length - remaining) * 90;
       const score = scoreTeamForUnit(team, unit, options) + penalty;
-      return score < winner.score ? { index, score } : winner;
-    }, { index: 0, score: Infinity });
-    teams[best.index].push(...unit);
+      if (score < bestScore) {
+        bestIndex = index;
+        bestScore = score;
+      }
+    }
+    if (bestIndex === -1) return false;
+    teams[bestIndex].push(...unit);
+    return true;
+  }
+  for (const unit of fallbackUnits) {
+    if (!placeFallback(unit)) unit.forEach(student => placeFallback([student]));
   }
   return teams.filter(team => team.length);
 }
@@ -856,11 +868,13 @@ function renderTeams(teams) {
   teams.forEach((team, index) => {
     const counts = countTypes(team);
     const total = team.length || 1;
+    const canMove = teams.some((other, position) => position !== index && other.length < MAX_TEAM_SIZE);
     const card = document.createElement('article');
     card.className = 'team-card';
     
     // Drag & Drop handlers per a la targeta d'equip
     card.addEventListener('dragover', (e) => {
+      if (team.length >= MAX_TEAM_SIZE) return;
       e.preventDefault();
       card.classList.add('drag-over');
     });
@@ -892,7 +906,7 @@ function renderTeams(teams) {
           <li class="student-chip" draggable="true" data-student-id="${escapeHtml(student.id)}" data-team-index="${index}">
             <span class="type-dot type-${student.type.toLowerCase()}">${student.type}</span>
             <strong>${escapeHtml(student.name)}</strong>
-            <button class="drag-handle move-student" type="button" aria-label="Mou ${escapeHtml(student.name)} a un altre equip" title="Mou a un altre equip" ${teams.length < 2 ? 'disabled' : ''}>
+            <button class="drag-handle move-student" type="button" aria-label="Mou ${escapeHtml(student.name)} a un altre equip" title="Mou a un altre equip" ${canMove ? '' : 'disabled'}>
               <svg viewBox="0 0 24 24"><path d="M20 9H4v2h16V9zM4 15h16v-2H4v2z"/></svg>
             </button>
           </li>
@@ -921,8 +935,8 @@ function openMoveStudent(studentId, source) {
   if (!student || state.lastTeams.length < 2 || classBusy) return;
   moveRequest = { studentId, source };
   els.moveStudentTitle.textContent = 'Mou ' + student.name;
-  els.destinationTeam.replaceChildren(...state.lastTeams.flatMap((_, index) =>
-    index === source ? [] : [new Option('Equip ' + (index + 1), index)]
+  els.destinationTeam.replaceChildren(...state.lastTeams.flatMap((team, index) =>
+    index === source || team.length >= MAX_TEAM_SIZE ? [] : [new Option('Equip ' + (index + 1), index)]
   ));
   els.moveStudentDialog.showModal();
 }
@@ -933,6 +947,10 @@ function moveStudent(studentId, source, destination) {
   const to = state.lastTeams[destination];
   const index = from?.findIndex(student => student.id === studentId) ?? -1;
   if (!to || index === -1) return;
+  if (to.length >= MAX_TEAM_SIZE) {
+    setSaveState('Un equip pot tenir com a màxim 10 alumnes.', 'error');
+    return;
+  }
   const [student] = from.splice(index, 1);
   to.push(student);
   state.lastTeams = state.lastTeams.filter(team => team.length > 0);

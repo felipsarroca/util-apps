@@ -1,5 +1,6 @@
 ﻿const SHEETS = { classes: 'Classes', students: 'Alumnes', types: 'Tipologies', conditions: 'Condicions', teams: 'Equips' };
 const TYPES = ['A', 'B', 'C'];
+const MAX_TEAM_SIZE = 10;
 const SESSION_SECONDS = 21600;
 
 function doGet() {
@@ -210,9 +211,10 @@ function write_(spreadsheet, item, action, payload) {
   if (action === 'saveTeams') {
     const { generationId, size, mode, score, teams } = payload;
     if (!isRequestId_(generationId)
-      || !Number.isInteger(size) || size < 2 || size > 6 || !['balanced', 'similar', 'random'].includes(mode)
+      || !Number.isInteger(size) || size < 2 || size > MAX_TEAM_SIZE || !['balanced', 'similar', 'random'].includes(mode)
       || !Number.isInteger(score) || score < 0 || score > 100 || !Array.isArray(teams)
-      || !teams.length || teams.length > rows.length || !teams.every(team => Array.isArray(team) && team.length > 0)) {
+      || !teams.length || teams.length > rows.length
+      || !teams.every(team => Array.isArray(team) && team.length > 0 && team.length <= MAX_TEAM_SIZE)) {
       return fail('Revisa els equips abans de desar-los.');
     }
     const ids = teams.flat();

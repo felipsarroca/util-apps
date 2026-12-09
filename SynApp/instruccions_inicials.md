@@ -200,7 +200,7 @@ Ha de ser molt intuïtiu. El professorat no hauria de pensar en conceptes tècni
 
 Opcions visibles:
 
-- Mida del grup: 2, 3, 4, 5 o 6.
+- Mida del grup: de 2 a 10 alumnes.
 - Tipus de grup:
   - equilibrats;
   - semblants;
