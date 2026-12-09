@@ -434,8 +434,8 @@ select[multiple] {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
-  max-height: none;
-  overflow: visible;
+  max-height: clamp(150px, 25vh, 280px);
+  overflow: auto;
   padding: 6px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -495,7 +495,7 @@ select[multiple] {
 
 .control-strip {
   margin-top: 10px;
-  grid-template-columns: 240px 90px 260px 260px minmax(272px, 1fr);
+  grid-template-columns: minmax(145px, 1.15fr) minmax(62px, 0.4fr) minmax(136px, 1fr) minmax(160px, 1fr) minmax(155px, 0.9fr);
   align-items: stretch;
   padding: 10px;
   border: 1px solid var(--line);
@@ -671,7 +671,7 @@ select[multiple] {
 }
 
 .main-grid {
-  grid-template-columns: minmax(430px, 0.8fr) minmax(620px, 1.2fr);
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
   grid-template-areas:
     "students conditions"
     "results results"
@@ -701,12 +701,12 @@ select[multiple] {
 }
 
 .students-panel {
-  min-height: clamp(648px, 77vh, 912px);
+  min-height: clamp(420px, 59vh, 660px);
   height: auto;
 }
 
 .conditions-panel {
-  min-height: clamp(648px, 77vh, 912px);
+  min-height: clamp(420px, 59vh, 660px);
   height: auto;
 }
 
@@ -1558,8 +1558,35 @@ tr.is-inactive .type-buttons {
 /* Filtres de la taula d'alumnes */
 .student-toolbar {
   display: grid;
-  grid-template-columns: 1fr 170px;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) minmax(110px, 0.8fr);
+  gap: 7px;
+}
+
+.student-toolbar .typology-legend {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.student-toolbar input,
+.student-toolbar select,
+#conditionSearch {
+  min-width: 0;
+  width: 100%;
+}
+
+.report-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 8px 0;
+}
+
+#resultsTitle {
+  scroll-margin-block: 12px;
+}
+
+.results-panel.has-required-warning #resultsHint {
+  color: #a32727;
+  font-weight: 700;
 }
 
 /* Insígnia de condicions al costat de l'alumne */
@@ -1662,6 +1689,23 @@ tr.is-inactive .type-buttons {
   cursor: grab;
   opacity: 0.35;
   transition: opacity 0.2s ease;
+}
+
+.move-student {
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.move-student:focus-visible {
+  outline: 2px solid currentColor;
+  opacity: 1;
 }
 
 .student-chip:hover .drag-handle {
@@ -1853,7 +1897,7 @@ button:disabled:hover,
   box-shadow: none;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 970px) {
   .control-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1873,14 +1917,15 @@ button:disabled:hover,
     grid-template-areas:
       "students"
       "conditions"
-      "report"
-      "results";
+      "results"
+      "report";
     align-items: stretch;
   }
 
   .students-panel,
   .conditions-panel {
     height: auto;
+    min-height: 0;
   }
 
   .table-wrap {

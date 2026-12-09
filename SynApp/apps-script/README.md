@@ -1,35 +1,13 @@
-# Apps Script de SynApp
+﻿# Apps Script de SynApp
 
-Aquesta carpeta conté la plantilla inicial del backend de SynApp per connectar GitHub Pages amb un Google Sheets central de l'Escola Ramon Pont.
+El backend llegeix i actualitza el full central de Ramon Pont. La web envia les peticions amb POST. Apps Script comprova la clau compartida a l’entrada i emet una sessió temporal, que el navegador manté en memòria.
 
-## Estat actual
+## Configuració del projecte
 
-El projecte ja està vinculat localment amb `clasp` i desplegat com a web app. La propietat privada `SYNAPP_SPREADSHEET_ID` ja apunta al Google Sheets central.
+1. Treballa amb el projecte vinculat a `.clasp.ramonpont.json` i comprova els fitxers amb `clasp -P .clasp.ramonpont.json status`.
+2. A **Configuració del projecte → Propietats de l’script**, configura `SYNAPP_SPREADSHEET_ID` i `SYNAPP_ACCESS_KEY`. Desa els valors només dins del projecte.
+3. Des de l’editor, executa una vegada **verifyConnection** amb el compte desplegador i autoritza Sheets.
+4. Sincronitza el codi amb `clasp -P .clasp.ramonpont.json push` i actualitza la versió del desplegament que usa `APPS_SCRIPT_URL`.
+5. Verifica tant l’entrada correcta com una clau incorrecta i prova una classe. Per provar escriptures, usa un full de proves.
 
-## Passos fets
-
-1. Google Sheets central creat.
-2. Projecte Apps Script creat amb `clasp`.
-3. Fitxers `Code.gs` i `appsscript.json` pujats amb `clasp push --force`.
-4. Web app desplegada.
-5. Propietat `SYNAPP_SPREADSHEET_ID` configurada.
-6. `bootstrap` verificat.
-
-## Passos següents
-
-1. Afegir alumnat real a la pestanya `Alumnes`.
-2. Afegir tipologies inicials a `Tipologies`, si ja es coneixen.
-3. Afegir condicions inicials a `Condicions`, si cal.
-4. Provar generació real des del frontend.
-
-## Accions previstes
-
-- `bootstrap`: retorna classes, alumnes, tipologies i condicions.
-- `saveTeams`: desa una generació d'equips.
-- `saveStudentType`: desa un canvi de tipologia.
-
-El frontend fa servir JSONP perquè GitHub Pages i Apps Script viuen en dominis diferents. Això evita els problemes habituals de CORS amb `fetch` i manté l'app estàtica publicable a GitHub Pages.
-
-Important: JSONP no ha de ser l'única protecció quan hi hagi dades reals d'alumnat. En producció caldria restringir el desplegament al domini escolar si és possible o reforçar l'autenticació.
-
-La clau `SoL` hi és com a protecció inicial. En una fase posterior convindrà substituir-la o reforçar-la.
+La pestanya **Classes** relaciona cada identificador amb el nom de classe i, si existeix, la columna **pestanya**. Les pestanyes de classe contenen **Nom**, **Cognoms**, **Tipologia** i **Actiu**. L’app assigna un identificador estable quan incorpora alumnat i conserva els identificadors existents quan desa un canvi o una condició. Les propostes es registren a **Equips**.

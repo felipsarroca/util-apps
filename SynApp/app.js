@@ -1,91 +1,47 @@
-﻿const ACCESS_KEY = 'SoL';
-const STORAGE_KEY = 'synapp:demo-state';
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxJxdr8PCAUH_D7ELdCsBuICU3rbjXs8X_P1gTw2ZXQzgB0kJOvGBGSnTsxP5cg6LmGqA/exec';
-const API_TIMEOUT_MS = 30000;
+﻿const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwnwy8f8FLAly4kCIA0mDaJym9b9gC5m_Dzx0NvP9p6UhK-8NR4eov7sIMALwJzfoN9ZQ/exec';
+const API_TIMEOUT_MS = 15000;
+const LAST_CLASS_KEY = 'synapp:last-class';
+const emptyState = () => ({ classes: [], students: [], conditions: [], selectedClassId: '', lastTeams: [] });
 
-const demoData = {
-  classes: [
-    { id: 'eso1a', name: '1r ESO A' },
-    { id: 'eso2a', name: '2n ESO A' },
-    { id: 'eso3a', name: '3r ESO A' }
-  ],
-  students: [
-    { id: 'a001', classId: 'eso1a', name: 'Aina Soler', type: 'A', active: true },
-    { id: 'a002', classId: 'eso1a', name: 'Bilal Haddad', type: 'B', active: true },
-    { id: 'a003', classId: 'eso1a', name: 'Carla Prat', type: 'C', active: true },
-    { id: 'a004', classId: 'eso1a', name: 'Dani Roca', type: 'B', active: true },
-    { id: 'a005', classId: 'eso1a', name: 'Emma Ruiz', type: 'A', active: true },
-    { id: 'a006', classId: 'eso1a', name: 'Ferran Puig', type: 'B', active: true },
-    { id: 'a007', classId: 'eso1a', name: 'Gisela Martín', type: 'C', active: true },
-    { id: 'a008', classId: 'eso1a', name: 'Hugo López', type: 'B', active: true },
-    { id: 'a009', classId: 'eso1a', name: 'Izan Camacho', type: 'B', active: true },
-    { id: 'a010', classId: 'eso1a', name: 'Júlia Serra', type: 'A', active: true },
-    { id: 'a011', classId: 'eso1a', name: 'Khadija Amrani', type: 'C', active: true },
-    { id: 'a012', classId: 'eso1a', name: 'Leo Casas', type: 'B', active: true },
-    { id: 'b001', classId: 'eso2a', name: 'Marc Vidal', type: 'A', active: true },
-    { id: 'b002', classId: 'eso2a', name: 'Nora Jiménez', type: 'B', active: true },
-    { id: 'b003', classId: 'eso2a', name: 'Omar El Idrissi', type: 'C', active: true },
-    { id: 'b004', classId: 'eso2a', name: 'Paula Costa', type: 'B', active: true },
-    { id: 'c001', classId: 'eso3a', name: 'Queralt Font', type: 'A', active: true },
-    { id: 'c002', classId: 'eso3a', name: 'Rayan Bouzid', type: 'B', active: true },
-    { id: 'c003', classId: 'eso3a', name: 'Sara Molina', type: 'C', active: true },
-    { id: 'c004', classId: 'eso3a', name: 'Teo Aguilar', type: 'B', active: true }
-  ],
-  conditions: [
-    {
-      id: 'cond001',
-      classId: 'eso1a',
-      type: 'incompatibility',
-      strength: 'required',
-      studentIds: ['a002', 'a008']
-    },
-    {
-      id: 'cond002',
-      classId: 'eso1a',
-      type: 'forced',
-      strength: 'preferred',
-      studentIds: ['a003', 'a010']
-    }
-  ],
-  lastTeams: []
-};
-
-let state = loadState();
+let state = emptyState();
+let sessionToken = '';
+let classBusy = false;
+let generationId = '';
+let generationOptions = null;
+let newStudentRequestId = '';
 let selectedConditionStudentIds = new Set();
 let classroomViewActive = false;
 let hideTypesActive = false;
 
 const els = {};
+let moveRequest = null;
 
 document.addEventListener('DOMContentLoaded', init);
 
-async function init() {
+function init() {
   cacheElements();
   bindEvents();
-  renderClassSelect();
-  renderAll();
-  
-  // Autologin si la contrasenya ja està guardada al navegador
-  const savedKey = localStorage.getItem('synapp:access-key');
-  if (savedKey === ACCESS_KEY) {
-    await loadRemoteDataIfConfigured();
-    els.accessView.classList.add('is-hidden');
-    els.workspaceView.classList.remove('is-hidden');
+  try {
+    localStorage.removeItem('synapp:demo-state');
+    localStorage.removeItem('synapp:access-key');
+  } catch {
+    // L'accés al full no depèn de l'emmagatzematge del navegador.
   }
 }
 
 function cacheElements() {
   [
-    'accessView', 'workspaceView', 'accessForm', 'accessKey', 'accessError',
+    'accessView', 'workspaceView', 'accessForm', 'accessKey', 'accessError', 'accessSubmit',
     'classSelect', 'teamSize', 'teamMode', 'leftoversMode', 'generateBtn',
     'studentCount', 'typeSummary', 'conditionSummary',
-    'studentsBody', 'studentFilter', 'addStudentBtn', 'conditionForm',
+    'studentsBody', 'studentFilter', 'studentSearch', 'addStudentBtn', 'conditionForm', 'conditionSearch',
     'conditionType', 'conditionStrength', 'conditionStudents', 'selectedConditionChips',
     'clearConditionSelectionBtn', 'addConditionSubmitBtn', 'conditionError',
     'conditionsList', 'teamsGrid', 'resultsHint', 'copyTeamsBtn', 'saveTeamsBtn',
     'reportContent', 'lockAppBtn', 'saveState', 'exportCsvBtn', 'exportExcelBtn', 'printBtn',
     'classroomViewBtn', 'hideTypesBtn', 'classroomHint',
-    'studentDialog', 'studentDialogForm', 'newStudentName', 'newStudentType', 'newStudentActive', 'closeStudentDialogBtn'
+    'moveStudentDialog', 'moveStudentForm', 'moveStudentTitle', 'destinationTeam', 'cancelMoveStudent',
+    'studentDialog', 'studentDialogForm', 'studentDialogError', 'newStudentName', 'newStudentSurname', 'newStudentType', 'newStudentActive', 'closeStudentDialogBtn'
   ].forEach(id => {
     els[id] = document.getElementById(id);
   });
@@ -93,17 +49,22 @@ function cacheElements() {
 
 function bindEvents() {
   els.accessForm.addEventListener('submit', handleAccess);
-  els.lockAppBtn.addEventListener('click', lockApp);
-  els.classSelect.addEventListener('change', () => {
-    state.selectedClassId = els.classSelect.value;
-    state.lastTeams = [];
-    selectedConditionStudentIds.clear();
-    persistState();
-    renderAll();
-  });
+  els.lockAppBtn.addEventListener('click', () => lockApp());
+  els.classSelect.addEventListener('change', changeClass);
+  for (const control of [els.teamSize, els.teamMode, els.leftoversMode]) {
+    control.addEventListener('change', () => {
+      clearTeams();
+      renderAll();
+    });
+  }
   els.studentFilter.addEventListener('change', renderStudents);
+  els.studentSearch.addEventListener('input', renderStudents);
+  els.conditionSearch.addEventListener('input', renderConditionStudentOptions);
   els.addStudentBtn.addEventListener('click', () => {
+    newStudentRequestId = crypto.randomUUID();
     els.newStudentName.value = '';
+    els.newStudentSurname.value = '';
+    els.studentDialogError.textContent = '';
     els.newStudentType.value = 'B';
     els.newStudentActive.value = 'true';
     els.studentDialog.showModal();
@@ -125,6 +86,13 @@ function bindEvents() {
   els.saveTeamsBtn.addEventListener('click', saveTeamsRemote);
   els.classroomViewBtn.addEventListener('click', toggleClassroomView);
   els.hideTypesBtn.addEventListener('click', toggleHideTypes);
+  els.cancelMoveStudent.addEventListener('click', () => els.moveStudentDialog.close());
+  els.moveStudentForm.addEventListener('submit', event => {
+    event.preventDefault();
+    if (moveRequest) moveStudent(moveRequest.studentId, moveRequest.source, Number(els.destinationTeam.value));
+    els.moveStudentDialog.close();
+  });
+  els.moveStudentDialog.addEventListener('close', () => { moveRequest = null; });
 }
 
 function bindSegmentedConditionControls() {
@@ -152,74 +120,117 @@ function setSaveState(message, status = 'local') {
 
 async function handleAccess(event) {
   event.preventDefault();
-  if (els.accessKey.value === ACCESS_KEY) {
-    els.accessError.textContent = '';
-    // Desar la contrasenya per a futures visites
-    localStorage.setItem('synapp:access-key', els.accessKey.value);
-    await loadRemoteDataIfConfigured();
+  if (els.accessSubmit.disabled) return;
+  const key = els.accessKey.value;
+  let classId = '';
+  try { classId = localStorage.getItem(LAST_CLASS_KEY) || ''; } catch {}
+  els.accessError.textContent = '';
+  els.accessSubmit.disabled = true;
+  els.accessSubmit.textContent = 'Connectant…';
+  try {
+    const data = await apiPost('bootstrap', { classId }, key);
+    sessionToken = data.token;
+    state.classes = data.classes;
+    setClassData(data.classId, data);
+    renderClassSelect();
+    els.accessKey.value = '';
     els.accessView.classList.add('is-hidden');
     els.workspaceView.classList.remove('is-hidden');
-    return;
-  }
-  els.accessError.textContent = 'La clau no és correcta.';
-}
-
-async function loadRemoteDataIfConfigured() {
-  if (!APPS_SCRIPT_URL) {
-    setSaveState('Mode demo local', 'local');
-    return;
-  }
-  setSaveState('Carregant dades del Sheets...', 'pending');
-  try {
-    const payload = await apiPost('bootstrap', {});
-    if (!payload.ok) throw new Error(payload.error || 'No data');
-    state = {
-      classes: payload.classes || [],
-      students: payload.students || [],
-      conditions: payload.conditions || [],
-      lastTeams: payload.lastTeams || [],
-      selectedClassId: payload.classes?.[0]?.id || ''
-    };
-    selectedConditionStudentIds.clear();
-    persistState();
-    renderClassSelect();
-    renderAll();
-    setSaveState('Connectat al Google Sheets', 'connected');
+    setSaveState(data.classes.length ? 'Connectat al full de Ramon Pont' : 'El full no té cap classe activa', data.classes.length ? 'connected' : 'error');
+    els.classSelect.focus();
   } catch (error) {
-    setSaveState('No s’ha pogut connectar. Mode demo local.', 'error');
+    els.accessError.textContent = error.message;
+    els.accessSubmit.textContent = 'Torna-ho a provar';
+    els.accessKey.focus();
+    return;
+  } finally {
+    els.accessSubmit.disabled = false;
   }
+  els.accessSubmit.textContent = 'Entra';
 }
 
-function lockApp() {
-  // Esborrar la contrasenya del recordatori en bloquejar voluntàriament
-  localStorage.removeItem('synapp:access-key');
-  els.accessKey.value = '';
+function setClassData(classId, data) {
+  state.selectedClassId = classId;
+  state.students = data.students;
+  state.conditions = data.conditions;
+  selectedConditionStudentIds.clear();
+  els.studentSearch.value = '';
+  els.conditionSearch.value = '';
+  els.studentFilter.value = 'all';
+  els.conditionError.textContent = '';
+  clearTeams();
+  try { if (classId) localStorage.setItem(LAST_CLASS_KEY, classId); } catch {}
+  renderAll();
+}
+
+async function changeClass() {
+  const classId = els.classSelect.value;
+  if (!classId || classBusy || classId === state.selectedClassId) return;
+  await classOperation('getClass', { classId }, data => {
+    setClassData(classId, data);
+    setSaveState('Classe carregada', 'connected');
+  }, () => { els.classSelect.value = state.selectedClassId; }, 'Carregant la classe…');
+}
+
+function clearTeams() {
+  state.lastTeams = [];
+  state.lastReport = null;
+  generationOptions = null;
+  generationId = '';
+  if (els.moveStudentDialog?.open) els.moveStudentDialog.close();
+}
+
+function lockApp(message = '') {
+  const token = sessionToken;
+  sessionToken = '';
+  classBusy = false;
+  if (token) void apiPost('logout', {}, '', token).catch(() => {});
+  state = emptyState();
+  setClassData('', state);
+  renderClassSelect();
+  if (els.studentDialog.open) els.studentDialog.close();
   els.workspaceView.classList.add('is-hidden');
   els.accessView.classList.remove('is-hidden');
+  els.accessError.textContent = message;
+  els.accessKey.value = '';
   els.accessKey.focus();
 }
 
-function loadState() {
+async function classOperation(action, payload, onSuccess, onError, pending = 'Desant al full…') {
+  if (classBusy || !sessionToken) return;
+  const token = sessionToken;
+  classBusy = true;
+  renderClassControls();
+  setSaveState(pending, 'pending');
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      return JSON.parse(raw);
+    const data = await apiPost(action, { classId: state.selectedClassId, ...payload });
+    if (sessionToken !== token) return;
+    if (onSuccess) onSuccess(data);
+    if (action !== 'getClass') setSaveState('Desat al full', 'connected');
+  } catch (error) {
+    if (sessionToken !== token) return;
+    if (error.code === 'SESSION') {
+      lockApp(error.message);
+      return;
     }
-  } catch (error) {
-    // En mode demo, si el navegador bloqueja l'emmagatzematge, continuem.
-  }
-  return structuredClone(demoData);
-}
-
-function persistState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch (error) {
-    // Ignorem l'error perquè el prototip ha de continuar funcionant.
+    setSaveState(error.message, 'error');
+    if (onError) onError(error);
+  } finally {
+    if (sessionToken === token) {
+      classBusy = false;
+      renderClassControls();
+    }
   }
 }
 
-// El mètode de reiniciar demo s'ha eliminat ja que s'utilitzen dades del full central en producció.
+function renderClassControls() {
+  els.classSelect.disabled = classBusy || state.classes.length === 0;
+  els.generateBtn.disabled = classBusy || activeStudents().length === 0;
+  els.addStudentBtn.disabled = classBusy || !state.selectedClassId;
+  els.addConditionSubmitBtn.disabled = classBusy || selectedConditionStudentIds.size < 2;
+  els.saveTeamsBtn.disabled = classBusy || state.lastTeams.length === 0;
+  els.studentDialogForm.querySelector('button[type="submit"]').disabled = classBusy;
+}
 
 function renderClassSelect() {
   els.classSelect.innerHTML = '';
@@ -243,6 +254,7 @@ function renderAll() {
   renderSummary();
   renderTeams(state.lastTeams || []);
   renderReport(state.lastReport || null);
+  renderClassControls();
 }
 
 function currentStudents() {
@@ -280,7 +292,7 @@ function studentById(id) {
 }
 
 function renderStudents() {
-  const query = '';
+  const query = normalise(els.studentSearch.value);
   const filterVal = els.studentFilter.value;
   let students = currentStudents().filter(student => normalise(student.name).includes(query));
 
@@ -295,7 +307,8 @@ function renderStudents() {
   els.studentsBody.innerHTML = '';
 
   if (students.length === 0) {
-    els.studentsBody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: var(--muted); padding: 16px;">Cap alumne coincideix amb els filtres.</td></tr>';
+    const message = currentStudents().length ? 'Cap alumne coincideix amb els filtres.' : 'Aquesta classe encara no té alumnat.';
+    els.studentsBody.innerHTML = '<tr><td colspan="3" class="empty-report">' + message + '</td></tr>';
     return;
   }
 
@@ -315,21 +328,26 @@ function renderStudents() {
         </div>
       </td>
       <td>${renderTypeButtons(student)}</td>
-      <td><button class="status-toggle ${student.active ? 'is-active' : 'is-inactive'}" type="button" data-active-toggle="${student.id}">${student.active ? 'Actiu' : 'Inactiu'}</button></td>
+      <td><button class="status-toggle ${student.active ? 'is-active' : 'is-inactive'}" type="button" data-active-toggle>${student.active ? 'Actiu' : 'Inactiu'}</button></td>
     `;
     row.querySelectorAll('button[data-type]').forEach(button => {
       button.addEventListener('click', () => {
-        student.type = button.dataset.type;
-        persistState();
-        renderAll();
-        saveStudentTypeRemote(student);
+        const type = button.dataset.type;
+        if (student.type === type) return;
+        classOperation('saveStudentType', { studentId: student.id, type }, () => {
+          student.type = type;
+          clearTeams();
+          renderAll();
+        });
       });
     });
     row.querySelector('[data-active-toggle]').addEventListener('click', () => {
-      student.active = !student.active;
-      persistState();
-      renderAll();
-      saveStudentActiveRemote(student);
+      const active = !student.active;
+      classOperation('saveStudentActive', { studentId: student.id, active }, () => {
+        student.active = active;
+        clearTeams();
+        renderAll();
+      });
     });
     els.studentsBody.appendChild(row);
   });
@@ -343,6 +361,7 @@ function renderTypeButtons(student) {
           class="type-btn type-${type.toLowerCase()} ${student.type === type ? 'is-active' : ''}"
           type="button"
           data-type="${type}"
+          aria-pressed="${student.type === type}"
           aria-label="Marca ${escapeHtml(student.name)} com a tipologia ${type}">
           ${type}
         </button>
@@ -353,30 +372,24 @@ function renderTypeButtons(student) {
 
 function submitNewStudent(event) {
   event.preventDefault();
-  const name = els.newStudentName.value.trim();
-  const type = els.newStudentType.value;
-  const active = els.newStudentActive.value === 'true';
-  
-  if (!name) return;
-  
-  state.students.push({
-    id: `local-${Date.now()}`,
-    classId: state.selectedClassId,
-    name: name,
-    type: type,
-    active: active
-  });
-  
-  persistState();
-  renderAll();
-  els.studentDialog.close();
+  const firstName = els.newStudentName.value.trim();
+  if (!firstName) return;
+  els.studentDialogError.textContent = '';
+  classOperation('addStudent', { requestId: newStudentRequestId, firstName, lastName: els.newStudentSurname.value.trim(),
+    type: els.newStudentType.value, active: els.newStudentActive.value === 'true' }, data => {
+    state.students.push(data.student);
+    clearTeams();
+    renderAll();
+    els.studentDialog.close();
+  }, error => { els.studentDialogError.textContent = error.message; });
 }
 
 function renderConditionStudentOptions() {
   els.conditionStudents.innerHTML = '';
-  const query = '';
-  const students = currentStudents().filter(student => normalise(student.name).includes(query));
-  const validIds = new Set(currentStudents().map(student => student.id));
+  const query = normalise(els.conditionSearch.value);
+  const available = activeStudents();
+  const students = available.filter(student => normalise(student.name).includes(query));
+  const validIds = new Set(available.map(student => student.id));
   selectedConditionStudentIds = new Set(Array.from(selectedConditionStudentIds).filter(id => validIds.has(id)));
   
   if (students.length === 0) {
@@ -390,8 +403,7 @@ function renderConditionStudentOptions() {
     button.className = `student-pick type-${student.type.toLowerCase()} ${student.active ? '' : 'is-inactive'}`;
     button.dataset.studentId = student.id;
     button.disabled = !student.active;
-    button.setAttribute('role', 'option');
-    button.setAttribute('aria-selected', selectedConditionStudentIds.has(student.id) ? 'true' : 'false');
+    button.setAttribute('aria-pressed', selectedConditionStudentIds.has(student.id) ? 'true' : 'false');
     button.classList.toggle('is-selected', selectedConditionStudentIds.has(student.id));
     button.innerHTML = `<span class="type-dot type-${student.type.toLowerCase()}">${student.type}</span><span>${escapeHtml(student.name)}</span>${student.active ? '' : '<small>Inactiu</small>'}`;
     button.addEventListener('click', () => {
@@ -401,7 +413,10 @@ function renderConditionStudentOptions() {
       } else {
         selectedConditionStudentIds.add(student.id);
       }
-      renderConditionStudentOptions();
+      const selected = selectedConditionStudentIds.has(student.id);
+      button.setAttribute('aria-pressed', String(selected));
+      button.classList.toggle('is-selected', selected);
+      renderSelectedConditionChips();
     });
     els.conditionStudents.appendChild(button);
   });
@@ -419,6 +434,7 @@ function renderSelectedConditionChips() {
     .filter(Boolean);
 
   els.clearConditionSelectionBtn.disabled = selected.length === 0;
+  els.addConditionSubmitBtn.disabled = classBusy || selected.length < 2;
   els.selectedConditionChips.classList.toggle('is-empty', selected.length === 0);
 
   if (selected.length === 0) {
@@ -427,7 +443,7 @@ function renderSelectedConditionChips() {
   }
 
   els.selectedConditionChips.innerHTML = selected.map(student => `
-    <button class="selected-chip type-${student.type.toLowerCase()}" type="button" data-remove-condition-student="${student.id}">
+    <button class="selected-chip type-${student.type.toLowerCase()}" type="button" data-remove-condition-student="${escapeHtml(student.id)}">
       <span class="type-dot type-${student.type.toLowerCase()}">${student.type}</span>
       ${escapeHtml(student.name)}
       <span aria-hidden="true">×</span>
@@ -477,10 +493,13 @@ function addCondition(event) {
   }
 
   els.conditionError.textContent = '';
-  state.conditions.push(newCondition);
-  selectedConditionStudentIds.clear();
-  persistState();
-  renderAll();
+  classOperation('addCondition', newCondition, data => {
+    state.conditions.push(data.condition);
+    selectedConditionStudentIds.clear();
+    els.conditionSearch.value = '';
+    clearTeams();
+    renderAll();
+  }, error => { els.conditionError.textContent = error.message; });
 }
 
 function renderConditions() {
@@ -509,9 +528,11 @@ function renderConditions() {
       </button>
     `;
     item.querySelector('button').addEventListener('click', () => {
-      state.conditions = state.conditions.filter(existing => existing.id !== condition.id);
-      persistState();
-      renderAll();
+      classOperation('removeCondition', { conditionId: condition.id }, () => {
+        state.conditions = state.conditions.filter(existing => existing.id !== condition.id);
+        clearTeams();
+        renderAll();
+      });
     });
     els.conditionsList.appendChild(item);
   });
@@ -558,72 +579,118 @@ function generateAndRenderTeams() {
     conditions: applicableConditions(students)
   };
 
-  const validation = validateConditions(options.conditions, options.size);
+  const validation = validateConditions(students, options);
   const teams = buildTeams(students, options);
   const report = evaluateTeams(teams, options, validation.warnings);
 
   state.lastTeams = teams;
   state.lastReport = report;
-  persistState();
+  generationOptions = options;
+  generationId = crypto.randomUUID();
   renderSummary();
   renderTeams(teams);
   renderReport(report);
+  const heading = document.getElementById('resultsTitle');
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: 'start' });
 }
 
-function validateConditions(conditions, size) {
-  const warnings = [];
-  const requiredForced = conditions.filter(item => item.type === 'forced' && item.strength === 'required');
-  requiredForced.forEach(item => {
-    if (item.studentIds.length > size) {
-      warnings.push(`Agrupament forçat massa gran per a equips de ${size}: ${namesFor(item.studentIds)}.`);
-    }
-  });
+function groupCapacities(count, size, leftovers) {
+  if (!count) return [];
+  const full = Math.floor(count / size);
+  const rest = count % size;
+  if (leftovers === 'small-team' || full < 2) {
+    if (leftovers === 'spread' && full === 1) return [count];
+    return [...Array(full).fill(size), ...(rest ? [rest] : [])];
+  }
+  const base = Math.floor(count / full);
+  const extra = count % full;
+  return Array.from({ length: full }, (_, index) => base + (index < extra ? 1 : 0));
+}
 
-  conditions.forEach((first, index) => {
-    conditions.slice(index + 1).forEach(second => {
-      const samePeople = first.studentIds.length === second.studentIds.length
-        && first.studentIds.every(id => second.studentIds.includes(id));
-      if (samePeople && first.type !== second.type) {
-        warnings.push(`Contradicció entre condicions: ${namesFor(first.studentIds)}.`);
+function requiredGroups(students, conditions) {
+  const members = new Map(students.map(student => [student.id, new Set([student])]));
+  const required = conditions.filter(condition => condition.strength === 'required');
+  for (const condition of required.filter(item => item.type === 'forced')) {
+    const group = new Set(condition.studentIds.flatMap(id => [...(members.get(id) || [])]));
+    group.forEach(student => members.set(student.id, group));
+  }
+
+  const apart = new Map(students.map(student => [student.id, new Set()]));
+  const contradictions = [];
+  for (const condition of required.filter(item => item.type === 'incompatibility')) {
+    for (const [index, id] of condition.studentIds.entries()) {
+      if (!apart.has(id)) continue;
+      for (const other of condition.studentIds.slice(index + 1)) {
+        if (!apart.has(other)) continue;
+        apart.get(id).add(other);
+        apart.get(other).add(id);
+        if (members.get(id) === members.get(other)) contradictions.push([id, other]);
       }
-    });
-  });
+    }
+  }
+  const units = [...new Set(members.values())].map(group => Array.from(group));
+  return { units, apart, contradictions };
+}
 
+function validateConditions(students, options) {
+  const { units, contradictions } = requiredGroups(students, options.conditions);
+  const capacities = groupCapacities(students.length, options.size, options.leftovers);
+  const limit = Math.max(0, ...capacities);
+  const warnings = units.filter(unit => unit.length > limit).map(unit =>
+    'Agrupament obligatori massa gran: ' + unit.map(student => student.name).join(', ') + '.'
+  );
+  for (const ids of contradictions) {
+    warnings.push('Hi ha condicions obligatòries que demanen agrupar i separar: ' + namesFor(ids) + '.');
+  }
   return { warnings };
 }
 
 function buildTeams(students, options) {
-  const forcedRequired = options.conditions
-    .filter(item => item.type === 'forced' && item.strength === 'required')
-    .map(item => item.studentIds);
-  const used = new Set();
-  const units = [];
-
-  forcedRequired.forEach(groupIds => {
-    const unit = groupIds.map(id => students.find(student => student.id === id)).filter(Boolean);
-    if (unit.length > 0 && unit.length <= options.size) {
-      unit.forEach(student => used.add(student.id));
-      units.push(unit);
+  const capacities = groupCapacities(students.length, options.size, options.leftovers);
+  if (!capacities.length) return [];
+  const { units, apart, contradictions } = requiredGroups(students, options.conditions);
+  const teams = capacities.map(() => []);
+  const ordered = sortUnitsByMode(units, options.mode).sort((a, b) => {
+    const constraints = unit => unit.reduce((count, student) => count + apart.get(student.id).size, 0);
+    return b.length - a.length || constraints(b) - constraints(a);
+  });
+  let attempts = 0;
+  function place(index) {
+    if (index === ordered.length) return true;
+    if (++attempts > 25000) return false;
+    const unit = ordered[index];
+    const candidates = teams.map((team, slot) => ({ team, slot }))
+      .filter(({ team, slot }) => team.length + unit.length <= capacities[slot]
+        && unit.every(student => team.every(other => !apart.get(student.id).has(other.id))))
+      .sort((a, b) => scoreTeamForUnit(a.team, unit, options) - scoreTeamForUnit(b.team, unit, options));
+    const emptySizes = new Set();
+    for (const { team, slot } of candidates) {
+      if (!team.length) {
+        if (emptySizes.has(capacities[slot])) continue;
+        emptySizes.add(capacities[slot]);
+      }
+      team.push(...unit);
+      if (place(index + 1)) return true;
+      team.length -= unit.length;
+      if (attempts > 25000) break;
     }
-  });
+    return false;
+  }
+  if (!contradictions.length && place(0)) return teams;
 
-  students.forEach(student => {
-    if (!used.has(student.id)) units.push([student]);
-  });
-
-  const sortedUnits = sortUnitsByMode(units, options.mode);
-  const teamCount = Math.max(1, Math.floor(students.length / options.size));
-  const initialCount = options.leftovers === 'small-team'
-    ? Math.ceil(students.length / options.size)
-    : teamCount;
-  const teams = Array.from({ length: initialCount }, () => []);
-
-  sortedUnits.forEach(unit => {
-    const target = chooseBestTeam(teams, unit, options);
-    teams[target].push(...unit);
-  });
-
-  return teams.filter(team => team.length > 0);
+  const limit = Math.max(...capacities);
+  const fallbackUnits = ordered.flatMap(unit => unit.length > limit ? unit.map(student => [student]) : [unit]);
+  for (const unit of fallbackUnits) {
+    const best = teams.reduce((winner, team, index) => {
+      const remaining = capacities[index] - team.length;
+      const penalty = Math.max(0, unit.length - remaining) * 90;
+      const score = scoreTeamForUnit(team, unit, options) + penalty;
+      return score < winner.score ? { index, score } : winner;
+    }, { index: 0, score: Infinity });
+    teams[best.index].push(...unit);
+  }
+  return teams.filter(team => team.length);
 }
 
 function sortUnitsByMode(units, mode) {
@@ -633,19 +700,6 @@ function sortUnitsByMode(units, mode) {
   }
   const priority = { A: 0, C: 1, B: 2 };
   return [...units].sort((a, b) => priority[dominantType(a)] - priority[dominantType(b)]);
-}
-
-function chooseBestTeam(teams, unit, options) {
-  let bestIndex = 0;
-  let bestScore = Number.POSITIVE_INFINITY;
-  teams.forEach((team, index) => {
-    const score = scoreTeamForUnit(team, unit, options);
-    if (score < bestScore) {
-      bestScore = score;
-      bestIndex = index;
-    }
-  });
-  return bestIndex;
 }
 
 function scoreTeamForUnit(team, unit, options) {
@@ -688,7 +742,7 @@ function evaluateTeams(teams, options, initialWarnings) {
     warnings: [...initialWarnings]
   };
   const conditionStats = evaluateConditions(teams, options.conditions);
-  const sizeStats = evaluateSizes(teams, options.size);
+  const sizeStats = evaluateSizes(teams, options);
   const balanceStats = evaluateBalance(teams, options.mode);
 
   report.rows.push(...conditionStats.rows, sizeStats, balanceStats);
@@ -740,12 +794,16 @@ function isConditionRespected(teams, condition) {
   return teams.some(team => condition.studentIds.every(id => team.some(student => student.id === id)));
 }
 
-function evaluateSizes(teams, size) {
-  const exactOrNear = teams.filter(team => team.length === size || team.length === size + 1).length;
+function evaluateSizes(teams, options) {
+  const count = teams.reduce((total, team) => total + team.length, 0);
+  const capacities = groupCapacities(count, options.size, options.leftovers);
+  const actual = teams.map(team => team.length).sort((a, b) => b - a);
+  const expected = [...capacities].sort((a, b) => b - a);
+  const correct = actual.filter((size, index) => size === expected[index]).length;
   return {
     label: 'Mida dels equips',
-    value: `${exactOrNear} de ${teams.length}`,
-    score: Math.round((exactOrNear / teams.length) * 100),
+    value: correct + ' de ' + expected.length,
+    score: Math.round(correct / Math.max(1, actual.length, expected.length) * 100),
     weight: 2
   };
 }
@@ -754,12 +812,17 @@ function evaluateBalance(teams, mode) {
   if (mode === 'random') {
     return { label: 'Equilibri A/B/C', value: 'No prioritari', score: 100, weight: 1 };
   }
+  const students = teams.flat();
+  const totals = countTypes(students);
   const good = teams.filter(team => {
     const counts = countTypes(team);
     if (mode === 'similar') {
       return new Set(team.map(student => student.type)).size <= 2;
     }
-    return counts.A <= 1 && counts.C <= 1;
+    return ['A', 'B', 'C'].every(type => {
+      const expected = totals[type] * team.length / students.length;
+      return counts[type] >= Math.floor(expected) && counts[type] <= Math.ceil(expected);
+    });
   }).length;
   return {
     label: 'Equilibri A/B/C',
@@ -788,6 +851,7 @@ function renderTeams(teams) {
   els.resultsHint.textContent = hasTeams
     ? resultsSummaryText(teams)
     : 'Genera una proposta per veure els equips.';
+  els.resultsHint.closest('.results-panel').classList.toggle('has-required-warning', requiredFailures(teams) > 0);
 
   teams.forEach((team, index) => {
     const counts = countTypes(team);
@@ -807,32 +871,8 @@ function renderTeams(teams) {
       e.preventDefault();
       card.classList.remove('drag-over');
       const studentId = e.dataTransfer.getData('text/plain');
-      const sourceTeamIdx = parseInt(e.dataTransfer.getData('source-team-index'), 10);
-      const targetTeamIdx = index;
-      
-      if (sourceTeamIdx === targetTeamIdx) return;
-      
-      const studentIdx = state.lastTeams[sourceTeamIdx].findIndex(s => s.id === studentId);
-      if (studentIdx !== -1) {
-        const [student] = state.lastTeams[sourceTeamIdx].splice(studentIdx, 1);
-        state.lastTeams[targetTeamIdx].push(student);
-        
-        // Recalcular l'informe després de la modificació manual
-        const options = {
-          size: Number(els.teamSize.value),
-          mode: els.teamMode.value,
-          leftovers: els.leftoversMode.value,
-          conditions: applicableConditions()
-        };
-        const validation = validateConditions(options.conditions, options.size);
-        const report = evaluateTeams(state.lastTeams, options, validation.warnings);
-        state.lastReport = report;
-        
-        persistState();
-        renderSummary();
-        renderTeams(state.lastTeams);
-        renderReport(report);
-      }
+      const source = Number.parseInt(e.dataTransfer.getData('source-team-index'), 10);
+      moveStudent(studentId, source, index);
     });
 
     card.innerHTML = `
@@ -849,18 +889,19 @@ function renderTeams(teams) {
       </header>
       <ul class="team-list">
         ${team.map(student => `
-          <li class="student-chip" draggable="true" data-student-id="${student.id}" data-team-index="${index}">
+          <li class="student-chip" draggable="true" data-student-id="${escapeHtml(student.id)}" data-team-index="${index}">
             <span class="type-dot type-${student.type.toLowerCase()}">${student.type}</span>
             <strong>${escapeHtml(student.name)}</strong>
-            <span class="drag-handle" aria-hidden="true" title="Arrossega per moure l'alumne">
+            <button class="drag-handle move-student" type="button" aria-label="Mou ${escapeHtml(student.name)} a un altre equip" title="Mou a un altre equip" ${teams.length < 2 ? 'disabled' : ''}>
               <svg viewBox="0 0 24 24"><path d="M20 9H4v2h16V9zM4 15h16v-2H4v2z"/></svg>
-            </span>
+            </button>
           </li>
         `).join('')}
       </ul>
     `;
 
     card.querySelectorAll('.student-chip').forEach(chip => {
+      chip.querySelector('.move-student').addEventListener('click', () => openMoveStudent(chip.dataset.studentId, index));
       chip.addEventListener('dragstart', (e) => {
         e.dataTransfer.setData('text/plain', chip.dataset.studentId);
         e.dataTransfer.setData('source-team-index', chip.dataset.teamIndex);
@@ -875,10 +916,46 @@ function renderTeams(teams) {
   });
 }
 
+function openMoveStudent(studentId, source) {
+  const student = studentById(studentId);
+  if (!student || state.lastTeams.length < 2 || classBusy) return;
+  moveRequest = { studentId, source };
+  els.moveStudentTitle.textContent = 'Mou ' + student.name;
+  els.destinationTeam.replaceChildren(...state.lastTeams.flatMap((_, index) =>
+    index === source ? [] : [new Option('Equip ' + (index + 1), index)]
+  ));
+  els.moveStudentDialog.showModal();
+}
+
+function moveStudent(studentId, source, destination) {
+  if (!generationOptions || classBusy || source === destination) return;
+  const from = state.lastTeams[source];
+  const to = state.lastTeams[destination];
+  const index = from?.findIndex(student => student.id === studentId) ?? -1;
+  if (!to || index === -1) return;
+  const [student] = from.splice(index, 1);
+  to.push(student);
+  state.lastTeams = state.lastTeams.filter(team => team.length > 0);
+  const validation = validateConditions(activeStudents(), generationOptions);
+  state.lastReport = evaluateTeams(state.lastTeams, generationOptions, validation.warnings);
+  generationId = crypto.randomUUID();
+  renderSummary();
+  renderTeams(state.lastTeams);
+  renderReport(state.lastReport);
+}
+
 function resultsSummaryText(teams) {
   const score = state.lastReport ? ` · ${state.lastReport.score}% compliment` : '';
   const students = teams.reduce((total, team) => total + team.length, 0);
-  return `${teams.length} equips · ${students} alumnes${score}. Pots arrossegar alumnes entre equips.`;
+  const pending = requiredFailures(teams);
+  const warning = pending ? ` · ${pending} cond. obligatòries pendents` : '';
+  return `${teams.length} equips · ${students} alumnes${score}${warning}`;
+}
+
+function requiredFailures(teams) {
+  if (!teams.length || !generationOptions) return 0;
+  return generationOptions.conditions.filter(condition => condition.strength === 'required'
+    && !isConditionRespected(teams, condition)).length;
 }
 
 function toggleClassroomView() {
@@ -888,6 +965,7 @@ function toggleClassroomView() {
 function setClassroomView(active) {
   classroomViewActive = active;
   document.body.classList.toggle('classroom-view-active', active);
+  setHideTypes(active);
   els.classroomHint.classList.toggle('is-hidden', !active);
   els.classroomViewBtn.classList.toggle('is-active', active);
   els.classroomViewBtn.innerHTML = active
@@ -1017,14 +1095,16 @@ function reportAssessment(report) {
     action: 'Es pot utilitzar, però pots regenerar-la si vols buscar una distribució més fina.'
   };
 }
-function copyTeams() {
-  const teams = state.lastTeams || [];
-  const text = teams.map((team, index) => {
-    const names = team.map(student => `${student.name} (${student.type})`).join(', ');
-    return `Equip ${index + 1}: ${names}`;
-  }).join('\n');
-  navigator.clipboard.writeText(text);
-  setSaveState('Equips copiats', 'connected');
+async function copyTeams() {
+  const text = state.lastTeams.map((team, index) =>
+    'Equip ' + (index + 1) + ': ' + team.map(student => student.name).join(', ')
+  ).join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    setSaveState('Equips copiats', 'connected');
+  } catch {
+    setSaveState('No s’han pogut copiar els equips.', 'error');
+  }
 }
 
 function exportTeamsCsv() {
@@ -1055,7 +1135,26 @@ function exportTeamsCsv() {
   setSaveState('CSV exportat', 'connected');
 }
 
-function exportTeamsExcel() {
+async function exportTeamsExcel() {
+  if (!window.XLSX) {
+    els.exportExcelBtn.disabled = true;
+    try {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+        script.crossOrigin = 'anonymous';
+        script.integrity = 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';
+        script.onload = resolve;
+        script.onerror = () => { script.remove(); reject(); };
+        document.head.appendChild(script);
+      });
+    } catch {
+      setSaveState('No s’ha pogut carregar l’exportació Excel. Pots baixar el CSV.', 'error');
+      return;
+    } finally {
+      els.exportExcelBtn.disabled = state.lastTeams.length === 0;
+    }
+  }
   const teams = state.lastTeams || [];
   if (teams.length === 0) return;
 
@@ -1159,129 +1258,44 @@ function exportTeamsExcel() {
   setSaveState('Excel exportat', 'connected');
 }
 
-async function saveTeamsRemote() {
-  if (!APPS_SCRIPT_URL) {
-    setSaveState('Pendent de connexió amb Google Sheets', 'pending');
-    return;
-  }
-  const teams = state.lastTeams || [];
-  if (teams.length === 0) return;
-  setSaveState('Desant al Sheets...', 'pending');
-  try {
-    const payload = await apiPost('saveTeams', {
-      classId: state.selectedClassId,
-      size: Number(els.teamSize.value),
-      mode: els.teamMode.value,
-      score: state.lastReport?.score || '',
-      teams
-    });
-    if (!payload.ok) throw new Error(payload.error || 'No saved');
-    setSaveState('Desat al Google Sheets', 'connected');
-  } catch (error) {
-    setSaveState('Error desant al Sheets', 'error');
-  }
-}
-
-async function saveStudentTypeRemote(student) {
-  if (!APPS_SCRIPT_URL) return;
-  try {
-    await apiPost('saveStudentType', {
-      classId: student.classId,
-      studentId: student.id,
-      type: student.type
-    });
-  } catch (error) {
-    setSaveState('Canvi local pendent de desar', 'pending');
-  }
-}
-
-async function saveStudentActiveRemote(student) {
-  if (!APPS_SCRIPT_URL) return;
-  setSaveState('Desant estat...', 'pending');
-  try {
-    const payload = await apiPost('saveStudentActive', {
-      classId: student.classId,
-      studentId: student.id,
-      active: student.active
-    });
-    if (!payload.ok) throw new Error(payload.error || 'No saved');
-    setSaveState(student.active ? 'Alumne activat al Sheets' : 'Alumne inactiu al Sheets', 'connected');
-  } catch (error) {
-    setSaveState('Canvi local pendent de desar', 'pending');
-  }
-}
-
-async function apiPost(action, payload) {
-  try {
-    return await apiFetch(action, payload);
-  } catch (error) {
-    return apiJsonp(action, payload);
-  }
-}
-
-async function apiFetch(action, payload) {
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), API_TIMEOUT_MS);
-  const query = new URLSearchParams({
-    key: ACCESS_KEY,
-    action,
-    payload: JSON.stringify(payload || {}),
-    cacheBust: String(Date.now())
+function saveTeamsRemote() {
+  if (!generationOptions || !state.lastTeams.length) return;
+  return classOperation('saveTeams', {
+    generationId, size: generationOptions.size, mode: generationOptions.mode,
+    score: state.lastReport.score,
+    teams: state.lastTeams.map(team => team.map(student => student.id))
   });
-
-  try {
-    const response = await fetch(`${APPS_SCRIPT_URL}?${query.toString()}`, {
-      method: 'GET',
-      mode: 'cors',
-      cache: 'no-store',
-      signal: controller.signal
-    });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-    return await response.json();
-  } finally {
-    window.clearTimeout(timeout);
-  }
 }
 
-async function apiJsonp(action, payload) {
-  return new Promise((resolve, reject) => {
-    const callback = `__synapp_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-    const script = document.createElement('script');
-    const query = new URLSearchParams({
-      key: ACCESS_KEY,
-      action,
-      payload: JSON.stringify(payload || {}),
-      callback,
-      cacheBust: String(Date.now())
+async function apiPost(action, payload, key, token = sessionToken) {
+  let response;
+  let data;
+  try {
+    response = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST', credentials: 'omit',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({ action, payload, key, token }),
+      signal: AbortSignal.timeout(API_TIMEOUT_MS)
     });
-    const timeout = window.setTimeout(() => {
-      cleanup();
-      reject(new Error('Temps d’espera superat'));
-    }, API_TIMEOUT_MS);
-
-    function cleanup() {
-      window.clearTimeout(timeout);
-      delete window[callback];
-      script.remove();
-    }
-
-    window[callback] = data => {
-      cleanup();
-      resolve(data);
-    };
-    script.onerror = () => {
-      cleanup();
-      reject(new Error('No s’ha pogut contactar amb Apps Script'));
-    };
-    script.src = `${APPS_SCRIPT_URL}?${query.toString()}`;
-    document.head.appendChild(script);
-  });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    data = await response.json();
+  } catch {
+    throw new Error(action === 'bootstrap'
+      ? 'No s’ha pogut connectar amb Ramon Pont. Torna-ho a provar.'
+      : 'S’ha perdut la connexió amb el full. Torna-ho a provar.');
+  }
+  if (!data?.ok) {
+    const error = new Error(data?.error || 'No s’ha pogut completar l’operació.');
+    error.code = data?.code;
+    throw error;
+  }
+  return data;
 }
 
 function csvEscape(value) {
-  return `"${String(value ?? '').replace(/"/g, '""')}"`;
+  const text = String(value ?? '');
+  const cell = /^[=+\-@\t\r\n]/.test(text.trimStart()) ? "'" + text : text;
+  return '"' + cell.replace(/"/g, '""') + '"';
 }
 
 function countTypes(students) {

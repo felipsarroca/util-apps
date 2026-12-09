@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SynApp - Escola Ramon Pont</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261209-ramon-pont">
 </head>
 <body>
   <main class="app-shell">
@@ -19,8 +19,8 @@
         <form id="accessForm" class="access-form">
           <label for="accessKey">Clau d'accés</label>
           <div class="access-row">
-            <input id="accessKey" type="password" autocomplete="current-password" placeholder="Escriu la clau">
-            <button class="primary-btn" type="submit">Entra</button>
+            <input id="accessKey" type="password" autocomplete="current-password" placeholder="Escriu la clau" required>
+            <button id="accessSubmit" class="primary-btn" type="submit">Entra</button>
           </div>
           <p id="accessError" class="form-error" role="alert"></p>
         </form>
@@ -39,7 +39,7 @@
           </div>
         </div>
         <div class="topbar-actions">
-          <span id="saveState" class="save-state status-local"><span class="save-dot" aria-hidden="true"></span>Mode demo local</span>
+          <span id="saveState" class="save-state status-local" role="status"><span class="save-dot" aria-hidden="true"></span></span>
           <button id="lockAppBtn" class="ghost-btn icon-btn-text" type="button"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 9V7A5 5 0 0 0 7 7v2H5v12h14V9h-2ZM9 9V7a3 3 0 0 1 6 0v2H9Zm8 10H7v-8h10v8Z"/></svg></span>Bloqueja</button>
         </div>
       </header>
@@ -87,6 +87,7 @@
             <button id="addStudentBtn" class="secondary-btn icon-btn-text" type="button"><span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M11 11V6h2v5h5v2h-5v5h-2v-5H6v-2h5Z"/></svg></span>Afegeix</button>
           </div>
           <div class="toolbar student-toolbar">
+            <input id="studentSearch" type="search" aria-label="Cerca alumnat per nom o cognoms" placeholder="Cerca alumnat">
             <div class="typology-legend" aria-label="Llegenda de tipologies">
               <span><span class="type-dot type-a">A</span> Autònom</span>
               <span><span class="type-dot type-b">B</span> Intermedi</span>
@@ -152,8 +153,9 @@
               </div>
             </fieldset>
             <div class="wide-field form-field">
+              <input id="conditionSearch" type="search" aria-label="Cerca alumnat per afegir-lo a la condició" placeholder="Cerca per nom o cognoms">
               <div id="selectedConditionChips" class="selected-condition-chips" aria-live="polite"></div>
-              <div id="conditionStudents" class="student-picker" role="listbox" aria-multiselectable="true"></div>
+              <div id="conditionStudents" class="student-picker" role="group" aria-label="Alumnat disponible per a la condició"></div>
             </div>
             <div class="condition-actions wide-field">
               <button id="clearConditionSelectionBtn" class="ghost-btn" type="button">Neteja selecció</button>
@@ -167,7 +169,7 @@
         <section class="panel results-panel" data-tab-panel="results" aria-labelledby="resultsTitle">
           <div class="panel-header">
             <div>
-              <h2 id="resultsTitle">3. Equips generats</h2>
+              <h2 id="resultsTitle" tabindex="-1">3. Equips generats</h2>
               <p id="resultsHint">Genera una proposta per veure els equips.</p>
               <p id="classroomHint" class="field-hint is-hidden">Vista aula activa: pensada per projectar els equips sense controls de preparació.</p>
             </div>
@@ -210,9 +212,12 @@
               <strong id="conditionSummary">0 oblig. · 0 pref.</strong>
             </article>
           </section>
-          <div id="reportContent" class="report-content empty-report">
-            Encara no s'ha generat cap proposta.
-          </div>
+          <details class="report-details">
+            <summary>Detall del compliment</summary>
+            <div id="reportContent" class="report-content empty-report">
+              Encara no s'ha generat cap proposta.
+            </div>
+          </details>
         </section>
       </div>
     </section>
@@ -223,8 +228,12 @@
       <h3>Afegeix un nou alumne</h3>
       <div class="dialog-fields">
         <div class="dialog-field">
-          <label for="newStudentName">Nom i cognoms</label>
-          <input id="newStudentName" type="text" placeholder="Ex: Laia Garcia" required>
+          <label for="newStudentName">Nom</label>
+          <input id="newStudentName" type="text" maxlength="120" required>
+        </div>
+        <div class="dialog-field">
+          <label for="newStudentSurname">Cognoms</label>
+          <input id="newStudentSurname" type="text" maxlength="120">
         </div>
         <div class="dialog-field">
           <label for="newStudentType">Tipologia de l'alumne</label>
@@ -242,9 +251,24 @@
           </select>
         </div>
       </div>
+      <p id="studentDialogError" class="form-error" role="alert"></p>
       <div class="dialog-actions">
         <button type="button" id="closeStudentDialogBtn" class="ghost-btn">Cancel·la</button>
         <button type="submit" class="primary-btn">Afegeix alumne</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="moveStudentDialog" class="student-dialog" aria-labelledby="moveStudentTitle">
+    <form id="moveStudentForm" method="dialog">
+      <h3 id="moveStudentTitle">Mou a un altre equip</h3>
+      <div class="dialog-field">
+        <label for="destinationTeam">Equip de destinació</label>
+        <select id="destinationTeam" required></select>
+      </div>
+      <div class="dialog-actions">
+        <button id="cancelMoveStudent" class="ghost-btn" type="button">Cancel·la</button>
+        <button class="primary-btn" type="submit">Mou</button>
       </div>
     </form>
   </dialog>
@@ -265,7 +289,6 @@
     </div>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="app.js?v=20260629-fetch-sheets"></script>
+  <script src="app.js?v=20261209-ramon-pont" defer></script>
 </body>
 </html>

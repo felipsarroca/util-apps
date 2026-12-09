@@ -16,13 +16,13 @@ Decisions acordades:
 
 - L'app es dirà **SynApp**.
 - El subtítol serà **Generador de grups cooperatius - Escola Ramon Pont**.
-- Hi haurà una clau d'accés inicial: `SoL`.
+- Hi haurà una clau d'accés compartida pel professorat.
 - Les dades de l'alumnat es guardaran en un únic Google Sheets central del centre.
 - L'app estarà penjada a GitHub Pages perquè s'hi pugui accedir fàcilment des d'un navegador.
 
 ## 3. Advertiment sobre seguretat
 
-La clau `SoL` és una barrera simple d'accés, però no és una mesura de seguretat forta si l'app està publicada a GitHub Pages. El codi JavaScript d'una app estàtica és visible per a qualsevol persona amb coneixements tècnics.
+El plantejament inicial situava la clau al JavaScript públic. A la versió revisada, la clau compartida es configura al servidor des de les propietats d'Apps Script.
 
 Per això, l'arquitectura recomanada és:
 
@@ -42,7 +42,7 @@ El Google Apps Script haurà de fer d'intermediari:
 - evitar exposar directament l'ID del Google Sheets al frontend;
 - facilitar canvis futurs sense tocar tota l'app.
 
-Si l'app es publica a GitHub Pages i es comunica amb Apps Script, cal tenir present els problemes de CORS. Una solució tècnica viable és JSONP, però amb dades reals d'alumnat no hauria de ser l'única protecció. La versió de producció hauria de restringir l'accés al domini escolar, si és possible, o reforçar l'autenticació més enllà de la clau simple `SoL`.
+La versió revisada envia les peticions amb POST i manté la sessió temporal a la memòria del navegador.
 
 ## 4. Estructura de dades proposada al Google Sheets
 
@@ -313,7 +313,7 @@ Regla pràctica:
 ### Fase 1. Prototip local
 
 - App HTML/CSS/JavaScript.
-- Clau `SoL`.
+- Clau compartida.
 - Dades demo.
 - Generació d'equips.
 - Incompatibilitats.

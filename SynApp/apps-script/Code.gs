@@ -1,256 +1,290 @@
-const ACCESS_KEY = 'SoL';
+﻿const SHEETS = { classes: 'Classes', students: 'Alumnes', types: 'Tipologies', conditions: 'Condicions', teams: 'Equips' };
+const TYPES = ['A', 'B', 'C'];
+const SESSION_SECONDS = 21600;
 
-const SHEETS = {
-  classes: 'Classes',
-  students: 'Alumnes',
-  typologies: 'Tipologies',
-  conditions: 'Condicions',
-  teams: 'Equips',
-  config: 'Configuració'
-};
-
-function setSynAppSpreadsheetId(spreadsheetId) {
-  if (!spreadsheetId) {
-    throw new Error('Cal indicar l’ID del Google Sheets.');
-  }
-  PropertiesService.getScriptProperties().setProperty('SYNAPP_SPREADSHEET_ID', spreadsheetId);
-  return { ok: true };
-}
-
-function doGet(event) {
-  return handleRequest_(event, true);
+function doGet() {
+  return json_({ ok: true, service: 'SynApp' });
 }
 
 function doPost(event) {
-  return handleRequest_(event, false);
-}
-
-function handleRequest_(event, allowJsonp) {
-  const body = parseBody_(event);
-  if (body.key !== ACCESS_KEY) {
-    return output_({ ok: false, error: 'Clau no vàlida' }, body.callback, allowJsonp);
-  }
-
-  const action = body.action || '';
-  if (action === 'bootstrap') return output_(getBootstrapData_(), body.callback, allowJsonp);
-  if (action === 'saveTeams') return output_(saveTeams_(body.payload || {}), body.callback, allowJsonp);
-  if (action === 'saveStudentType') return output_(saveStudentType_(body.payload || {}), body.callback, allowJsonp);
-  if (action === 'saveStudentActive') return output_(saveStudentActive_(body.payload || {}), body.callback, allowJsonp);
-
-  return output_({ ok: false, error: 'Acció desconeguda' }, body.callback, allowJsonp);
-}
-
-function setupSpreadsheet() {
-  const spreadsheet = getSpreadsheet_();
-  ensureSheet_(spreadsheet, SHEETS.classes, ['id_classe', 'nom_classe', 'etapa', 'curs', 'grup', 'activa']);
-  ensureSheet_(spreadsheet, SHEETS.students, ['id_alumne', 'nom', 'cognoms', 'id_classe', 'actiu', 'observacions']);
-  ensureSheet_(spreadsheet, SHEETS.typologies, ['id_alumne', 'id_classe', 'tipologia', 'data_actualitzacio']);
-  ensureSheet_(spreadsheet, SHEETS.conditions, ['id_condicio', 'id_classe', 'tipus', 'forca', 'alumnes', 'notes']);
-  ensureSheet_(spreadsheet, SHEETS.teams, ['id_generacio', 'data', 'id_classe', 'mida', 'tipus_generacio', 'compliment_global', 'equips_json']);
-  ensureSheet_(spreadsheet, SHEETS.config, ['clau', 'valor']);
-  ensureClassSheets_(spreadsheet);
-}
-
-function getBootstrapData_() {
-  const spreadsheet = getSpreadsheet_();
-  const classes = rows_(spreadsheet.getSheetByName(SHEETS.classes))
-    .filter(row => String(row.activa || '').toLowerCase() !== 'no')
-    .map(row => ({
-      id: String(row.id_classe || '').trim(),
-      name: String(row.nom_classe || '').trim(),
-      tabName: String(row.pestanya || row.nom_classe || '').trim()
-    }))
-    .filter(row => row.id && row.name);
-
-  let students = readStudentsFromClassSheets_(spreadsheet, classes);
-  if (students.length === 0) {
-    students = rows_(spreadsheet.getSheetByName(SHEETS.students))
-      .filter(row => String(row.actiu || '').toLowerCase() !== 'no')
-      .map(row => ({
-        id: row.id_alumne,
-        classId: row.id_classe,
-        name: [row.nom, row.cognoms].filter(Boolean).join(' ').trim(),
-        type: 'B',
-        active: true
-      }));
-  }
-
-  const typologies = rows_(spreadsheet.getSheetByName(SHEETS.typologies));
-  const typeMap = new Map(typologies.map(row => [`${row.id_classe}:${row.id_alumne}`, row.tipologia]));
-  students.forEach(student => {
-    student.type = normaliseType_(typeMap.get(`${student.classId}:${student.id}`) || student.type);
-  });
-
-  const conditions = rows_(spreadsheet.getSheetByName(SHEETS.conditions))
-    .map(row => ({
-      id: row.id_condicio,
-      classId: row.id_classe,
-      type: row.tipus === 'agrupament_forcat' ? 'forced' : 'incompatibility',
-      strength: row.forca === 'preferent' ? 'preferred' : 'required',
-      studentIds: String(row.alumnes || '').split(',').map(value => value.trim()).filter(Boolean)
-    }));
-
-  return { ok: true, classes, students, conditions, lastTeams: [] };
-}
-
-function ensureClassSheets_(spreadsheet) {
-  const classes = rows_(spreadsheet.getSheetByName(SHEETS.classes))
-    .filter(row => String(row.activa || '').toLowerCase() !== 'no');
-  classes.forEach(row => {
-    const tabName = String(row.pestanya || row.nom_classe || '').trim();
-    if (!tabName) return;
-    ensureSheet_(spreadsheet, tabName, ['Nom', 'Cognoms', 'Tipologia', 'Actiu', 'Observacions']);
-  });
-}
-
-function readStudentsFromClassSheets_(spreadsheet, classes) {
-  const students = [];
-  classes.forEach(classItem => {
-    const sheet = spreadsheet.getSheetByName(classItem.tabName || classItem.name);
-    if (!sheet) return;
-    rows_(sheet).forEach((row, index) => {
-      const firstName = String(row.Nom || row.nom || '').trim();
-      const lastName = String(row.Cognoms || row.cognoms || '').trim();
-      const active = String(row.Actiu || row.actiu || 'sí').toLowerCase();
-      if (!firstName && !lastName) return;
-      const fullName = [firstName, lastName].filter(Boolean).join(' ').trim();
-      students.push({
-        id: `${classItem.id}:${slug_(`${firstName}-${lastName}`) || `fila-${index + 2}`}`,
-        classId: classItem.id,
-        firstName,
-        lastName,
-        name: fullName,
-        type: normaliseType_(row.Tipologia || row.tipologia || 'B'),
-        active: active !== 'no'
-      });
-    });
-  });
-  return students;
-}
-
-function saveTeams_(payload) {
-  const spreadsheet = getSpreadsheet_();
-  const sheet = spreadsheet.getSheetByName(SHEETS.teams);
-  sheet.appendRow([
-    Utilities.getUuid(),
-    new Date(),
-    payload.classId || '',
-    payload.size || '',
-    payload.mode || '',
-    payload.score || '',
-    JSON.stringify(payload.teams || [])
-  ]);
-  return { ok: true };
-}
-
-function saveStudentType_(payload) {
-  const spreadsheet = getSpreadsheet_();
-  const sheet = spreadsheet.getSheetByName(SHEETS.typologies);
-  sheet.appendRow([
-    payload.studentId || '',
-    payload.classId || '',
-    normaliseType_(payload.type),
-    new Date()
-  ]);
-  return { ok: true };
-}
-
-function saveStudentActive_(payload) {
-  const spreadsheet = getSpreadsheet_();
-  const classes = rows_(spreadsheet.getSheetByName(SHEETS.classes));
-  const classRow = classes.find(row => String(row.id_classe || '').trim() === String(payload.classId || '').trim());
-  const tabName = classRow ? String(classRow.pestanya || classRow.nom_classe || '').trim() : '';
-  const sheet = tabName ? spreadsheet.getSheetByName(tabName) : null;
-  if (!sheet) return { ok: false, error: 'Classe no trobada' };
-
-  const targetId = String(payload.studentId || '');
-  const values = sheet.getDataRange().getValues();
-  for (let i = 1; i < values.length; i += 1) {
-    const firstName = String(values[i][0] || '').trim();
-    const lastName = String(values[i][1] || '').trim();
-    const rowId = `${payload.classId}:${slug_(`${firstName}-${lastName}`) || `fila-${i + 1}`}`;
-    if (rowId === targetId) {
-      sheet.getRange(i + 1, 4).setValue(payload.active ? 'sí' : 'no');
-      return { ok: true };
+  try {
+    const raw = event?.postData?.contents || '';
+    if (raw.length > 100000) return json_({ ok: false, error: 'Petició massa llarga.' });
+    let body;
+    try {
+      body = JSON.parse(raw);
+    } catch (error) {
+      return json_({ ok: false, error: 'Petició incorrecta.' });
     }
+    if (!body || typeof body !== 'object') return json_({ ok: false, error: 'Petició incorrecta.' });
+    const properties = PropertiesService.getScriptProperties();
+    const cache = CacheService.getScriptCache();
+    if (body.action === 'bootstrap') {
+      const expected = properties.getProperty('SYNAPP_ACCESS_KEY');
+      if (!expected) return json_({ ok: false, error: 'L’accés encara no està configurat.' });
+      if (typeof body.key !== 'string' || body.key !== expected) {
+        return json_({ ok: false, code: 'KEY', error: 'La clau no és correcta.' });
+      }
+      const spreadsheet = spreadsheet_(properties);
+      const classes = classes_(spreadsheet);
+      const selectedClass = classes.find(item => item.id === body.payload?.classId)
+        || classes.find(item => spreadsheet.getSheetByName(item.tabName)?.getLastRow() > 1)
+        || classes[0];
+      const data = selectedClass ? classData_(spreadsheet, selectedClass) : { students: [], conditions: [] };
+      const token = Utilities.getUuid() + Utilities.getUuid();
+      cache.put('session:' + token, '1', SESSION_SECONDS);
+      return json_({ ok: true, token, classes: classes.map(({ id, name }) => ({ id, name })),
+        classId: selectedClass?.id || '', ...data });
+    }
+    const token = body.token;
+    if (typeof token !== 'string' || !/^[0-9a-f-]{72}$/.test(token) || !cache.get('session:' + token)) {
+      return json_({ ok: false, code: 'SESSION', error: 'La sessió ha caducat. Torna a entrar.' });
+    }
+    if (body.action === 'logout') {
+      cache.remove('session:' + token);
+      return json_({ ok: true });
+    }
+    const payload = body.payload;
+    if (!payload || typeof payload.classId !== 'string') return json_({ ok: false, error: 'Tria una classe.' });
+    const spreadsheet = spreadsheet_(properties);
+    const selectedClass = classes_(spreadsheet).find(item => item.id === payload.classId);
+    if (!selectedClass) return json_({ ok: false, error: 'Classe no trobada.' });
+    if (body.action === 'getClass') return json_({ ok: true, ...classData_(spreadsheet, selectedClass) });
+
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(5000)) return json_({ ok: false, error: 'Hi ha un canvi en curs. Torna-ho a provar.' });
+    try {
+      const result = write_(spreadsheet, selectedClass, body.action, payload);
+      SpreadsheetApp.flush();
+      return json_(result);
+    } finally {
+      lock.releaseLock();
+    }
+  } catch (error) {
+    console.error('SynApp: ' + error.message);
+    return json_({ ok: false, error: 'No s’han pogut consultar o desar les dades del full.' });
   }
-  return { ok: false, error: 'Alumne no trobat' };
 }
 
-function getSpreadsheet_() {
-  const id = PropertiesService.getScriptProperties().getProperty('SYNAPP_SPREADSHEET_ID');
-  if (!id) {
-    throw new Error('Falta configurar SYNAPP_SPREADSHEET_ID a les propietats del projecte.');
-  }
+function spreadsheet_(properties) {
+  const id = properties.getProperty('SYNAPP_SPREADSHEET_ID');
+  if (!id) throw new Error('Falta la configuració del full.');
   return SpreadsheetApp.openById(id);
 }
 
-function ensureSheet_(spreadsheet, name, headers) {
-  const sheet = spreadsheet.getSheetByName(name) || spreadsheet.insertSheet(name);
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(headers);
-  }
+// Permet que el compte desplegador autoritzi Sheets des de l’editor.
+function verifyConnection() {
+  return classes_(spreadsheet_(PropertiesService.getScriptProperties())).length;
 }
 
-function rows_(sheet) {
-  if (!sheet || sheet.getLastRow() < 2) return [];
-  const values = sheet.getDataRange().getValues();
-  const headers = values.shift().map(header => String(header).trim());
-  return values.map(row => {
-    const item = {};
-    headers.forEach((header, index) => {
-      item[header] = row[index];
-    });
-    return item;
+function classes_(spreadsheet) {
+  const sheet = spreadsheet.getSheetByName(SHEETS.classes);
+  if (!sheet) throw new Error('Falta la pestanya Classes.');
+  return table_(sheet).rows
+    .filter(row => text_(row.activa).toLowerCase() !== 'no')
+    .map(row => ({ id: text_(row.id_classe), name: text_(row.nom_classe),
+      tabName: text_(row.pestanya) || text_(row.nom_classe) }))
+    .filter(item => item.id && item.name);
+}
+
+function classData_(spreadsheet, selectedClass) {
+  const { rows } = classStudents_(spreadsheet, selectedClass);
+  const types = typeMap_(spreadsheet, selectedClass.id);
+  const conditions = table_(spreadsheet.getSheetByName(SHEETS.conditions)).rows
+    .filter(row => text_(row.id_classe) === selectedClass.id && text_(row.id_condicio))
+    .map(row => ({
+      id: text_(row.id_condicio), classId: selectedClass.id,
+      type: row.tipus === 'agrupament_forcat' ? 'forced' : 'incompatibility',
+      strength: header_(row.forca) === 'preferent' ? 'preferred' : 'required',
+      studentIds: [...new Set(text_(row.alumnes).split(',').map(text_).filter(Boolean))]
+    }))
+    .filter(item => item.studentIds.length >= 2);
+  return { students: rows.map(student => ({
+    ...publicStudent_(student), type: types.get(student.id) || student.type
+  })), conditions };
+}
+
+function typeMap_(spreadsheet, classId) {
+  return new Map(table_(spreadsheet.getSheetByName(SHEETS.types)).rows
+    .filter(row => text_(row.id_classe) === classId && TYPES.includes(text_(row.tipologia).toUpperCase()))
+    .map(row => [text_(row.id_alumne), text_(row.tipologia).toUpperCase()]));
+}
+
+function classStudents_(spreadsheet, item) {
+  const primary = spreadsheet.getSheetByName(item.tabName);
+  const sheet = primary || spreadsheet.getSheetByName(SHEETS.students);
+  if (!sheet) throw new Error('Falta la pestanya d’una classe.');
+  const table = table_(sheet);
+  if (!table.headers.includes('nom') && !table.headers.includes('cognoms')) {
+    if (table.headers.some(Boolean)) throw new Error('Falten les capçaleres d’alumnat.');
+  }
+  const occurrences = new Set(table.rows.map(row => text_(row.id_alumne)).filter(Boolean));
+  const rows = table.rows.flatMap(row => {
+    if (!primary && text_(row.id_classe) !== item.id) return [];
+    const firstName = text_(row.nom);
+    const lastName = text_(row.cognoms);
+    if (!firstName && !lastName) return [];
+    let id = text_(row.id_alumne);
+    if (!id) {
+      const legacy = item.id + ':' + (header_(firstName + '-' + lastName).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'fila-' + row.number);
+      id = occurrences.has(legacy) ? item.id + ':fila-' + row.number : legacy;
+      while (occurrences.has(id)) id += '-';
+      occurrences.add(id);
+    }
+    return [{ id, classId: item.id, firstName, lastName, name: [firstName, lastName].filter(Boolean).join(' '),
+      type: TYPES.includes(text_(row.tipologia).toUpperCase()) ? text_(row.tipologia).toUpperCase() : 'B',
+      active: !['no', 'false', '0'].includes(header_(row.actiu)), row: row.number,
+      storedId: Boolean(text_(row.id_alumne)) }];
   });
+  const seen = new Set();
+  for (const student of rows) {
+    if (seen.has(student.id)) throw new Error('Hi ha identificadors d’alumnat duplicats.');
+    seen.add(student.id);
+  }
+  return { sheet, headers: table.headers, primary: Boolean(primary), rows };
 }
 
-function normaliseType_(value) {
-  const type = String(value || 'B').toUpperCase();
-  return ['A', 'B', 'C'].includes(type) ? type : 'B';
-}
-
-function slug_(value) {
-  return String(value || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
-function parseBody_(event) {
-  if (event && event.parameter) {
-    let payload = {};
-    try {
-      payload = event.parameter.payload ? JSON.parse(event.parameter.payload) : {};
-    } catch (error) {
-      payload = {};
+function write_(spreadsheet, item, action, payload) {
+  const fail = error => ({ ok: false, error });
+  if (action === 'removeCondition') {
+    const sheet = spreadsheet.getSheetByName(SHEETS.conditions);
+    const row = table_(sheet).rows.find(row => text_(row.id_classe) === item.id && text_(row.id_condicio) === payload.conditionId);
+    if (row) sheet.deleteRow(row.number);
+    return { ok: true };
+  }
+  const { sheet, headers, primary, rows } = classStudents_(spreadsheet, item);
+  const students = new Map(rows.map(student => [student.id, student]));
+  const student = students.get(payload.studentId);
+  if (action === 'saveStudentType' && student && TYPES.includes(payload.type)) {
+    if (primary) rememberStudentIds_(sheet, headers, [student]);
+    append_(spreadsheet.getSheetByName(SHEETS.types), {
+      id_alumne: student.id, id_classe: item.id, tipologia: payload.type, data_actualitzacio: new Date()
+    });
+    return { ok: true };
+  }
+  if (action === 'saveStudentActive' && student && typeof payload.active === 'boolean') {
+    const column = headers.indexOf('actiu') + 1;
+    if (!column) return fail('Falta la columna «Actiu» al full.');
+    if (primary) rememberStudentIds_(sheet, headers, [student]);
+    sheet.getRange(student.row, column).setValue(payload.active ? 'sí' : 'no');
+    return { ok: true };
+  }
+  if (action === 'addStudent') {
+    if (!primary || typeof payload.firstName !== 'string' || typeof payload.lastName !== 'string'
+      || !text_(payload.firstName) || payload.firstName.length > 120 || payload.lastName.length > 120
+      || !isRequestId_(payload.requestId) || !TYPES.includes(payload.type)
+      || typeof payload.active !== 'boolean') return fail('Revisa les dades de l’alumne.');
+    const id = item.id + ':' + payload.requestId;
+    const existing = students.get(id);
+    if (existing) return { ok: true, student: publicStudent_(existing) };
+    if (headers.indexOf('id_alumne') === -1) sheet.getRange(1, headers.length + 1).setValue('id_alumne');
+    append_(sheet, { id_alumne: id, nom: text_(payload.firstName), cognoms: text_(payload.lastName),
+      tipologia: payload.type, actiu: payload.active ? 'sí' : 'no' });
+    return { ok: true, student: { id, classId: item.id, firstName: text_(payload.firstName),
+      lastName: text_(payload.lastName), name: [text_(payload.firstName), text_(payload.lastName)].filter(Boolean).join(' '),
+      type: payload.type, active: payload.active } };
+  }
+  if (action === 'addCondition') {
+    const { type, strength, studentIds } = payload;
+    if (!['forced', 'incompatibility'].includes(type) || !['required', 'preferred'].includes(strength)
+      || !Array.isArray(studentIds) || studentIds.length < 2 || studentIds.length > 100
+      || new Set(studentIds).size !== studentIds.length || !studentIds.every(id => students.get(id)?.active)) {
+      return fail('Revisa la condició i l’alumnat seleccionat.');
     }
-    return {
-      key: event.parameter.key || '',
-      action: event.parameter.action || '',
-      callback: event.parameter.callback || '',
-      payload
-    };
+    const conditionSheet = spreadsheet.getSheetByName(SHEETS.conditions);
+    const typeValue = type === 'forced' ? 'agrupament_forcat' : 'incompatibilitat';
+    const matches = table_(conditionSheet).rows.filter(row => text_(row.id_classe) === item.id).filter(row => {
+      const ids = text_(row.alumnes).split(',').map(text_);
+      return ids.length === studentIds.length && studentIds.every(id => ids.includes(id));
+    });
+    if (matches.some(row => row.tipus !== typeValue)) return fail('Ja hi ha una condició contrària per a aquest alumnat.');
+    if (matches.some(row => row.tipus === typeValue && header_(row.forca) === (strength === 'preferred' ? 'preferent' : 'obligatoria'))) {
+      return fail('Aquesta condició ja existeix.');
+    }
+    const id = Utilities.getUuid();
+    if (primary) rememberStudentIds_(sheet, headers, studentIds.map(id => students.get(id)));
+    append_(conditionSheet, { id_condicio: id, id_classe: item.id, tipus: typeValue,
+      forca: strength === 'preferred' ? 'preferent' : 'obligatoria', alumnes: studentIds.join(',') });
+    return { ok: true, condition: { id, classId: item.id, type, strength, studentIds } };
   }
-  try {
-    return JSON.parse(event.postData.contents || '{}');
-  } catch (error) {
-    return {};
+  if (action === 'saveTeams') {
+    const { generationId, size, mode, score, teams } = payload;
+    if (!isRequestId_(generationId)
+      || !Number.isInteger(size) || size < 2 || size > 6 || !['balanced', 'similar', 'random'].includes(mode)
+      || !Number.isInteger(score) || score < 0 || score > 100 || !Array.isArray(teams)
+      || !teams.length || teams.length > rows.length || !teams.every(team => Array.isArray(team) && team.length > 0)) {
+      return fail('Revisa els equips abans de desar-los.');
+    }
+    const ids = teams.flat();
+    if (new Set(ids).size !== ids.length || ids.length !== rows.filter(row => row.active).length
+      || !ids.every(id => students.get(id)?.active)) return fail('L’alumnat de la classe ha canviat. Torna a carregar-la.');
+    const teamsSheet = spreadsheet.getSheetByName(SHEETS.teams);
+    if (table_(teamsSheet).rows.some(row => row.id_generacio === generationId && text_(row.id_classe) === item.id)) {
+      return { ok: true };
+    }
+    const types = typeMap_(spreadsheet, item.id);
+    const snapshot = teams.map(team => team.map(id => {
+      const student = publicStudent_(students.get(id));
+      return { ...student, type: types.get(id) || student.type };
+    }));
+    append_(teamsSheet, { id_generacio: generationId, data: new Date(), id_classe: item.id,
+      mida: size, tipus_generacio: mode, compliment_global: score, equips_json: JSON.stringify(snapshot) });
+    return { ok: true };
   }
+  return fail('Operació o dades no vàlides.');
 }
 
-function output_(payload, callback, allowJsonp) {
-  if (allowJsonp && callback) {
-    if (!/^[A-Za-z_$][0-9A-Za-z_$]*$/.test(callback)) {
-      return ContentService
-        .createTextOutput(JSON.stringify({ ok: false, error: 'Callback no vàlid' }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
-    return ContentService
-      .createTextOutput(`${callback}(${JSON.stringify(payload)});`)
-      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+function publicStudent_(student) {
+  const { row, storedId, ...data } = student;
+  return data;
+}
+
+function rememberStudentIds_(sheet, headers, students) {
+  const missing = students.filter(student => !student.storedId);
+  if (!missing.length) return;
+  let column = headers.indexOf('id_alumne') + 1;
+  if (!column) {
+    column = headers.length + 1;
+    sheet.getRange(1, column).setValue('id_alumne');
   }
+  missing.forEach(student => sheet.getRange(student.row, column).setValue(student.id));
+}
+
+function isRequestId_(value) {
+  return typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
+}
+
+function append_(sheet, data) {
+  if (!sheet) throw new Error('Falta una pestanya de configuració.');
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(header_);
+  if (!Object.keys(data).every(key => headers.includes(key))) throw new Error('Falten columnes per desar les dades.');
+  sheet.appendRow(headers.map(key => {
+    const value = data[key] ?? '';
+    return typeof value === 'string' && /^[=+\-@\t\r\n]/.test(value.trimStart()) ? "'" + value : value;
+  }));
+}
+
+function table_(sheet) {
+  if (!sheet) return { headers: [], rows: [] };
+  const [first, ...values] = sheet.getDataRange().getValues();
+  const headers = first.map(header_);
+  const rows = values.map((cells, index) => {
+    const row = Object.create(null);
+    headers.forEach((key, index) => { if (key) row[key] = cells[index]; });
+    row.number = index + 2;
+    return row;
+  });
+  return { headers, rows };
+}
+
+function text_(value) {
+  return String(value ?? '').trim();
+}
+
+function header_(value) {
+  return text_(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function json_(payload) {
   return ContentService.createTextOutput(JSON.stringify(payload)).setMimeType(ContentService.MimeType.JSON);
 }
