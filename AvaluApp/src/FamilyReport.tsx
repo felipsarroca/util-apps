@@ -3,6 +3,7 @@ import {
   type EvaluationId,
   classMean,
   evaluationLabel,
+  evaluationName,
   familySummary,
   formatNumber,
   gradeLevel,
@@ -69,7 +70,7 @@ export function FamilyReportPage({
         </div>
         <div className="family-evaluation">
           <small>Resultats de la</small>
-          <strong>{evaluationLabel(evaluation)} avaluació</strong>
+          <strong>{evaluationName(evaluation)}</strong>
         </div>
       </header>
 

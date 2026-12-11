@@ -21,6 +21,7 @@ import {
 import {
   classMean,
   evaluationLabel,
+  evaluationName,
   createDemoData,
   type EvaluationData,
   type EvaluationId,
@@ -142,6 +143,12 @@ function App() {
   const [selectedStudent, setSelectedStudent] = useState('')
   const [notes, setNotes] = useState<NotesMap>({})
   const [settings, setSettings] = useState<ReportSettings>(loadSettings)
+  const [pendingFile, setPendingFile] = useState<File | null>(null)
+  const [periods, setPeriods] = useState<EvaluationId[]>([])
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    if (pendingFile) dialog.current?.showModal()
+  }, [pendingFile])
   const [showFileHelp, setShowFileHelp] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -190,17 +197,25 @@ function App() {
     window.scrollTo({ top: 0 })
   }
 
-  const loadFile = async (file?: File) => {
+  const loadFile = (file?: File) => {
     if (!file) return
     if (!/\.(xlsx|xls)$/i.test(file.name)) {
       setError("Cal seleccionar un fitxer d'Excel amb extensió .xlsx o .xls.")
       return
     }
 
+    setPendingFile(file)
+    setPeriods([])
+    setError('')
+  }
+
+  const confirmImport = async () => {
+    if (!pendingFile || !periods.length) return
     setLoading(true)
     setError('')
     try {
-      openData(await parseWorkbook(file))
+      openData(await parseWorkbook(pendingFile, periods))
+      setPendingFile(null)
     } catch (reason) {
       setError(
         reason instanceof Error
@@ -331,6 +346,28 @@ function App() {
         )}
       </main>
 
+      {pendingFile && (
+        <dialog ref={dialog} className="period-dialog" aria-labelledby="period-title"
+          onCancel={event => { if (loading) event.preventDefault(); else setPendingFile(null) }}>
+          <h2 id="period-title">Quines avaluacions conté el fitxer?</h2>
+          <p>Marca-les en funció de les files de cada alumne, ordenades de la primera a la final.</p>
+          {([1, 2, 3, 4] as EvaluationId[]).map(id => (
+            <label key={id}>
+              <input type="checkbox" checked={periods.includes(id)} disabled={loading}
+                onChange={event => setPeriods(event.target.checked
+                  ? [...periods, id].sort() : periods.filter(item => item !== id))} />
+              {id === 4 ? 'Avaluació final' : evaluationName(id)}
+            </label>
+          ))}
+          {error && <p role="alert" className="error-message">{error}</p>}
+          <footer className="modal-actions">
+            <button type="button" className="secondary" disabled={loading} onClick={() => { setPendingFile(null); setError('') }}>Cancel·la</button>
+            <button type="button" className="primary" disabled={!periods.length || loading} onClick={confirmImport}>
+              {loading ? 'Llegint…' : 'Analitza el fitxer'}
+            </button>
+          </footer>
+        </dialog>
+      )}
       {showFileHelp && <FileHelpModal onClose={() => setShowFileHelp(false)} />}
 
       <footer className="felip-app-footer">
@@ -682,7 +719,7 @@ function Dashboard({
 
   const titles: Record<View, [string, string]> = {
     group: ['Visió general del grup', `${data.students.length} alumnes · ${data.subjects.length} matèries · ${data.evaluations.length} avaluacions`],
-    junta: ["Preparació de la junta d'avaluació", previous ? `${evaluationLabel(evaluation)} avaluació comparada amb la ${evaluationLabel(previous)}` : `${evaluationLabel(evaluation)} avaluació`],
+    junta: ["Preparació de la junta d'avaluació", previous ? `${evaluationName(evaluation)} comparada amb la ${evaluationLabel(previous)}` : `${evaluationName(evaluation)}`],
     student: ['Fitxa individual', `Alumne ${studentIndex + 1} de ${data.students.length} · usa les fletxes ← → del teclat per canviar d'alumne`],
     downloads: ['Centre de descàrregues', "Marca una avaluació o fes una comparativa. L'acta, els informes i les gràfiques d'una sola avaluació utilitzen l'última avaluació marcada."],
   }
@@ -944,7 +981,7 @@ function EvaluationSelector({
             type="button"
           >
             <span>{item}</span>
-            {evaluationLabel(item)} avaluació
+            {evaluationName(item)}
           </button>
         ))}
       </div>
@@ -1132,7 +1169,7 @@ function DownloadCenter({
             <p>
               {comparison
                 ? `Comparatives de ${selectedEvaluations.map((item) => `la ${evaluationLabel(item)}`).join(', ').replace(/, ([^,]*)$/, ' i $1')} avaluació. Les gràfiques d'una sola avaluació són de la ${label}.`
-                : 'Per activar les comparatives (2 i 4), marca dues o tres avaluacions a dalt amb «Comparativa».'}
+                : 'Per activar les comparatives (2 i 4), marca dues o més avaluacions a dalt amb «Comparativa».'}
             </p>
           </div>
         </header>
@@ -1242,7 +1279,7 @@ function StudentView({
             .slice(0, 2)}
         </div>
         <div>
-          <span>Fitxa acadèmica · {evaluationLabel(evaluation)} avaluació</span>
+          <span>Fitxa acadèmica · {evaluationName(evaluation)}</span>
           <h2>{student.name}</h2>
           {insight.alerts.length > 0 && (
             <div className="alert-tags">
@@ -1292,7 +1329,7 @@ function StudentView({
 
       <div className="metric-grid">
         <Metric
-          detail={`${evaluationLabel(evaluation)} avaluació`}
+          detail={`${evaluationName(evaluation)}`}
           label="Mitjana personal"
           tone="forest"
           value={formatNumber(average)}
@@ -1398,7 +1435,7 @@ function StudentView({
         subtitle={
           selectedEvaluations.length > 1
             ? `Comparació de ${selectedEvaluations.map(evaluationLabel).join(', ')}`
-            : `Detall de la ${evaluationLabel(evaluation)} avaluació`
+            : `Detall de la ${evaluationName(evaluation)}`
         }
         title="Qualificacions per matèria i avaluació"
       >
@@ -1541,7 +1578,7 @@ function GroupView({
           value={students.length.toString()}
         />
         <Metric
-          detail={`sobre 4 · ${evaluationLabel(evaluation)} avaluació`}
+          detail={`sobre 4 · ${evaluationName(evaluation)}`}
           label="Mitjana del grup"
           tone="blue"
           value={formatNumber(overallMean)}
@@ -1590,7 +1627,7 @@ function GroupView({
       <div className="content-grid">
         <Panel
           exportName={`mitjana-materies-${evaluationLabel(evaluation)}`}
-          subtitle={`Mitjana per matèria · ${evaluationLabel(evaluation)} avaluació`}
+          subtitle={`Mitjana per matèria · ${evaluationName(evaluation)}`}
           title="Rànquing de matèries segons la nota mitjana"
         >
           <HorizontalBars
@@ -1654,7 +1691,7 @@ function GroupView({
 
       <Panel
         exportName={`situacio-alumnat-${evaluationLabel(evaluation)}`}
-        subtitle={`Ordenació segons la mitjana de la ${evaluationLabel(evaluation)} avaluació`}
+        subtitle={`Ordenació segons la mitjana de la ${evaluationName(evaluation)}`}
         title="Situació de l'alumnat"
       >
         <StudentRanking
@@ -1666,7 +1703,7 @@ function GroupView({
 
       <Panel
         exportName={`nivells-materies-${evaluationLabel(evaluation)}`}
-        subtitle={`Alumnes de cada nivell d'assoliment · ${evaluationLabel(evaluation)} avaluació`}
+        subtitle={`Alumnes de cada nivell d'assoliment · ${evaluationName(evaluation)}`}
         title="Nivells d'assoliment per matèria"
       >
         <LevelDistribution data={data} evaluation={evaluation} />
@@ -1674,7 +1711,7 @@ function GroupView({
 
       <Panel
         exportName={`distribucio-suspensos-${evaluationLabel(evaluation)}`}
-        subtitle={`Blocs de suspensos · ${evaluationLabel(evaluation)} avaluació`}
+        subtitle={`Blocs de suspensos · ${evaluationName(evaluation)}`}
         title="Distribució de l'alumnat segons els suspensos"
       >
         <FailDistribution students={students} />
@@ -1726,7 +1763,7 @@ function EvaluationSummaryStrip({
             : (classMean(data, item) ?? 0) - (classMean(data, previous) ?? 0)
         return (
           <article key={item}>
-            <span>{evaluationLabel(item)} avaluació</span>
+            <span>{evaluationName(item)}</span>
             <strong>{formatNumber(classMean(data, item))}</strong>
             <small>
               {fails} suspensos · {noFails} alumnes sense suspensos

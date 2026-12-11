@@ -3256,3 +3256,10 @@ main {
     width: 100%;
   }
 }
+.period-dialog { width: min(28rem, 92vw); max-height: 92dvh; padding: 1.5rem; border: 0; border-radius: 16px; color: inherit; }
+.period-dialog::backdrop { background: rgb(18 40 56 / 55%); }
+.period-dialog h2 { margin: 0; font-size: 1.35rem; }
+.period-dialog label { display: flex; align-items: center; gap: .75rem; padding: .65rem; cursor: pointer; }
+.period-dialog label:has(:checked) { background: #e6f4ee; border-radius: .5rem; }
+.period-dialog input { width: 1.15rem; height: 1.15rem; }
+.period-dialog button:disabled { opacity: .5; }

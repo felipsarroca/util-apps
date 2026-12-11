@@ -1,4 +1,4 @@
-export type EvaluationId = 1 | 2 | 3
+export type EvaluationId = 1 | 2 | 3 | 4
 
 export interface StudentRecord {
   name: string
@@ -16,7 +16,9 @@ export interface EvaluationData {
 
 type CellValue = string | number | boolean | null | undefined
 
-export const evaluationLabel = (evaluation: EvaluationId) => `${evaluation}a`
+export const evaluationLabel = (evaluation: EvaluationId) => evaluation === 4 ? 'final' : `${evaluation}a`
+export const evaluationName = (evaluation: EvaluationId) =>
+  evaluation === 4 ? 'avaluació final' : `${evaluationLabel(evaluation)} avaluació`
 
 /** Llindar de suspens: una qualificació inferior a aquest valor és un NA. */
 export const PASS_MARK = 1.96
@@ -33,8 +35,10 @@ const normaliseText = (value: CellValue) =>
     .toLowerCase()
 
 const parseEvaluation = (value: CellValue): EvaluationId | null => {
-  const match = normaliseText(value).match(/[123]/)
-  return match ? (Number(match[0]) as EvaluationId) : null
+  const text = normaliseText(value)
+  if (/^(?:avaluacio )?final$/.test(text) || text === '4') return 4
+  const match = text.match(/^([123])(?:[aª.]*)?(?:\s*(?:aval\.?|avaluacio))?$/)
+  return match ? Number(match[1]) as EvaluationId : null
 }
 
 const parseGrade = (value: CellValue): number | null => {
@@ -52,6 +56,7 @@ export function parseRows(
   rows: CellValue[][],
   fileName: string,
   sheetName: string,
+  selected: EvaluationId[],
   extraWarnings: string[] = [],
 ): EvaluationData {
   const headerRowIndex = rows.findIndex((row) => row.some(isStudentHeader))
@@ -61,13 +66,14 @@ export function parseRows(
 
   const headers = rows[headerRowIndex]
   const studentColumn = headers.findIndex(isStudentHeader)
-  // Si hi ha una columna titulada «Avaluació» (o «Aval.»), s'utilitza aquesta;
-  // si no, es pren la columna immediatament a la dreta d'«Alumne».
-  const namedEvaluationColumn = headers.findIndex(
-    (cell, index) => index !== studentColumn && /^aval/.test(normaliseText(cell)),
+  let evaluationColumn = headers.findIndex(cell =>
+    /^(?:aval\.?|avaluacio)$/.test(normaliseText(cell)),
   )
-  const evaluationColumn =
-    namedEvaluationColumn >= 0 ? namedEvaluationColumn : studentColumn + 1
+  // Els formats antics poden deixar sense títol la columna del període.
+  if (evaluationColumn < 0 && !cleanText(headers[studentColumn + 1]) &&
+      rows.slice(headerRowIndex + 1).some(row => parseEvaluation(row[studentColumn + 1]))) {
+    evaluationColumn = studentColumn + 1
+  }
   const subjectColumns = headers
     .map((header, index) => ({ header: cleanText(header), index }))
     .filter(
@@ -81,16 +87,25 @@ export function parseRows(
 
   const warnings = [...extraWarnings]
   const studentMap = new Map<string, StudentRecord>()
+  let position = 0
   let currentStudent = ''
   let invalidGrades = 0
   let duplicateRows = 0
 
   rows.slice(headerRowIndex + 1).forEach((row) => {
     const studentCell = cleanText(row[studentColumn])
-    if (studentCell) currentStudent = studentCell
-
-    const evaluation = parseEvaluation(row[evaluationColumn])
-    if (!currentStudent || !evaluation) return
+    if (!row.some(cell => cleanText(cell))) return
+    if (studentCell && studentCell !== currentStudent) {
+      currentStudent = studentCell
+      position = 0
+    }
+    if (!currentStudent) return
+    const period = row[evaluationColumn]
+    const evaluation = cleanText(period) ? parseEvaluation(period) : selected[position]
+    if (!evaluation || !selected.includes(evaluation)) {
+      throw new Error("Les files del fitxer no coincideixen amb les avaluacions marcades. Revisa la selecció.")
+    }
+    position = selected.indexOf(evaluation) + 1
 
     const grades = subjectColumns.map(({ index }) => {
       const grade = parseGrade(row[index])
@@ -128,7 +143,7 @@ export function parseRows(
     )
   }
 
-  const evaluations = ([1, 2, 3] as EvaluationId[]).filter((evaluation) =>
+  const evaluations = selected.filter((evaluation) =>
     students.some((student) => student.evaluations[evaluation]),
   )
 
@@ -142,7 +157,7 @@ export function parseRows(
   }
 }
 
-export async function parseWorkbook(file: File): Promise<EvaluationData> {
+export async function parseWorkbook(file: File, selected: EvaluationId[]): Promise<EvaluationData> {
   const XLSX = await import('xlsx')
   const buffer = await file.arrayBuffer()
   const workbook = XLSX.read(buffer, { type: 'array', cellStyles: false })
@@ -177,7 +192,7 @@ export async function parseWorkbook(file: File): Promise<EvaluationData> {
     )
   }
 
-  return parseRows(readSheet(sheetName), file.name, sheetName, warnings)
+  return parseRows(readSheet(sheetName), file.name, sheetName, selected, warnings)
 }
 
 export const validGrades = (grades?: Array<number | null>) =>
@@ -391,7 +406,7 @@ export function studentInsight(
     alerts.push({
       kind: 'incomplet',
       label: 'Sense notes',
-      detail: `No té qualificacions a la ${evaluation}a avaluació.`,
+      detail: `No té qualificacions a ${evaluation === 4 ? 'l’' : 'la '}${evaluationName(evaluation)}.`,
       tone: 'neutral',
     })
   }
@@ -459,7 +474,7 @@ export function studentInsight(
     alerts.push({
       kind: 'nou-alumne',
       label: 'Sense dades anteriors',
-      detail: `No té qualificacions a la ${previous}a avaluació.`,
+      detail: `No té qualificacions a ${previous === 4 ? 'l’' : 'la '}${evaluationName(previous)}.`,
       tone: 'neutral',
     })
   }
@@ -527,13 +542,13 @@ export function juntaSummaryText(
 
   const lines: string[] = []
   lines.push(
-    `Resum de la ${evaluation}a avaluació · ${plural(total, 'alumne', 'alumnes')} · ${plural(data.subjects.length, 'matèria', 'matèries')}`,
+    `Resum de ${evaluation === 4 ? 'l’' : 'la '}${evaluationName(evaluation)} · ${plural(total, 'alumne', 'alumnes')} · ${plural(data.subjects.length, 'matèria', 'matèries')}`,
   )
   lines.push('')
   lines.push(
     `• Mitjana del grup: ${formatNumber(groupMean)} sobre 4` +
       (previous && previousGroupMean !== null && groupMean !== null
-        ? ` (${formatSigned(groupMean - previousGroupMean)} respecte de la ${previous}a avaluació).`
+        ? ` (${formatSigned(groupMean - previousGroupMean)} respecte de ${previous === 4 ? 'l’' : 'la '}${evaluationName(previous)}).`
         : '.'),
   )
   lines.push(

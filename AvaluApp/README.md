@@ -34,7 +34,7 @@ Tot el processament es fa localment al navegador.
 - Mitjanes i suspensos per matèria.
 - Nombre d'alumnes sense cap suspens.
 - Evolució de les mitjanes entre avaluacions.
-- Comparació de dues o tres avaluacions seleccionades.
+- Comparació de dues o més avaluacions seleccionades.
 - Canvis individuals respecte de l'avaluació anterior seleccionada.
 - Gràfiques generals equivalents als informes de referència.
 
@@ -114,8 +114,10 @@ l'ajuda de la pantalla inicial es pot baixar una plantilla.
 El full ha de contenir:
 
 - Una columna titulada exactament `Alumne`.
-- Una columna amb l'avaluació (`1a`, `2a` o `3a`). Si es titula `Avaluació`
-  pot estar a qualsevol lloc; si no, ha d'estar just a la dreta d'`Alumne`.
+- En carregar el fitxer, marca les avaluacions que conté (1a, 2a, 3a o final).
+  Sense columna d’avaluació, les files consecutives de cada alumne corresponen
+  als períodes marcats en ordre cronològic. Si hi ha una columna `Avaluació`
+  o `Aval.`, es llegeix el període indicat a cada fila.
 - Una columna per cada matèria.
 
 Exemple:
@@ -246,7 +248,7 @@ AvaluApp/
 - Només es llegeix un full del llibre Excel.
 - Els acords i missatges no es poden tornar a carregar des de l'Excel exportat.
 - L'escala de qualificacions és de 0 a 4.
-- S'admeten com a màxim tres avaluacions.
+- S'admeten com a màxim quatre avaluacions.
 - La qualitat i l'estructura dels informes depenen que els noms de les
   matèries siguin breus i entenedors.
 

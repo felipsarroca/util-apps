@@ -8,6 +8,7 @@ import {
   type EvaluationId,
   classMean,
   evaluationLabel,
+  evaluationName,
   formatGrade,
   formatNumber,
   gradeLevel,
@@ -129,7 +130,7 @@ export function GroupedSubjectChart({
   evaluations: EvaluationId[]
   metric: 'mean' | 'fails'
 }) {
-  const colors = ['#467b9e', '#d89a2b', '#23735b']
+  const colors = ['#467b9e', '#d89a2b', '#23735b', '#875494']
   const allStats = evaluations.map((evaluation) => ({
     evaluation,
     stats: subjectStats(data, evaluation),
@@ -724,7 +725,7 @@ export function MultiRadarChart({
   const size = 420
   const center = size / 2
   const radius = 145
-  const colors = ['#467b9e', '#d89a2b', '#23735b']
+  const colors = ['#467b9e', '#d89a2b', '#23735b', '#875494']
   const point = (index: number, value: number) => {
     const angle = (Math.PI * 2 * index) / labels.length - Math.PI / 2
     const distance = (value / 4) * radius
@@ -788,7 +789,7 @@ export function MultiRadarChart({
         {evaluations.map((evaluation, index) => (
           <span key={evaluation}>
             <i style={{ background: colors[index] }} />
-            {evaluationLabel(evaluation)} avaluació
+            {evaluationName(evaluation)}
           </span>
         ))}
       </div>

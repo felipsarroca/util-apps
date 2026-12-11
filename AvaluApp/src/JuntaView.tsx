@@ -9,6 +9,7 @@ import {
   RISK_FAILS,
   classMean,
   evaluationLabel,
+  evaluationName,
   formatGrade,
   formatNumber,
   formatSigned,
@@ -126,7 +127,7 @@ export function JuntaView({
             <div>
               <h2>Resum per a l'acta</h2>
               <p>
-                Text generat a partir de les dades de la {evaluationLabel(evaluation)} avaluació
+                Text generat a partir de les dades de la {evaluationName(evaluation)}
                 {previous ? ` comparada amb la ${evaluationLabel(previous)}` : ''}. Copia'l i
                 completa'l amb els acords.
               </p>
@@ -418,7 +419,7 @@ export function JuntaPrintPages({
               <h2>{heading}</h2>
             </div>
             <strong>
-              {evaluationLabel(evaluation)} avaluació
+              {evaluationName(evaluation)}
               {chunks.length > 1 ? ` · ${pageIndex + 1}/${chunks.length}` : ''}
             </strong>
           </header>
