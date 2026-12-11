@@ -345,7 +345,7 @@ export function LineSvg({
       </svg>
       <div className="chart-legend">
         {lines.map((line) => (
-          <span key={line.name}>
+          <span key={line.name} data-series-color={line.color}>
             <i style={{ background: line.color }} />
             {line.name}
           </span>
@@ -676,7 +676,7 @@ function RadarPlot({ subjects, indices, series, threshold = false }: {
         {threshold && <circle className="radar-threshold" cx={center} cy={center} r={PASS_MARK * radius / 4} />}
       </svg>
       <div className="chart-legend">
-        {series.map(item => <span key={item.label}><i style={{ background: item.color }} />{item.label}</span>)}
+        {series.map(item => <span key={item.label} data-series-color={item.color}><i style={{ background: item.color }} />{item.label}</span>)}
         {threshold && <span><i className="dashed" />Llindar d'assoliment (1,96)</span>}
       </div>
     </div>

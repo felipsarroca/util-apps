@@ -240,6 +240,21 @@ export async function downloadSvgPagesPdf(
       undefined,
       'FAST',
     )
+    const entries = Array.from(elements[index].querySelectorAll<HTMLElement>('[data-series-color]'))
+    if (entries.length) {
+      pdf.setFontSize(10)
+      const gap = 6
+      const widths = entries.map(entry => 7 + pdf.getTextWidth(entry.textContent ?? ''))
+      const total = widths.reduce((sum, width) => sum + width, 0) + gap * (entries.length - 1)
+      let x = (pageWidth - total) / 2
+      const y = 32 + (availableHeight + height) / 2 + 5
+      entries.forEach((entry, i) => {
+        pdf.setFillColor(entry.dataset.seriesColor!)
+        pdf.roundedRect(x, y - 2.5, 5, 2.5, 0.6, 0.6, 'F')
+        pdf.text(entry.textContent ?? '', x + 7, y)
+        x += widths[i] + gap
+      })
+    }
   }
 
   pdf.save(`${safeName(fileName)}.pdf`)
