@@ -614,187 +614,100 @@ export function FailDistribution({
   )
 }
 
-export function RadarChart({
-  labels,
-  primary,
-  primaryLabel = 'Alumne',
-  secondary,
-}: {
-  labels: string[]
-  primary: Array<number | null>
-  primaryLabel?: string
-  secondary?: Array<number | null>
+interface RadarSeries {
+  label: string
+  color: string
+  values: Array<number | null>
+}
+
+function RadarPlot({ subjects, indices, series, threshold = false }: {
+  subjects: string[]
+  indices: number[]
+  series: RadarSeries[]
+  threshold?: boolean
 }) {
   const size = 420
   const center = size / 2
   const radius = 145
-  const point = (index: number, value: number) => {
-    const angle = (Math.PI * 2 * index) / labels.length - Math.PI / 2
-    const distance = (value / 4) * radius
-    return [
-      center + Math.cos(angle) * distance,
-      center + Math.sin(angle) * distance,
-    ]
+  const point = (axis: number, grade: number) => {
+    const angle = 2 * Math.PI * axis / indices.length - Math.PI / 2
+    return [center + Math.cos(angle) * radius * grade / 4, center + Math.sin(angle) * radius * grade / 4]
   }
-  const polygon = (values: Array<number | null>) =>
-    labels
-      .map((_, index) => point(index, values[index] ?? 0).join(','))
-      .join(' ')
-
+  if (!indices.length) return (
+    <div className="radar-wrap"><svg viewBox="0 0 420 150" aria-label="Sense qualificacions numèriques">
+      <text x="210" y="75" textAnchor="middle">Sense qualificacions numèriques</text>
+    </svg></div>
+  )
   return (
     <div className="radar-wrap">
       <svg aria-label="Gràfic de radar per matèries" viewBox={`0 0 ${size} ${size}`}>
-        {[1, 2, 3, 4].map((level) => (
-          <polygon
-            className="radar-grid"
-            key={level}
-            points={labels
-              .map((_, index) => point(index, level).join(','))
-              .join(' ')}
-          />
+        {[1, 2, 3, 4].map(level => (
+          <polygon key={level} className="radar-grid"
+            points={indices.map((_, axis) => point(axis, level).join(',')).join(' ')} />
         ))}
-        {labels.map((label, index) => {
-          const [lineX, lineY] = point(index, 4)
-          const [textX, textY] = point(index, 4.55)
-          return (
-            <g key={label}>
-              <line
-                className="radar-axis"
-                x1={center}
-                x2={lineX}
-                y1={center}
-                y2={lineY}
-              />
-              <text
-                className="radar-label"
-                textAnchor="middle"
-                x={textX}
-                y={textY + 4}
-              >
-                {label.length > 10 ? `${label.slice(0, 9)}…` : label}
-              </text>
-            </g>
-          )
+        {indices.map((index, axis) => {
+          const label = subjects[index]
+          const [x, y] = point(axis, 4)
+          const [textX, textY] = point(axis, 4.55)
+          return <g key={index}>
+            <line className="radar-axis" x1={center} y1={center} x2={x} y2={y} />
+            <text className="radar-label" textAnchor="middle" x={textX} y={textY + 4}>
+              {label.length > 10 ? `${label.slice(0, 9)}…` : label}
+            </text>
+          </g>
         })}
-        {secondary && (
-          <polygon className="radar-secondary" points={polygon(secondary)} />
-        )}
-        <polygon className="radar-primary" points={polygon(primary)} />
-        {labels.map((label, index) =>
-          primary[index] === null || primary[index] === undefined ? null : (
-            <circle
-              className="radar-dot"
-              cx={point(index, primary[index] ?? 0)[0]}
-              cy={point(index, primary[index] ?? 0)[1]}
-              key={label}
-              r="4"
-            />
-          ),
-        )}
-        <circle className="radar-threshold" cx={center} cy={center} r={(PASS_MARK / 4) * radius} />
+        {series.map(({ label, color, values }) => {
+          const points = indices.map((index, axis) =>
+            Number.isFinite(values[index]) ? point(axis, values[index]!) : null)
+          const complete = points.every(p => p !== null)
+          return <g key={label} stroke={color}>
+            {complete && <polygon points={points.map(p => p.join(',')).join(' ')}
+              fill={color} fillOpacity=".13" strokeWidth="3" />}
+            {points.map((p, axis) => {
+              if (!p) return null
+              const next = points[(axis + 1) % points.length]
+              return <g key={axis}>
+                {!complete && next && <line x1={p[0]} y1={p[1]} x2={next[0]} y2={next[1]} strokeWidth="3" />}
+                <circle cx={p[0]} cy={p[1]} r="3.5" fill={color}><title>{subjects[indices[axis]]} · {label} · {formatNumber(values[indices[axis]])}</title></circle>
+              </g>
+            })}
+          </g>
+        })}
+        {threshold && <circle className="radar-threshold" cx={center} cy={center} r={PASS_MARK * radius / 4} />}
       </svg>
       <div className="chart-legend">
-        <span>
-          <i style={{ background: '#1f77b4' }} />
-          {primaryLabel}
-        </span>
-        {secondary && (
-          <span>
-            <i style={{ background: '#ff7f0e' }} />
-            Mitjana del grup
-          </span>
-        )}
-        <span>
-          <i className="dashed" />
-          Llindar d'assoliment (1,96)
-        </span>
+        {series.map(item => <span key={item.label}><i style={{ background: item.color }} />{item.label}</span>)}
+        {threshold && <span><i className="dashed" />Llindar d'assoliment (1,96)</span>}
       </div>
     </div>
   )
 }
 
-export function MultiRadarChart({
-  evaluations,
-  labels,
-  student,
-}: {
+export function RadarChart({ labels, primary, primaryLabel = 'Alumne', secondary }: {
+  labels: string[]
+  primary: Array<number | null>
+  primaryLabel?: string
+  secondary?: Array<number | null>
+}) {
+  const indices = labels.flatMap((_, i) => Number.isFinite(primary[i]) ? [i] : [])
+  const series = [
+    ...(secondary ? [{ label: 'Mitjana del grup', color: '#ff7f0e', values: secondary }] : []),
+    { label: primaryLabel, color: '#1f77b4', values: primary },
+  ]
+  return <RadarPlot subjects={labels} indices={indices} series={series} threshold />
+}
+
+export function MultiRadarChart({ evaluations, labels, student }: {
   evaluations: EvaluationId[]
   labels: string[]
   student: EvaluationData['students'][number]
 }) {
-  const size = 420
-  const center = size / 2
-  const radius = 145
   const colors = ['#467b9e', '#d89a2b', '#23735b', '#875494']
-  const point = (index: number, value: number) => {
-    const angle = (Math.PI * 2 * index) / labels.length - Math.PI / 2
-    const distance = (value / 4) * radius
-    return [
-      center + Math.cos(angle) * distance,
-      center + Math.sin(angle) * distance,
-    ]
-  }
-
-  return (
-    <div className="radar-wrap">
-      <svg
-        aria-label="Comparativa de perfil per matèries"
-        viewBox={`0 0 ${size} ${size}`}
-      >
-        {[1, 2, 3, 4].map((level) => (
-          <polygon
-            className="radar-grid"
-            key={level}
-            points={labels
-              .map((_, index) => point(index, level).join(','))
-              .join(' ')}
-          />
-        ))}
-        {labels.map((label, index) => {
-          const [lineX, lineY] = point(index, 4)
-          const [textX, textY] = point(index, 4.55)
-          return (
-            <g key={label}>
-              <line
-                className="radar-axis"
-                x1={center}
-                x2={lineX}
-                y1={center}
-                y2={lineY}
-              />
-              <text
-                className="radar-label"
-                textAnchor="middle"
-                x={textX}
-                y={textY + 4}
-              >
-                {label.length > 10 ? `${label.slice(0, 9)}…` : label}
-              </text>
-            </g>
-          )
-        })}
-        {evaluations.map((evaluation, colorIndex) => (
-          <polygon
-            fill={`${colors[colorIndex]}22`}
-            key={evaluation}
-            points={(student.evaluations[evaluation] ?? [])
-              .map((value, index) => point(index, value ?? 0).join(','))
-              .join(' ')}
-            stroke={colors[colorIndex]}
-            strokeWidth="3"
-          />
-        ))}
-      </svg>
-      <div className="chart-legend">
-        {evaluations.map((evaluation, index) => (
-          <span key={evaluation}>
-            <i style={{ background: colors[index] }} />
-            {evaluationName(evaluation)}
-          </span>
-        ))}
-      </div>
-    </div>
-  )
+  const series = evaluations.map((evaluation, i) => ({
+    label: evaluationName(evaluation), color: colors[i], values: student.evaluations[evaluation] ?? [],
+  }))
+  const indices = labels.flatMap((_, i) => series.some(item => Number.isFinite(item.values[i])) ? [i] : [])
+  return <RadarPlot subjects={labels} indices={indices} series={series} />
 }
 
 export function SubjectEvolutionExplorer({
@@ -809,14 +722,18 @@ export function SubjectEvolutionExplorer({
   const [subjectIndex, setSubjectIndex] = useState(0)
   const student = data.students.find((item) => item.name === studentName)
   if (!student) return null
-  const selectedSubject = data.subjects[subjectIndex]
+  const available = data.subjects.flatMap((subject, index) =>
+    evaluations.some(id => Number.isFinite(student.evaluations[id]?.[index])) ? [{ subject, index }] : [])
+  if (!available.length) return <p>Sense qualificacions numèriques</p>
+  const active = available.find(item => item.index === subjectIndex) ?? available[0]
+  const selectedSubject = active.subject
 
   return (
     <div className="subject-explorer">
       <div className="subject-selector" aria-label="Selecciona una matèria">
-        {data.subjects.map((subject, index) => (
+        {available.map(({ subject, index }) => (
           <button
-            className={index === subjectIndex ? 'active' : ''}
+            className={index === active.index ? 'active' : ''}
             key={subject}
             onClick={() => setSubjectIndex(index)}
             type="button"
@@ -837,14 +754,14 @@ export function SubjectEvolutionExplorer({
               color: '#23735b',
               name: student.name,
               values: evaluations.map(
-                (item) => student.evaluations[item]?.[subjectIndex] ?? null,
+                (item) => student.evaluations[item]?.[active.index] ?? null,
               ),
             },
             {
               color: '#d89a2b',
               name: 'Mitjana del grup',
               values: evaluations.map(
-                (item) => subjectStats(data, item)[subjectIndex]?.mean ?? null,
+                (item) => subjectStats(data, item)[active.index]?.mean ?? null,
               ),
             },
           ]}
