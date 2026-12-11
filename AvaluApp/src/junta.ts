@@ -33,7 +33,7 @@ export function juntaWorkbook(
   ]
   const studentRows = insights.map((item) => [
     item.name,
-    ...item.grades.map((grade) => grade),
+    ...item.grades.map((grade, index) => item.student.notTaken?.[evaluation]?.includes(index) ? 'NC' : grade),
     round(item.mean),
     ...(previous ? [round(item.delta)] : []),
     item.mean === null ? null : item.failSubjects.length,

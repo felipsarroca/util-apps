@@ -3263,3 +3263,7 @@ main {
 .period-dialog label:has(:checked) { background: #e6f4ee; border-radius: .5rem; }
 .period-dialog input { width: 1.15rem; height: 1.15rem; }
 .period-dialog button:disabled { opacity: .5; }
+.import-notices { position: relative; width: fit-content; max-width: 100%; }
+.import-notices summary { display: flex; align-items: center; gap: .4rem; width: fit-content; padding: .4rem .65rem; border: 1px solid #d5bb72; border-radius: .6rem; background: #fff8df; color: #594211; cursor: pointer; font-weight: 650; }
+.import-notices summary::-webkit-details-marker { display: none; }
+.import-notices ul { margin: .4rem 0; padding: .65rem .8rem .65rem 1.8rem; max-width: 30rem; background: #fff9e8; border-radius: .5rem; color: #493609; }

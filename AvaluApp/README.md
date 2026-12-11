@@ -136,6 +136,7 @@ AvaluApp manté aquest nom per a les files següents fins que en troba un de nou
 - S'accepten nombres reals d'Excel.
 - S'accepten decimals escrits amb coma, com `2,3`.
 - S'accepten decimals escrits amb punt, com `2.3`.
+- El codi `nc` de Clickedu es mostra com a **NC** («No cursa») i queda exclòs de les mitjanes i dels avisos de notes pendents.
 - Les cel·les buides s'ignoren i no compten com a zero.
 - Les qualificacions vàlides han d'estar entre `0` i `4`.
 - Els valors fora d'aquest interval s'ignoren i generen un avís.
@@ -162,7 +163,7 @@ AvaluApp funciona íntegrament al navegador:
   l'app avisa abans de tancar-la. Per conservar-los, baixa la graella en
   Excel.
 - No hi ha base de dades ni sistema d'usuaris.
-- Els hipervincles i identificadors interns de l'Excel s'ignoren.
+- El botó del triangle groc desplega els avisos d’importació, com els hipervincles ignorats. Si una fila no concorda amb les avaluacions marcades, el detall indica el full, la fila i la selecció actual.
 
 Tot i això, es recomana anonimitzar sempre l'alumnat abans de carregar el
 fitxer, especialment si l'aplicació s'utilitza en un ordinador compartit.

@@ -855,13 +855,15 @@ export function SubjectEvolutionExplorer({
 }
 
 export function GradeBadge({
+  notTaken,
   showLevel = false,
   value,
 }: {
+  notTaken?: boolean
   showLevel?: boolean
   value: number | null
 }) {
-  if (value === null) return <span className="grade-badge empty">—</span>
+  if (value === null) return <span className="grade-badge empty" title={notTaken ? "No cursa" : undefined}>{notTaken ? "NC" : "—"}</span>
   const level = gradeLevel(value)
   return (
     <span

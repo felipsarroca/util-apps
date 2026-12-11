@@ -315,10 +315,10 @@ function App() {
       </header>
 
       <main>
+        {error && !pendingFile && <ImportNotices messages={[error]} failed />}
         {!data ? (
           <Welcome
             dragging={dragging}
-            error={error}
             loading={loading}
             onDemo={() => openData(createDemoData())}
             onDragEnter={() => setDragging(true)}
@@ -359,7 +359,7 @@ function App() {
               {id === 4 ? 'Avaluació final' : evaluationName(id)}
             </label>
           ))}
-          {error && <p role="alert" className="error-message">{error}</p>}
+          {error && <ImportNotices messages={[error]} failed />}
           <footer className="modal-actions">
             <button type="button" className="secondary" disabled={loading} onClick={() => { setPendingFile(null); setError('') }}>Cancel·la</button>
             <button type="button" className="primary" disabled={!periods.length || loading} onClick={confirmImport}>
@@ -412,9 +412,24 @@ function App() {
   )
 }
 
+function ImportNotices({ messages, failed = false }: { messages: string[]; failed?: boolean }) {
+  const label = failed ? 'Importació fallida' : `${messages.length} ${messages.length === 1 ? 'avís' : 'avisos'}`
+  return (
+    <details className="import-notices">
+      <summary aria-label={`${label}. Detalls de la importació`} title="Detalls de la importació">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2 23 21H1Z" fill="#ffd45c" stroke="#725313" strokeLinejoin="round" />
+          <path d="M12 8v6m0 2v2" stroke="#493609" strokeWidth="2" />
+        </svg>
+        {label}
+      </summary>
+      <ul>{messages.map(message => <li key={message}>{message}</li>)}</ul>
+    </details>
+  )
+}
+
 function Welcome({
   dragging,
-  error,
   loading,
   onDemo,
   onDragEnter,
@@ -424,7 +439,6 @@ function Welcome({
   onOpen,
 }: {
   dragging: boolean
-  error: string
   loading: boolean
   onDemo: () => void
   onDragEnter: () => void
@@ -488,7 +502,7 @@ function Welcome({
             Prova-ho amb dades d'exemple
           </button>
         </div>
-        {error && <div className="error-message">{error}</div>}
+        
       </div>
 
     </section>
@@ -757,6 +771,7 @@ function Dashboard({
                 </div>
               </div>
             )}
+            {data.warnings.length > 0 && <ImportNotices key={data.fileName} messages={data.warnings} />}
             <EvaluationSelector
               available={data.evaluations}
               selected={singleEvaluation ? [evaluation] : selectedEvaluations}
@@ -779,13 +794,6 @@ function Dashboard({
           )}
         </div>
       </div>
-
-      {data.warnings.length > 0 && (
-        <div className="warning">
-          <strong>Fitxer processat amb avisos</strong>
-          {data.warnings.join(' ')}
-        </div>
-      )}
 
       {view === 'downloads' && (
         <DownloadCenter
@@ -1471,7 +1479,7 @@ function StudentView({
                       <td key={item}>
                         <GradeBadge
                           showLevel
-                          value={student.evaluations[item]?.[index] ?? null}
+                          notTaken={student.notTaken?.[item]?.includes(index)} value={student.evaluations[item]?.[index] ?? null}
                         />
                       </td>
                     ))}

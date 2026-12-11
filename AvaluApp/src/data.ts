@@ -2,6 +2,7 @@ export type EvaluationId = 1 | 2 | 3 | 4
 
 export interface StudentRecord {
   name: string
+  notTaken?: Partial<Record<EvaluationId, number[]>>
   evaluations: Partial<Record<EvaluationId, Array<number | null>>>
 }
 
@@ -92,7 +93,7 @@ export function parseRows(
   let invalidGrades = 0
   let duplicateRows = 0
 
-  rows.slice(headerRowIndex + 1).forEach((row) => {
+  rows.slice(headerRowIndex + 1).forEach((row, offset) => {
     const studentCell = cleanText(row[studentColumn])
     if (!row.some(cell => cleanText(cell))) return
     if (studentCell && studentCell !== currentStudent) {
@@ -103,7 +104,14 @@ export function parseRows(
     const period = row[evaluationColumn]
     const evaluation = cleanText(period) ? parseEvaluation(period) : selected[position]
     if (!evaluation || !selected.includes(evaluation)) {
-      throw new Error("Les files del fitxer no coincideixen amb les avaluacions marcades. Revisa la selecció.")
+      const rowNumber = headerRowIndex + offset + 2
+      const selection = selected.map(evaluationLabel).join(', ')
+      const cause = !cleanText(period)
+        ? "hi ha més files per a aquest alumne que avaluacions marcades"
+        : evaluation
+          ? `hi consta «${evaluationName(evaluation)}»`
+          : `no es reconeix el període «${cleanText(period)}»`
+      throw new Error(`Fila ${rowNumber} del full «${sheetName}»: ${cause}. Selecció actual: ${selection}. Revisa la selecció o la fila indicada.`)
     }
     position = selected.indexOf(evaluation) + 1
 
@@ -116,13 +124,18 @@ export function parseRows(
       return grade
     })
 
-    if (!grades.some((grade) => grade !== null)) return
+    const notTaken = subjectColumns.flatMap(({ index }, subjectIndex) =>
+      normaliseText(row[index]) === 'nc' ? [subjectIndex] : [],
+    )
+    if (!grades.some((grade) => grade !== null) && !notTaken.length) return
 
-    const student = studentMap.get(currentStudent) ?? {
+    const student: StudentRecord = studentMap.get(currentStudent) ?? {
       name: currentStudent,
       evaluations: {},
     }
     if (student.evaluations[evaluation]) duplicateRows += 1
+    student.notTaken ??= {}
+    student.notTaken[evaluation] = notTaken
     student.evaluations[evaluation] = grades
     studentMap.set(currentStudent, student)
   })
@@ -169,6 +182,7 @@ export async function parseWorkbook(file: File, selected: EvaluationId[]): Promi
     XLSX.utils.sheet_to_json<CellValue[]>(workbook.Sheets[name], {
       header: 1,
       raw: true,
+      range: 0,
       defval: null,
     })
 
@@ -377,7 +391,7 @@ export function studentInsight(
     const grade = grades[index] ?? null
     const before = previousGrades?.[index] ?? null
     if (grade === null) {
-      if (student.evaluations[evaluation]) missing.push(subject)
+      if (student.evaluations[evaluation] && !student.notTaken?.[evaluation]?.includes(index)) missing.push(subject)
       return
     }
     if (grade < PASS_MARK) {

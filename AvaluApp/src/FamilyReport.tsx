@@ -103,7 +103,7 @@ export function FamilyReportPage({
                 <td>{subject}</td>
                 {evaluations.map((item) => (
                   <td key={item}>
-                    <GradeBadge showLevel value={student.evaluations[item]?.[index] ?? null} />
+                    <GradeBadge showLevel notTaken={student.notTaken?.[item]?.includes(index)} value={student.evaluations[item]?.[index] ?? null} />
                   </td>
                 ))}
                 {previous && (

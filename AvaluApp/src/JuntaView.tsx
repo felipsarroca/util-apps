@@ -285,11 +285,11 @@ export function JuntaView({
                         <td
                           className={`grade-cell ${level?.tone ?? 'empty'}`}
                           key={subject}
-                          title={`${subject}: ${formatGrade(grade)}${level ? ` (${level.code})` : ''}${
+                          title={`${subject}: ${item.student.notTaken?.[evaluation]?.includes(index) ? 'No cursa' : formatGrade(grade)}${level ? ` (${level.code})` : ''}${
                             before !== null ? ` · abans ${formatGrade(before)}` : ''
                           }`}
                         >
-                          {formatGrade(grade)}
+                          {item.student.notTaken?.[evaluation]?.includes(index) ? 'NC' : formatGrade(grade)}
                           {change !== 0 && (
                             <i className={change > 0 ? 'up' : 'down'}>{change > 0 ? '▲' : '▼'}</i>
                           )}
@@ -444,7 +444,7 @@ export function JuntaPrintPages({
                     const grade = item.grades[index] ?? null
                     return (
                       <td className={`grade-cell ${gradeLevel(grade)?.tone ?? 'empty'}`} key={subject}>
-                        {formatGrade(grade)}
+                        {item.student.notTaken?.[evaluation]?.includes(index) ? 'NC' : formatGrade(grade)}
                       </td>
                     )
                   })}
