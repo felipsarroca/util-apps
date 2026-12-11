@@ -26,6 +26,7 @@ const call = async (user: string, method: 'GET' | 'POST', url: string, payload?:
 }
 const state = async (user: string) => (await call(user, 'GET', '/api/state')).body as { session: { role: string; studentId?: string; groups?: string[] }; state: DemoState }
 const op = (user: string, name: string, ...args: unknown[]) => call(user, 'POST', '/api/ops', { name, args })
+const draft = (user: string, answers: Answers) => call(user, 'POST', '/api/ops', { name: 'saveDraft', args: [EM, answers], compact: true })
 const one = async <T,>(sql: string, p: unknown[] = []) => (await db.query<T>(sql, p)).rows[0]
 
 beforeAll(async () => {
@@ -75,6 +76,11 @@ describe('servidor d’«Em miro»', () => {
     const answers = fullAnswers(s)
     const [firstKey] = Object.keys(answers)
     expect((await op('e01', 'saveDraft', EM, { [firstKey]: answers[firstKey] })).status).toBe(200)
+    const saved = await draft('e01', { [firstKey]: answers[firstKey] })
+    expect(saved).toEqual({ status: 200, body: { result: null } })
+    expect((await state('e01')).state.responses[0].answers).toEqual({ [firstKey]: answers[firstKey] })
+    expect((await state('e02')).state.responses).toEqual([])
+    expect((await draft('p1', {})).status).toBe(403)
     expect(await one('select status, revision from responses')).toEqual({ status: 'EN_CURS', revision: 0 })
     const half = await op('e01', 'submitResponse', EM, { [firstKey]: answers[firstKey] })
     expect(half.status).toBe(409)
@@ -82,6 +88,8 @@ describe('servidor d’«Em miro»', () => {
     const ok = await op('e01', 'submitResponse', EM, answers)
     expect(ok.status).toBe(200)
     expect(ok.body.state.responses[0]).toMatchObject({ studentId: 'e01', status: 'LLIURADA', revision: 1 })
+    expect((await draft('e01', answers)).status).toBe(200)
+    expect((await state('e01')).state.responses[0]).toMatchObject({ status: 'LLIURADA', revision: 1 })
     expect((await one<{ n: number }>('select count(*)::int as n from response_revisions'))!.n).toBe(1)
     // Un alumne no pot fer res més que respondre, ni respondre per un altre curs.
     expect((await op('e01', 'addClassGroup', '2ESO', 'B')).status).toBe(403)
@@ -99,6 +107,7 @@ describe('servidor d’«Em miro»', () => {
     expect(x.state.responses).toEqual([])
     expect((await op('xavier', 'setCampaignStatus', EM, 'TANCADA')).status).toBe(403)
     expect((await op('marta', 'setCampaignStatus', EM, 'TANCADA')).status).toBe(200)
+    expect((await draft('e01', {})).status).toBe(403)
     expect((await one<{ status: string }>('select status from campaigns where id = $1', [EM]))!.status).toBe('TANCADA')
     expect((await op('marta', 'saveDraft', EM, {})).status).toBe(403)
   })

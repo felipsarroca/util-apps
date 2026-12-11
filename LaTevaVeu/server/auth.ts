@@ -36,7 +36,7 @@ export interface Actor {
   name: string
   roles: Set<Role>
   /** Només per a l'alumnat. */
-  student?: { id: string; gradeId: GradeId; group: string; electives: string[] }
+  student?: { id: string; enrollmentId: string; gradeId: GradeId; group: string; electives: string[] }
 }
 
 /**
@@ -68,7 +68,7 @@ export async function resolveActor(db: Db, id: Identity, yearId: string): Promis
     const actor: Actor = { userId: user.id, email: id.email, name: student?.name ?? user.display_name, roles }
     if (student) {
       const electives = (await q.query<{ subject_id: string }>('select subject_id from student_subjects where enrollment_id = $1', [student.enrollment_id])).rows.map((r) => r.subject_id)
-      actor.student = { id: student.id, gradeId: student.grade_id, group: student.label, electives }
+      actor.student = { id: student.id, enrollmentId: student.enrollment_id, gradeId: student.grade_id, group: student.label, electives }
     } else if (!roles.size) throw forbidden('Encara no tens accés. Si ets de l’escola, avisa la persona administradora.')
     return actor
   })

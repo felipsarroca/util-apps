@@ -26,50 +26,55 @@ const day = (col: string) => `to_char(${col}, 'YYYY-MM-DD')`
 const iso = (d: Date | string | null | undefined) => (d ? new Date(d).toISOString() : undefined)
 export const DEFAULT_MODULES: Modules = { emMiro: true, etVeig: true }
 
-export async function loadState(q: Queryable, yearId: string): Promise<{ state: DemoState; ids: Ids }> {
+export async function loadState(q: Queryable, yearId: string, student?: Actor['student']): Promise<{ state: DemoState; ids: Ids }> {
+  const none = { rows: [] as never[] }
+  const gradeParams = student ? [yearId, student.gradeId] : [yearId]
+  const gradeFilter = student ? ' and grade_id = $2' : ''
   const [subjects, gradeSubjects, scales, fbScales, templates, groups, students, electives, guardians, users, roles, tutor, campaigns, responses, assignments, settings, audit, forms, fbCampaigns] =
     await Promise.all([
       q.query<{ id: string; short_name: string; long_name: string; hue: number; active: boolean }>('select * from subjects order by id'),
-      q.query<{ grade_id: GradeId; subject_id: string; sort: number; optional: boolean; active: boolean }>('select * from grade_subjects where year_id = $1', [yearId]),
+      q.query<{ grade_id: GradeId; subject_id: string; sort: number; optional: boolean; active: boolean }>(`select * from grade_subjects where year_id = $1${gradeFilter}`, gradeParams),
       q.query<{ id: string; name: string; allow_na: boolean; options: Scale['options'] }>('select * from answer_scales order by id'),
-      q.query<{ id: string; name: string; na_label: string; options: Scale['options'] }>('select * from feedback_scales order by id'),
+      student ? none : q.query<{ id: string; name: string; na_label: string; options: Scale['options'] }>('select * from feedback_scales order by id'),
       q.query<{ id: string; template_id: string; name: string; stage: StageId; version: number; status: 'draft' | 'published'; definition: { sections: Section[] }; change_note: string | null; published_at: Date | null }>(
-        'select v.*, t.name, t.stage from template_versions v join questionnaire_templates t on t.id = v.template_id order by v.template_id, v.version',
+        `select v.*, t.name, t.stage from template_versions v join questionnaire_templates t on t.id = v.template_id
+         ${student ? 'where v.id in (select template_version_id from campaigns where year_id = $1 and grade_id = $2)' : ''}
+         order by v.template_id, v.version`, student ? gradeParams : [],
       ),
-      q.query<{ id: string; grade_id: GradeId; label: string }>('select id, grade_id, label from class_groups where year_id = $1 order by grade_id, label', [yearId]),
+      q.query<{ id: string; grade_id: GradeId; label: string }>(`select id, grade_id, label from class_groups where year_id = $1${gradeFilter} order by grade_id, label`, gradeParams),
       q.query<{ id: string; ref: string; name: string; surname: string; email: string; enrollment_id: string; grade_id: GradeId; label: string }>(
         `select s.id, s.school_ref as ref, s.given_name as name, s.family_name as surname, lower(s.school_email) as email, e.id as enrollment_id, g.grade_id, g.label
            from students s join enrollments e on e.student_id = s.id and e.active join class_groups g on g.id = e.group_id and g.year_id = $1
-          where s.active order by g.grade_id, g.label, s.family_name, s.given_name`,
-        [yearId],
+          where s.active ${student ? 'and e.id = $2 and g.grade_id = $3' : ''} order by g.grade_id, g.label, s.family_name, s.given_name`,
+        student ? [yearId, student.enrollmentId, student.gradeId] : [yearId],
       ),
-      q.query<{ enrollment_id: string; subject_id: string }>('select * from student_subjects'),
-      q.query<{ student_id: string; name: string; email: string; validated: boolean }>(
+      q.query<{ enrollment_id: string; subject_id: string }>(`select enrollment_id, subject_id from student_subjects ${student ? 'where enrollment_id = $1' : ''}`, student ? [student.enrollmentId] : []),
+      student ? none : q.query<{ student_id: string; name: string; email: string; validated: boolean }>(
         'select sg.student_id, g.full_name as name, lower(g.email) as email, sg.validated_at is not null as validated from student_guardians sg join guardians g on g.id = sg.guardian_id order by g.full_name',
       ),
-      q.query<{ id: string; email: string; name: string }>('select id, lower(email) as email, display_name as name from users where active order by display_name'),
-      q.query<{ user_id: string; role: string }>('select user_id, role from user_roles'),
-      q.query<{ user_id: string; grade_id: GradeId; label: string }>('select t.user_id, g.grade_id, g.label from teacher_group_assignments t join class_groups g on g.id = t.group_id and g.year_id = $1', [yearId]),
+      student ? none : q.query<{ id: string; email: string; name: string }>('select id, lower(email) as email, display_name as name from users where active order by display_name'),
+      student ? none : q.query<{ user_id: string; role: string }>('select user_id, role from user_roles'),
+      student ? none : q.query<{ user_id: string; grade_id: GradeId; label: string }>('select t.user_id, g.grade_id, g.label from teacher_group_assignments t join class_groups g on g.id = t.group_id and g.year_id = $1', [yearId]),
       q.query<{ id: string; grade_id: GradeId; label: string; template_version_id: string; subjects_snapshot: GradeSubject[]; start: string; end: string; status: CampaignStatus }>(
-        `select id, grade_id, label, template_version_id, subjects_snapshot, ${day('starts_on')} as start, ${day('ends_on')} as "end", status from campaigns where year_id = $1 order by starts_on`,
-        [yearId],
+        `select id, grade_id, label, template_version_id, subjects_snapshot, ${day('starts_on')} as start, ${day('ends_on')} as "end", status from campaigns where year_id = $1${gradeFilter} order by starts_on`,
+        gradeParams,
       ),
       q.query<{ campaign_id: string; enrollment_id: string; status: StudentResponse['status']; answers: StudentResponse['answers']; revision: number; updated_at: Date; submitted_at: Date | null }>(
-        'select r.* from responses r join campaigns c on c.id = r.campaign_id where c.year_id = $1',
-        [yearId],
+        `select r.* from responses r join campaigns c on c.id = r.campaign_id where c.year_id = $1 ${student ? 'and r.enrollment_id = $2' : ''}`,
+        student ? [yearId, student.enrollmentId] : [yearId],
       ),
-      q.query<{ grade_id: GradeId; label: string; subject_id: string; teacher_id: string }>(
+      student ? none : q.query<{ grade_id: GradeId; label: string; subject_id: string; teacher_id: string }>(
         'select g.grade_id, g.label, a.subject_id, a.teacher_id from teaching_assignments a join class_groups g on g.id = a.group_id and g.year_id = $1',
         [yearId],
       ),
-      q.query<{ key: string; value: unknown }>("select key, value from app_settings where key in ('modules', 'mail')"),
-      q.query<{ at: Date; email: string | null; action: string; detail: { text?: string } | null }>(
+      q.query<{ key: string; value: unknown }>(student ? "select key, value from app_settings where key = 'modules'" : "select key, value from app_settings where key in ('modules', 'mail')"),
+      student ? none : q.query<{ at: Date; email: string | null; action: string; detail: { text?: string } | null }>(
         'select a.at, lower(u.email) as email, a.action, a.detail from audit_log a left join users u on u.id = a.actor_id order by a.id desc limit 500',
       ),
-      q.query<{ id: string; template_id: string; stage: StageId; version: number; status: 'draft' | 'published'; scale_id: string; definition: Pick<FeedbackForm, 'dimensions' | 'items' | 'open'>; change_note: string | null; published_at: Date | null }>(
+      student ? none : q.query<{ id: string; template_id: string; stage: StageId; version: number; status: 'draft' | 'published'; scale_id: string; definition: Pick<FeedbackForm, 'dimensions' | 'items' | 'open'>; change_note: string | null; published_at: Date | null }>(
         'select * from feedback_forms order by template_id, version',
       ),
-      q.query<{ id: string; label: string; stages: StageId[]; start: string; end: string; status: FeedbackStatus; form_ids: FeedbackCampaign['formIds'] }>(
+      student ? none : q.query<{ id: string; label: string; stages: StageId[]; start: string; end: string; status: FeedbackStatus; form_ids: FeedbackCampaign['formIds'] }>(
         `select id, label, stages, ${day('starts_on')} as start, ${day('ends_on')} as "end", status, form_ids from feedback_campaigns where year_id = $1 order by starts_on`,
         [yearId],
       ),

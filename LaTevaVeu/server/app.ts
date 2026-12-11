@@ -114,8 +114,8 @@ export function buildApp(o: AppOptions) {
   // L'estat té la forma de la demostració, retallat segons qui el demana; les operacions apliquen les mateixes regles.
   app.get('/api/state', async (req) => ops.stateFor(ctx, await actorOf(req)))
 
-  app.post<{ Body: { name?: unknown; args?: unknown } }>('/api/ops', { bodyLimit: 2 * 1024 * 1024 }, async (req) =>
-    ops.runOp(ctx, await actorOf(req), typeof req.body?.name === 'string' ? req.body.name : '', req.body?.args),
+  app.post<{ Body: { name?: unknown; args?: unknown; compact?: boolean } }>('/api/ops', { bodyLimit: 2 * 1024 * 1024 }, async (req) =>
+    ops.runOp(ctx, await actorOf(req), typeof req.body?.name === 'string' ? req.body.name : '', req.body?.args, req.body?.compact === true),
   )
 
   // ---------- Centre: curs escolar nou ----------

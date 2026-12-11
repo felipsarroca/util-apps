@@ -119,9 +119,9 @@ export function confirmedOp(name: string, args: unknown[]) {
   pending++
   const request = queue.then(async () => {
     try {
-      const r = await call<{ state: DemoState }>('POST', '/api/ops', { name, args })
+      const r = await call<{ state?: DemoState }>('POST', '/api/ops', { name, args, compact: name === 'saveDraft' })
       // Només es posa l'estat del servidor quan no queda res per enviar: així no es perd cap canvi fet mentrestant.
-      if (pending === 1) hydrate(r.state)
+      if (pending === 1 && r.state) hydrate(r.state)
     } catch (e) {
       // L'app torna a l'estat real del servidor.
       if (pending === 1) await call<{ state: DemoState }>('GET', '/api/state').then((r) => hydrate(r.state), () => undefined)
