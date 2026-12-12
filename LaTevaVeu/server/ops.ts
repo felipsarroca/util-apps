@@ -52,7 +52,7 @@ export async function stateFor(ctx: Ctx, actor: Actor) {
   return { session, state: scopeState(state, session) }
 }
 
-export async function runOp(ctx: Ctx, actor: Actor, name: string, args: unknown, compact = false) {
+export async function runOp(ctx: Ctx, actor: Actor, name: string, args: unknown, compact = false, omitState = false) {
   if (!Object.hasOwn(SERVER_OPS, name)) throw invalid('Operació desconeguda.')
   if (!Array.isArray(args) || args.length > 6) throw invalid('Paràmetres no vàlids.')
   const fn = SERVER_OPS[name as OpName] as (...a: unknown[]) => unknown
@@ -79,6 +79,6 @@ export async function runOp(ctx: Ctx, actor: Actor, name: string, args: unknown,
     if (name === 'saveStaff') before = await prepareStaff(q, state, ids, ...(args as [StaffDetails | null, StaffDetails]))
     if (name === 'saveStudent') await prepareStudent(q, ...(args as [string | null, StudentDetails | null, StudentDetails]))
     await persist(q, ctx.yearId, ids, before, out.state, actor.userId)
-    return { result: out.result ?? null, state: scopeState(out.state, session) }
+    return { result: out.result ?? null, ...(omitState ? {} : { state: scopeState(out.state, session) }) }
   })
 }

@@ -77,13 +77,14 @@ interface Me {
 export async function remoteLogin(idToken: string, picture?: string): Promise<Session> {
   setToken(idToken)
   try {
-    const me = await call<Me>('GET', '/api/me')
     try {
       return { ...(await loadRemoteState()), picture }
     } catch (e) {
-      // Compte de l'escola que encara no consta enlloc: no se'n mostra cap dada.
-      if (e instanceof ApiError && e.status === 403) return { email: me.email, name: me.name, role: 'student', pending: true, picture, remote: {} }
-      throw e
+      // Només es demana la identitat si no hi ha estat disponible. El servidor
+      // encara decideix si el compte és pendent o s'ha de denegar.
+      if (!(e instanceof ApiError) || e.status !== 403) throw e
+      const me = await call<Me>('GET', '/api/me')
+      return { email: me.email, name: me.name, role: 'student', pending: true, picture, remote: {} }
     }
   } catch (e) {
     setToken(null)
@@ -110,6 +111,7 @@ let queue: Promise<void> = Promise.resolve()
 /** Es resol quan el servidor ja ha rebut totes les operacions fetes fins ara. */
 export const whenSynced = () => queue
 let pending = 0
+let needsRefresh = false
 function enqueue(name: string, args: unknown[]) {
   void confirmedOp(name, args).catch(e => window.dispatchEvent(new CustomEvent(OP_FAILED, { detail: (e as Error).message })))
 }
@@ -119,12 +121,29 @@ export function confirmedOp(name: string, args: unknown[]) {
   pending++
   const request = queue.then(async () => {
     try {
-      const r = await call<{ state?: DemoState }>('POST', '/api/ops', { name, args, compact: name === 'saveDraft' })
-      // Només es posa l'estat del servidor quan no queda res per enviar: així no es perd cap canvi fet mentrestant.
-      if (pending === 1 && r.state) hydrate(r.state)
+      // Si ja hi ha una operació posterior, no descarreguem un estat que no s'aplicarà.
+      // L'última operació normal retorna l'estat per reconciliar tots els canvis.
+      const omitState = pending > 1
+      const compact = name === 'saveDraft' && (omitState || !needsRefresh)
+      const r = await call<{ state?: DemoState }>('POST', '/api/ops', { name, args, compact, omitState })
+      if (pending === 1 && r.state) {
+        hydrate(r.state)
+        needsRefresh = false
+      } else if (!compact || r.state) {
+        // També cobreix una operació nova que s'ha encuat mentre arribava la resposta.
+        needsRefresh = true
+      }
     } catch (e) {
-      // L'app torna a l'estat real del servidor.
-      if (pending === 1) await call<{ state: DemoState }>('GET', '/api/state').then((r) => hydrate(r.state), () => undefined)
+      needsRefresh = true
+      // L'app torna a l'estat real del servidor si el desament ha fallat.
+      if (pending === 1) {
+        await call<{ state: DemoState }>('GET', '/api/state').then((r) => {
+          if (pending === 1) {
+            hydrate(r.state)
+            needsRefresh = false
+          }
+        }, () => undefined)
+      }
       throw e
     } finally {
       pending--

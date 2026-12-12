@@ -127,6 +127,15 @@ describe('servidor d’«Em miro»', () => {
     expect((await one<{ n: number }>("select count(*)::int as n from class_groups where grade_id = '2ESO'"))!.n).toBe(1)
   })
 
+  it('omet l’estat intermedi sense alterar el resultat, els permisos ni la persistència', async () => {
+    const payload = { name: 'addClassGroup', args: ['2ESO', 'B'], omitState: true }
+    expect((await call('e01', 'POST', '/api/ops', payload)).status).toBe(403)
+    expect(await call('admin', 'POST', '/api/ops', payload)).toEqual({ status: 200, body: { result: null } })
+    const last = await op('admin', 'renameClassGroup', '2ESO', 'B', 'Línia 2')
+    expect(last.body.state.classGroups['2ESO']).toEqual(['A', 'Línia 2'])
+    expect((await op('admin', 'removeClassGroup', '2ESO', 'Línia 2')).status).toBe(200)
+  })
+
   it('cens: només s’importen les files vàlides, també al servidor', async () => {
     const rows = [
       { id: 'n01', name: 'Nova', surname: 'Alumna', email: 'n01@ramonpont.cat', gradeId: '3EP', group: 'A', issues: [] },

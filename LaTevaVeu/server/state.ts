@@ -48,9 +48,22 @@ export async function loadState(q: Queryable, yearId: string, student?: Actor['s
           where s.active ${student ? 'and e.id = $2 and g.grade_id = $3' : ''} order by g.grade_id, g.label, s.family_name, s.given_name`,
         student ? [yearId, student.enrollmentId, student.gradeId] : [yearId],
       ),
-      q.query<{ enrollment_id: string; subject_id: string }>(`select enrollment_id, subject_id from student_subjects ${student ? 'where enrollment_id = $1' : ''}`, student ? [student.enrollmentId] : []),
+      q.query<{ enrollment_id: string; subject_id: string }>(
+        student ? 'select enrollment_id, subject_id from student_subjects where enrollment_id = $1'
+          : `select ss.enrollment_id, ss.subject_id from student_subjects ss
+                join enrollments e on e.id = ss.enrollment_id and e.active
+                join students s on s.id = e.student_id and s.active
+                join class_groups g on g.id = e.group_id and g.year_id = $1`,
+        [student?.enrollmentId ?? yearId],
+      ),
       student ? none : q.query<{ student_id: string; name: string; email: string; validated: boolean }>(
-        'select sg.student_id, g.full_name as name, lower(g.email) as email, sg.validated_at is not null as validated from student_guardians sg join guardians g on g.id = sg.guardian_id order by g.full_name',
+        `select sg.student_id, g.full_name as name, lower(g.email) as email, sg.validated_at is not null as validated
+           from student_guardians sg join guardians g on g.id = sg.guardian_id
+           join students s on s.id = sg.student_id and s.active
+          where exists (select 1 from enrollments e join class_groups cg on cg.id = e.group_id
+                         where e.student_id = s.id and e.active and cg.year_id = $1)
+          order by g.full_name`,
+        [yearId],
       ),
       student ? none : q.query<{ id: string; email: string; name: string }>('select id, lower(email) as email, display_name as name from users where active order by display_name'),
       student ? none : q.query<{ user_id: string; role: string }>('select user_id, role from user_roles'),
