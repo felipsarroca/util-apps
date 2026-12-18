@@ -11,7 +11,8 @@
 set -euo pipefail
 if [ -z "${NEON_API_KEY:-}" ]; then
   NEON_API_KEY="$(powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('NEON_API_KEY','User')" | tr -d '\r\n')"
-  export NEON_API_KEY
+  # Sense clau, es fa servir la sessió de la CLI (neon auth).
+  if [ -n "$NEON_API_KEY" ]; then export NEON_API_KEY; else unset NEON_API_KEY; fi
 fi
 cd "$(dirname "$0")/.."
 # Connexió directa del propietari de la base de dades: es llegeix de Neon a cada desplegament i no es mostra.

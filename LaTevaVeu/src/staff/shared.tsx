@@ -1,29 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { templateById, visibleStudents } from '../data/api'
+import { fetchDeliveries, useRemote, type RemoteDelivery } from '../data/remote'
 import type { DemoState } from '../data/seed'
 import { gradeById } from '../domain/catalog'
 import { buildSteps, progress, subjectsForStudent } from '../domain/engine'
 import type { Campaign, CampaignStatus, GradeId, ResponseStatus, Session, Student, StudentResponse } from '../domain/types'
 import { buildReportModel, ReportPages } from '../report/Report'
 
-export const STATUS_FLOW: CampaignStatus[] = ['ESBORRANY', 'PROGRAMADA', 'OBERTA', 'TANCADA', 'EN_REVISIO', 'INFORMES_GENERATS', 'VALIDADA', 'DISTRIBUIDA', 'ARXIVADA']
-
-export const CAMPAIGN_LABEL: Record<CampaignStatus, string> = {
-  ESBORRANY: 'Esborrany',
-  PROGRAMADA: 'Programada',
-  OBERTA: 'Oberta',
-  TANCADA: 'Tancada',
-  EN_REVISIO: 'En revisió',
-  INFORMES_GENERATS: 'Informes generats',
-  VALIDADA: 'Validada',
-  DISTRIBUIDA: 'Distribuïda',
-  ARXIVADA: 'Arxivada',
-}
-
-export const CAMPAIGN_TONE: Record<CampaignStatus, string> = {
-  ESBORRANY: '', PROGRAMADA: 'info', OBERTA: 'ok', TANCADA: 'warn', EN_REVISIO: 'warn', INFORMES_GENERATS: 'brand', VALIDADA: 'brand', DISTRIBUIDA: 'ok', ARXIVADA: '',
-}
+export const CAMPAIGN_LABEL: Record<CampaignStatus, string> = { PROGRAMADA: 'Programada', OBERTA: 'Oberta', TANCADA: 'Tancada' }
+export const CAMPAIGN_TONE: Record<CampaignStatus, string> = { PROGRAMADA: 'info', OBERTA: 'ok', TANCADA: 'warn' }
 
 export const RESP_LABEL: Record<ResponseStatus, string> = {
   NO_INICIADA: 'No iniciada',
@@ -34,10 +20,10 @@ export const RESP_LABEL: Record<ResponseStatus, string> = {
 }
 export const RESP_TONE: Record<ResponseStatus, string> = { NO_INICIADA: '', EN_CURS: 'warn', LLIURADA: 'ok', VALIDADA: 'ok', INCIDENCIA: 'bad' }
 
-/** Recollida de referència d'un curs: la més recent de l'any que no està arxivada. */
+/** Recollida de referència d'un curs: la més recent de l'any. */
 export function currentCampaign(s: DemoState, gradeId: GradeId): Campaign | undefined {
   return s.campaigns
-    .filter((c) => c.gradeId === gradeId && c.year === s.year && c.status !== 'ARXIVADA')
+    .filter((c) => c.gradeId === gradeId && c.year === s.year)
     .sort((a, b) => (a.start < b.start ? 1 : -1))[0]
 }
 
@@ -62,6 +48,26 @@ export function trackingRows(s: DemoState, session: Session, campaignFor: (g: Gr
     }
     return { student, campaign, response, status: response?.status ?? 'NO_INICIADA', ratio }
   })
+}
+
+/** Informes enviats a les famílies (mode connectat; a la demostració no se n'envia cap). */
+export const useDeliveries = (session: Session) => useRemote<RemoteDelivery[]>(() => (session.remote ? fetchDeliveries() : Promise.resolve([])), 'enviaments')
+
+export type SendState = 'pendent' | 'enviat' | 'fallit' | 'comprovar'
+export const SEND_BADGE: Record<SendState, { label: string; tone: string }> = {
+  pendent: { label: 'Pendent', tone: 'plain' },
+  enviat: { label: 'Enviat', tone: 'ok' },
+  fallit: { label: 'Ha fallat', tone: 'bad' },
+  comprovar: { label: 'Per comprovar', tone: 'warn' },
+}
+
+/** Estat de l'enviament de l'última resposta lliurada. Si l'alumne torna a lliurar, torna a ser pendent. */
+export function deliveryState(list: RemoteDelivery[] | undefined, r: TrackRow, emails?: string[]): SendState {
+  const mine = (list ?? []).filter((d) => d.campaignId === r.campaign?.id && d.ref === r.student.id && d.revision === r.response?.revision)
+  if (!mine.length) return 'pendent'
+  if (mine.some((d) => d.status === 'fallit')) return 'fallit'
+  if (emails?.some((e) => !mine.some((d) => d.email === e.toLowerCase()))) return 'pendent'
+  return mine.some((d) => d.status === 'en_curs') ? 'comprovar' : 'enviat'
 }
 
 export const fullName = (s: Student) => `${s.surname}, ${s.name}`

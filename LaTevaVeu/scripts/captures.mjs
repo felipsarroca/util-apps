@@ -49,7 +49,7 @@ await fresh(W, H); await login('marc.vidal@ramonpont.cat'); await shot('04-alumn
 
 await fresh(W, H); await login('tutoria.2eso@ramonpont.cat'); await shot('05-personal-inici')
 await click('.space-card', 'Em miro'); await shot('06-tutoria-tauler')
-await click('.nav-btn', 'Així em veig i famílies'); await shot('07-tutoria-informes')
+await click('.nav-btn', 'Informes i enviament'); await shot('07-tutoria-informes')
 await click('button:not([disabled])', 'Veure', 1800); await shot('08-informe-aixi-em-veig')
 await js(`document.querySelector('.modal-back')?.click(); document.querySelector('[aria-label="Tanca"]')?.click()`, 600)
 

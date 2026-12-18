@@ -1,23 +1,17 @@
 import { useState } from 'react'
-import { createCampaign, setCampaignStatus, templateById, updateCampaign, useDemoState, visibleGrades } from '../data/api'
+import { createCampaign, setCampaignStatus, updateCampaign, useDemoState, visibleGrades } from '../data/api'
 import { gradeById, GRADES } from '../domain/catalog'
 import type { Campaign, CampaignStatus, GradeId, Session } from '../domain/types'
 import { fmtDate, Icon, Modal, useToast } from '../ui/common'
-import { CAMPAIGN_LABEL, STATUS_FLOW } from './shared'
+import { CAMPAIGN_LABEL, CAMPAIGN_TONE, deliveryState, trackingRows, useDeliveries } from './shared'
 import { PageHead } from './StaffApp'
 
 const NEXT_ACTION: Partial<Record<CampaignStatus, { to: CampaignStatus; label: string }>> = {
-  ESBORRANY: { to: 'PROGRAMADA', label: 'Programa' },
   PROGRAMADA: { to: 'OBERTA', label: 'Obre a l’alumnat' },
   OBERTA: { to: 'TANCADA', label: 'Tanca' },
-  TANCADA: { to: 'EN_REVISIO', label: 'Passa a revisió' },
-  EN_REVISIO: { to: 'INFORMES_GENERATS', label: 'Marca informes generats' },
-  INFORMES_GENERATS: { to: 'VALIDADA', label: 'Valida' },
-  VALIDADA: { to: 'DISTRIBUIDA', label: 'Marca com a distribuïda' },
-  DISTRIBUIDA: { to: 'ARXIVADA', label: 'Arxiva' },
 }
 
-export function CampaignsScreen({ session }: { session: Session }) {
+export function CampaignsScreen({ session, onReports }: { session: Session; onReports: (campaignId: string) => void }) {
   const s = useDemoState()
   const isAdmin = session.role === 'admin'
   const grades = visibleGrades(s, session)
@@ -26,6 +20,8 @@ export function CampaignsScreen({ session }: { session: Session }) {
   const [confirm, setConfirm] = useState<{ c: Campaign; to: CampaignStatus; label: string } | null>(null)
   const [toast, showToast] = useToast()
   const list = s.campaigns.filter((c) => grades.includes(c.gradeId)).sort((a, b) => gradeById(a.gradeId).order - gradeById(b.gradeId).order || (a.start < b.start ? 1 : -1))
+
+  const deliveries = useDeliveries(session)
 
   const run = (fn: () => void, ok: string) => {
     try {
@@ -38,7 +34,7 @@ export function CampaignsScreen({ session }: { session: Session }) {
 
   return (
     <>
-      <PageHead title="Recollides" sub="Cada recollida fixa el curs, el període, la versió del qüestionari i les matèries en el moment de crear-la.">
+      <PageHead title="Recollides" sub="Obre-la perquè l’alumnat respongui, tanca-la i envia els informes a les famílies.">
         {isAdmin && (
           <button className="btn primary" onClick={() => setCreating(true)}>
             <Icon name="plus" /> Nova recollida
@@ -51,49 +47,33 @@ export function CampaignsScreen({ session }: { session: Session }) {
             <tr>
               <th>Curs</th>
               <th>Recollida</th>
-              <th>Període</th>
-              <th>Qüestionari</th>
               <th>Estat</th>
-              {isAdmin && <th />}
+              <th>Respostes</th>
+              <th>Informes enviats</th>
+              <th />
             </tr>
           </thead>
           <tbody>
             {list.map((c) => {
-              const t = templateById(s, c.templateVersionId)
-              const idx = STATUS_FLOW.indexOf(c.status)
               const next = NEXT_ACTION[c.status]
+              const rows = trackingRows(s, session, (g) => (g === c.gradeId ? c : undefined)).filter((r) => r.campaign)
+              const done = rows.filter((r) => r.status === 'LLIURADA' || r.status === 'VALIDADA')
+              const sent = done.filter((r) => deliveryState(deliveries.data, r) === 'enviat').length
               return (
                 <tr key={c.id}>
                   <td><b>{gradeById(c.gradeId).name}</b></td>
-                  <td>{c.label} <span className="muted">· {c.year}</span></td>
-                  <td style={{ whiteSpace: 'nowrap' }}>{fmtDate(c.start)} – {fmtDate(c.end)}</td>
-                  <td className="muted">{t ? `${t.name} v${t.version}` : '—'}</td>
-                  <td>
-                    <div className="status-steps" aria-label={`Estat: ${CAMPAIGN_LABEL[c.status]}`}>
-                      {STATUS_FLOW.filter((x) => x !== 'ESBORRANY').map((x, i) => (
-                        <span key={x} className={x === c.status ? 'cur' : i + 1 < idx ? 'past' : ''} title={CAMPAIGN_LABEL[x]}>
-                          {x === c.status ? CAMPAIGN_LABEL[x] : CAMPAIGN_LABEL[x].slice(0, 1)}
-                        </span>
-                      ))}
+                  <td className="student-cell"><b>{c.label}</b><small>{fmtDate(c.start)} – {fmtDate(c.end)}</small></td>
+                  <td><span className={`badge ${CAMPAIGN_TONE[c.status]}`}>{CAMPAIGN_LABEL[c.status]}</span></td>
+                  <td>{c.status === 'PROGRAMADA' ? '—' : `${done.length} de ${rows.length}`}</td>
+                  <td>{c.status !== 'TANCADA' || !session.remote || !deliveries.data ? '—' : sent && sent === done.length ? <span className="badge ok">{sent} de {done.length}</span> : `${sent} de ${done.length}`}</td>
+                  <td className="actions">
+                    <div className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+                      {isAdmin && c.status !== 'TANCADA' && <button className="btn small" onClick={() => setExtend(c)}>Canvia dates</button>}
+                      {isAdmin && c.status === 'TANCADA' && <button className="btn small" onClick={() => setConfirm({ c, to: 'OBERTA', label: 'Reobre' })}>Reobre</button>}
+                      {isAdmin && next && <button className="btn small primary" onClick={() => setConfirm({ c, to: next.to, label: next.label })}>{next.label}</button>}
+                      {c.status === 'TANCADA' && <button className="btn small primary" onClick={() => onReports(c.id)}><Icon name="mail" /> Informes</button>}
                     </div>
                   </td>
-                  {isAdmin && (
-                    <td className="actions">
-                      <div className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
-                        {(c.status === 'OBERTA' || c.status === 'PROGRAMADA') && (
-                          <button className="btn small" onClick={() => setExtend(c)}>Canvia dates</button>
-                        )}
-                        {c.status === 'TANCADA' && (
-                          <button className="btn small" onClick={() => setConfirm({ c, to: 'OBERTA', label: 'Reobre' })}>Reobre</button>
-                        )}
-                        {next && (
-                          <button className={`btn small${c.status === 'PROGRAMADA' || c.status === 'OBERTA' ? ' primary' : ''}`} onClick={() => setConfirm({ c, to: next.to, label: next.label })}>
-                            {next.label}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  )}
                 </tr>
               )
             })}

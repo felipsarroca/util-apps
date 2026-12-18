@@ -431,6 +431,7 @@ table.t { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .tabs { display: flex; gap: .3rem; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
 .tab { padding: .55rem .95rem; border: 0; border-bottom: 3px solid transparent; background: none; font-weight: 800; color: var(--ink-3); margin-bottom: -1px; }
 .tab.cur { color: var(--brand); border-bottom-color: var(--brand); }
+
 .status-steps { display: flex; gap: .25rem; flex-wrap: wrap; }
 .status-steps span { padding: .15rem .5rem; border-radius: 6px; font-size: .72rem; font-weight: 800; background: #f0ece6; color: var(--ink-3); }
 .status-steps span.past { background: #e7efe9; color: var(--ok); }
@@ -1037,6 +1038,12 @@ button.guide-card:hover { box-shadow: var(--sh-2); transform: translateY(-1px); 
 /* ---------- Lliurament d'informes ---------- */
 .mail-preview { display: grid; gap: .6rem; align-content: start; }
 .mail-preview .mail-frame { height: 460px; }
+.send-progress { display: grid; gap: .7rem; padding: .5rem 0; }
+.send-progress progress { appearance: none; width: 100%; height: 12px; border: 0; border-radius: 99px; overflow: hidden; background: #ece7df; }
+.send-progress progress::-webkit-progress-bar { background: #ece7df; }
+.send-progress progress::-webkit-progress-value { background: var(--gold); transition: width .3s; }
+.send-progress progress::-moz-progress-bar { background: var(--gold); }
+.send-problems { margin: 0; padding-left: 1.2rem; display: grid; gap: .3rem; max-height: 300px; overflow: auto; }
 .delivery-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1rem; }
 @media (max-width: 820px) { .delivery-grid { grid-template-columns: 1fr; } }
 .paper-list { display: grid; gap: .6rem; padding: .9rem 1rem; border: 1.5px dashed var(--line-2); border-radius: var(--r-m); background: var(--bg); }

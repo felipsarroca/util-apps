@@ -127,16 +127,8 @@ export interface TemplateVersion {
   sections: Section[]
 }
 
-export type CampaignStatus =
-  | 'ESBORRANY'
-  | 'PROGRAMADA'
-  | 'OBERTA'
-  | 'TANCADA'
-  | 'EN_REVISIO'
-  | 'INFORMES_GENERATS'
-  | 'VALIDADA'
-  | 'DISTRIBUIDA'
-  | 'ARXIVADA'
+/** Recollida d'«Em miro». Si els informes s'han enviat es veu pels enviaments, no per l'estat. */
+export type CampaignStatus = 'PROGRAMADA' | 'OBERTA' | 'TANCADA'
 
 export interface Campaign {
   id: string

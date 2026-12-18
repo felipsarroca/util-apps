@@ -36,7 +36,7 @@ type Kind = 'use' | 'config'
 const NAV: { id: Screen; label: string; icon: string; need: Need; space: Section; kind: Kind }[] = [
   { id: 'dashboard', label: 'Tauler', icon: 'home', need: 'tutor', space: 'em-miro', kind: 'use' },
   { id: 'tracking', label: 'Respostes', icon: 'list', need: 'tutor', space: 'em-miro', kind: 'use' },
-  { id: 'reports', label: 'Així em veig i famílies', icon: 'file', need: 'tutor', space: 'em-miro', kind: 'use' },
+  { id: 'reports', label: 'Informes i enviament', icon: 'file', need: 'tutor', space: 'em-miro', kind: 'use' },
   { id: 'campaigns', label: 'Recollides', icon: 'calendar', need: 'tutor', space: 'em-miro', kind: 'use' },
   { id: 'templates', label: 'Qüestionaris', icon: 'edit', need: 'admin', space: 'em-miro', kind: 'config' },
   { id: 'self', label: 'La meva autoavaluació', icon: 'edit', need: 'teaches', space: 'et-veig', kind: 'use' },
@@ -92,7 +92,10 @@ export function StaffApp({ session }: { session: Session }) {
   const screenFor = (sec: Section | null): Screen | null => (sec && nav.find((n) => n.space === sec)?.id) || (spaces.length === 1 ? nav[0].id : null)
   const [screen, setScreenState] = useState<Screen | null>(() => screenFor(readSection()))
   const setSection = useSection((sec) => setScreenState(screenFor(sec)))
+  // Recollida amb què s'obren els informes quan s'hi arriba des de «Recollides».
+  const [reportsOf, setReportsOf] = useState<string>()
   const setScreen = (id: Screen | null) => {
+    setReportsOf(undefined)
     setScreenState(id)
     setSection(id ? nav.find((n) => n.id === id)!.space : null)
   }
@@ -142,8 +145,8 @@ export function StaffApp({ session }: { session: Session }) {
         {!s.modules.etVeig && space === 'et-veig' && <ModuleOff name="Et veig…" />}
         {screen === 'dashboard' && tutor && <Dashboard session={session} go={setScreen} />}
         {screen === 'tracking' && tutor && <Tracking session={session} />}
-        {screen === 'reports' && tutor && <ReportsScreen session={session} />}
-        {screen === 'campaigns' && tutor && <CampaignsScreen session={session} />}
+        {screen === 'reports' && tutor && <ReportsScreen session={session} initial={reportsOf} />}
+        {screen === 'campaigns' && tutor && <CampaignsScreen session={session} onReports={(id) => { setScreen('reports'); setReportsOf(id) }} />}
         {screen === 'evlist' && remote && <RemoteEtVeig session={session} view="list" onEditMail={isAdmin ? () => setScreen('mail') : undefined} />}
         {screen === 'evself' && remote && <RemoteEtVeig session={session} view="self" />}
         {screen === 'self' && allowed.teaches && <SelfAssessScreen session={session} />}

@@ -39,7 +39,7 @@ export interface DemoState {
   classGroups: ClassGroups
 }
 
-export const DEMO_VERSION = 8
+export const DEMO_VERSION = 9
 
 const FIRST = ['Pau', 'Laia', 'Marc', 'Júlia', 'Arnau', 'Aina', 'Pol', 'Martina', 'Biel', 'Ona', 'Jan', 'Clàudia', 'Nil', 'Èlia', 'Roc', 'Mariona', 'Iu', 'Abril', 'Quim', 'Noa', 'Àlex', 'Txell', 'Oriol', 'Fatima', 'Yusuf', 'Ainhoa', 'Lucas', 'Mei', 'Hugo', 'Zoe']
 const LAST = ['Serra', 'Puig', 'Vidal', 'Soler', 'Ferrer', 'Roca', 'Font', 'Casals', 'Pujol', 'Riera', 'Camps', 'Bosch', 'Mas', 'Sala', 'Prat', 'Valls', 'Coll', 'Duran', 'Badia', 'Costa', 'El Amrani', 'Lin', 'Pérez', 'Torrent']
@@ -172,7 +172,7 @@ export function createDemoState(): DemoState {
     if (g.stage === 'CS') {
       const prev: Campaign = {
         id: `C-${g.id}-PRE`, year, gradeId: g.id, label: 'Preavaluació', templateVersionId: templateFor(g.id).id,
-        start: '2026-09-28', end: '2026-10-09', status: 'ARXIVADA', subjectsSnapshot: emMiroSubjects(gradeSubjects.filter((x) => x.gradeId === g.id)),
+        start: '2026-09-28', end: '2026-10-09', status: 'TANCADA', subjectsSnapshot: emMiroSubjects(gradeSubjects.filter((x) => x.gradeId === g.id)),
       }
       campaigns.push(prev)
       for (const s of students.filter((x) => x.gradeId === g.id)) {

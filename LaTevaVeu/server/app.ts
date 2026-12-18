@@ -11,6 +11,7 @@ import * as curs from './curs'
 import * as ops from './ops'
 import * as backups from './backups'
 import * as reminders from './reminders'
+import * as enviaments from './enviaments'
 import type { Mailer } from './gmail'
 
 export interface AppOptions {
@@ -117,6 +118,14 @@ export function buildApp(o: AppOptions) {
   app.post<{ Body: { name?: unknown; args?: unknown; compact?: boolean; omitState?: boolean } }>('/api/ops', { bodyLimit: 2 * 1024 * 1024 }, async (req) =>
     ops.runOp(ctx, await actorOf(req), typeof req.body?.name === 'string' ? req.body.name : '', req.body?.args, req.body?.compact === true, req.body?.omitState === true),
   )
+
+  // ---------- Em miro: informes a les famílies ----------
+  // El PDF arriba dins de la petició (un alumne cada vegada) i no es desa.
+  const pdfLimit = { bodyLimit: 9 * 1024 * 1024 }
+  app.get('/api/em-miro/enviaments', async (req) => enviaments.listDeliveries(ctx, await actorOf(req)))
+  app.post<{ Body: { campaignIds?: unknown; reports?: unknown } }>('/api/em-miro/enviaments/aprova', async (req) => enviaments.approveBatch(ctx, await actorOf(req), o.mailer, req.body?.campaignIds, req.body?.reports))
+  app.post<{ Body: Record<string, unknown> }>('/api/em-miro/enviaments/prova', pdfLimit, async (req) => enviaments.sendSample(ctx, await actorOf(req), o.mailer, req.body ?? {}))
+  app.post<{ Body: Record<string, unknown> }>('/api/em-miro/enviaments', pdfLimit, async (req) => enviaments.sendReport(ctx, await actorOf(req), o.mailer, req.body ?? {}))
 
   // ---------- Centre: curs escolar nou ----------
   app.post<{ Body: { year?: unknown; repeaters?: unknown } }>('/api/centre/curs-nou', async (req) => {

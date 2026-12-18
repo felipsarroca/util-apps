@@ -24,6 +24,8 @@ export interface Ids {
 
 const day = (col: string) => `to_char(${col}, 'YYYY-MM-DD')`
 const iso = (d: Date | string | null | undefined) => (d ? new Date(d).toISOString() : undefined)
+/** Els passos antics posteriors al tancament (revisió, validada, arxivada…) ja no es fan servir: són recollides tancades. */
+const campaignStatus = (s: string): CampaignStatus => (s === 'OBERTA' ? 'OBERTA' : s === 'PROGRAMADA' || s === 'ESBORRANY' ? 'PROGRAMADA' : 'TANCADA')
 export const DEFAULT_MODULES: Modules = { emMiro: true, etVeig: true }
 
 export async function loadState(q: Queryable, yearId: string, student?: Actor['student']): Promise<{ state: DemoState; ids: Ids }> {
@@ -68,7 +70,7 @@ export async function loadState(q: Queryable, yearId: string, student?: Actor['s
       student ? none : q.query<{ id: string; email: string; name: string }>('select id, lower(email) as email, display_name as name from users where active order by display_name'),
       student ? none : q.query<{ user_id: string; role: string }>('select user_id, role from user_roles'),
       student ? none : q.query<{ user_id: string; grade_id: GradeId; label: string }>('select t.user_id, g.grade_id, g.label from teacher_group_assignments t join class_groups g on g.id = t.group_id and g.year_id = $1', [yearId]),
-      q.query<{ id: string; grade_id: GradeId; label: string; template_version_id: string; subjects_snapshot: GradeSubject[]; start: string; end: string; status: CampaignStatus }>(
+      q.query<{ id: string; grade_id: GradeId; label: string; template_version_id: string; subjects_snapshot: GradeSubject[]; start: string; end: string; status: string }>(
         `select id, grade_id, label, template_version_id, subjects_snapshot, ${day('starts_on')} as start, ${day('ends_on')} as "end", status from campaigns where year_id = $1${gradeFilter} order by starts_on`,
         gradeParams,
       ),
@@ -140,7 +142,7 @@ export async function loadState(q: Queryable, yearId: string, student?: Actor['s
     students: studentList,
     staff,
     campaigns: campaigns.rows.map((r): Campaign => ({
-      id: r.id, year: yearId, gradeId: r.grade_id, label: r.label, templateVersionId: r.template_version_id, start: r.start, end: r.end, status: r.status, subjectsSnapshot: r.subjects_snapshot,
+      id: r.id, year: yearId, gradeId: r.grade_id, label: r.label, templateVersionId: r.template_version_id, start: r.start, end: r.end, status: campaignStatus(r.status), subjectsSnapshot: r.subjects_snapshot,
     })),
     responses: responses.rows
       .filter((r) => refByEnrollment.has(r.enrollment_id))

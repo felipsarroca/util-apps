@@ -13,7 +13,7 @@ const TOC: { id: string; title: string; emoji: string }[] = [
   { id: 'inici-curs', title: 'Posada en marxa del curs', emoji: '🚀' },
   { id: 'centre', title: 'Centre: persones, grups i famílies', emoji: '🏫' },
   { id: 'em-miro', title: 'Em miro pas a pas', emoji: '💭' },
-  { id: 'informes-em', title: 'Informes i famílies', emoji: '📄' },
+  { id: 'informes-em', title: 'Informes i enviament', emoji: '📄' },
   { id: 'et-veig', title: 'Et veig… pas a pas', emoji: '👀' },
   { id: 'moderacio', title: 'Moderació dels comentaris', emoji: '🛡️' },
   { id: 'resultats', title: 'Resultats d’Et veig…', emoji: '📊' },
@@ -151,7 +151,7 @@ export function GuideScreen({ onClose }: { onClose: () => void }) {
             <li><b>A «Et veig…», la confidencialitat va per davant</b>: llindar de {THRESHOLD} respostes, comentaris moderats i cap manera de saber qui ha dit què.</li>
           </ul>
           <Warn>
-            <b>Estat actual:</b> la versió publicada funciona en mode de demostració, amb dades fictícies desades en el navegador. L’entrada amb Google, el servidor de l’escola i l’enviament de correus a les famílies s’activaran quan l’escola ho autoritzi. Aquesta guia ja descriu el funcionament definitiu.
+            <b>Demostració:</b> a la versió de demostració tot funciona amb dades fictícies desades al navegador i no s’envia cap correu.
           </Warn>
         </Sec>
 
@@ -211,7 +211,7 @@ export function GuideScreen({ onClose }: { onClose: () => void }) {
           <ol className="guide-steps">
             <li>Entra amb el compte de l’escola i, a la pantalla d’inici, clica <b>Em miro › Entra</b>.</li>
             <li>Al <Where>Tauler</Where> comprova que hi surten els teus grups. A <Where>Respostes</Where> hi ha la llista de l’alumnat: revisa que no hi falti ningú i que tothom sigui al grup correcte.</li>
-            <li>A <Where>Així em veig i famílies</Where> mira la columna del correu familiar. Si un alumne no en té cap de validat, el seu informe s’haurà de lliurar en paper.</li>
+            <li>A <Where>Informes i enviament</Where> mira la columna del correu familiar. Si un alumne no en té cap de validat, el seu informe s’haurà de lliurar en paper.</li>
           </ol>
 
           <h3>2. Quan s’obre la recollida</h3>
@@ -233,11 +233,11 @@ export function GuideScreen({ onClose }: { onClose: () => void }) {
           <h3>4. Quan es tanca: revisar i preparar els informes</h3>
           <ol className="guide-steps">
             <li>Quan l’administració tanca la recollida, l’alumnat ja no pot respondre.</li>
-            <li>Ves a <Where>Així em veig i famílies</Where> i tria la recollida.</li>
+            <li>Ves a <Where>Informes i enviament</Where> i tria la recollida.</li>
             <li>Obre l’informe de cada alumne amb <b>Veure</b> i llegeix-lo. Si hi ha alguna cosa que t’hagi de fer parlar amb l’alumne o la família, aquest és el moment.</li>
             <li>Marca la casella <b>Canal</b> dels alumnes que no han de rebre l’informe per correu (per exemple, perquè l’hi vols lliurar en mà).</li>
             <li>Per lliurar-los en paper: <b>En paper</b> mostra els alumnes que no rebran l’informe per correu (sense correu, correu pendent de validar o no vàlid, o marcats «Paper»). Tria’ls un per un o tots alhora i clica <b>Desa en PDF</b> o <b>Imprimeix</b>. Activa <b>Doble cara</b> si imprimeixes a dues cares.</li>
-            <li>Amb <b>Prepara l’enviament</b> comproves qui rebrà cada informe i veus el correu tal com arribarà a cada família. Els que no es poden enviar surten sols a la llista <b>No s’enviaran per correu</b>, per desar-los o imprimir-los al moment. Res no s’envia fins a l’aprovació final.</li>
+            <li>Amb <b>Envia a les famílies</b> comproves qui rebrà cada informe i veus el correu tal com arribarà a cada família. L’enviament final el fa l’administració; tu veus a la columna <b>Enviament</b> si ja ha sortit.</li>
           </ol>
 
           <h3>5. Amb la família</h3>
@@ -299,9 +299,8 @@ export function GuideScreen({ onClose }: { onClose: () => void }) {
             <li><b>Obre-la</b> el primer dia amb <b>Obre a l’alumnat</b>. A partir d’aquí, l’alumnat la veu a la seva pantalla d’inici.</li>
             <li><b>Segueix la participació</b> al <Where>Tauler</Where>. Si cal més temps, <b>Canvia dates</b> indicant-ne el motiu.</li>
             <li><b>Tanca-la</b> l’últim dia. Si s’ha tancat massa d’hora, <b>Reobre</b> amb el motiu.</li>
-            <li>Passa-la a <b>En revisió</b> perquè la tutoria llegeixi els informes, i després a <b>Informes generats</b> i <b>Validada</b>.</li>
-            <li><b>Lliura els informes</b>: els de paper, amb el PDF d’<Where>Així em veig i famílies</Where>; els de correu, amb <b>Prepara l’enviament</b>, una prova al teu compte i l’aprovació final (quan el servidor estigui connectat).</li>
-            <li>Marca-la com a <b>Distribuïda</b> i, al final del curs, <b>arxiva-la</b>.</li>
+            <li>Dona uns dies a la tutoria perquè llegeixi els informes.</li>
+            <li><b>Lliura els informes</b>: els de paper, amb el PDF d’<Where>Informes i enviament</Where>; els de correu, a la mateixa pantalla: <b>Envia a les famílies</b>, una prova al teu compte i l’aprovació final. Quan surt «Enviat» a tothom, ja has acabat: no cal canviar cap estat.</li>
           </ol>
 
           <h3>3. Una o dues vegades l’any: una recollida d’Et veig…</h3>
@@ -444,18 +443,15 @@ export function GuideScreen({ onClose }: { onClose: () => void }) {
               <tbody>
                 <tr><td><span className="badge info">Programada</span></td><td>Creada, encara no visible per a l’alumnat</td><td>Obre a l’alumnat</td></tr>
                 <tr><td><span className="badge ok">Oberta</span></td><td>L’alumnat respon. Es desa sol i es pot modificar fins al tancament</td><td>Tanca</td></tr>
-                <tr><td><span className="badge warn">Tancada</span></td><td>Ja no es pot respondre. Les respostes a mitges es conserven però no compten com a lliurades</td><td>Passa a revisió · o <b>Reobre</b> (cal indicar el motiu)</td></tr>
-                <tr><td><span className="badge warn">En revisió</span></td><td>La tutoria revisa les respostes</td><td>Marca informes generats</td></tr>
-                <tr><td><span className="badge brand">Informes generats</span></td><td>Els informes «Així em veig» estan a punt</td><td>Valida</td></tr>
-                <tr><td><span className="badge brand">Validada</span></td><td>Els informes s’han revisat i es poden lliurar</td><td>Marca com a distribuïda</td></tr>
-                <tr><td><span className="badge ok">Distribuïda</span></td><td>Els informes s’han lliurat a les famílies</td><td>Arxiva</td></tr>
-                <tr><td><span className="badge">Arxivada</span></td><td>Tancada definitivament; només de consulta</td><td>—</td></tr>
+                <tr><td><span className="badge warn">Tancada</span></td><td>Ja no es pot respondre. Les respostes a mitges es conserven però no compten com a lliurades</td><td><b>Informes</b>, per enviar-los · o <b>Reobre</b> (cal indicar el motiu)</td></tr>
               </tbody>
             </table>
           </div>
           <ul>
             <li><b>Canvia dates</b> (recollides programades o obertes): cal indicar el motiu, que queda registrat.</li>
-            <li>No es poden distribuir els informes d’una recollida que encara és oberta.</li>
+            <li>No es poden enviar els informes d’una recollida que encara és oberta.</li>
+            <li>La columna <b>Informes enviats</b> es posa al dia sola.</li>
+            <li>Si reobres una recollida i un alumne torna a lliurar, el seu informe nou queda pendent d’enviar. Els altres no es repeteixen.</li>
             <li>Cada canvi d’estat demana confirmació i queda al registre.</li>
           </ul>
           <h3>3. Seguiment</h3>
@@ -468,16 +464,24 @@ export function GuideScreen({ onClose }: { onClose: () => void }) {
         </Sec>
 
         <Sec id="informes-em">
-          <p><Where>Em miro › Així em veig i famílies</Where> Tria la recollida i tindràs la llista de l’alumnat amb l’estat de la resposta, l’informe i el correu familiar, que prové de <b>Centre › Famílies</b>.</p>
+          <p><Where>Em miro › Informes i enviament</Where> Tria la recollida i tindràs la llista de l’alumnat amb l’estat de la resposta, l’informe i el correu familiar, que prové de <b>Centre › Famílies</b>.</p>
           <ol className="guide-steps">
             <li><b>Previsualitza</b> l’informe de cada alumne amb <b>Veure</b>.</li>
             <li><b>Selecciona les lliurades</b> per triar de cop tots els alumnes que han acabat.</li>
             <li><b>PDF únic dels seleccionats</b> genera un sol document per imprimir. Amb <b>Doble cara</b>, cada informe comença en una cara nova.</li>
             <li><b>En paper</b> llista els informes que no s’enviaran per correu, amb el motiu, per desar-los en PDF o imprimir-los (tots o només els que triïs).</li>
             <li>La casella <b>Canal</b> marca un alumne com a «no enviar per correu»: el seu informe es lliurarà en paper.</li>
-            <li><b>Prepara l’enviament</b> (només amb la recollida tancada) mostra exactament qui rebrà cada informe abans d’enviar res.</li>
           </ol>
-          <Warn>L’enviament per correu necessita el servidor de l’escola. Quan estigui connectat, hi haurà «Envia’m una prova» i «Aprova i envia», sense duplicats i amb registre de cada enviament. Fins aleshores, els informes es lliuren en PDF o en paper.</Warn>
+          <h3>Enviar els informes per correu (administració)</h3>
+          <ol className="guide-steps">
+            <li>Tria la recollida, que ha d’estar tancada. A <b>Tota l’etapa</b> pots triar tots els cursos alhora.</li>
+            <li>Clica <b>Envia a les famílies</b>. El número és el d’informes pendents. Si marques alumnes, només s’envien els seus.</li>
+            <li>Revisa el correu i els destinataris, i clica <b>Envia’m una prova</b>: reps el correu amb l’informe de l’alumne que has triat, i cap família no rep res.</li>
+            <li>Clica <b>Envia a les famílies</b> i confirma amb <b>Sí, envia’ls ara</b>. Deixa la pestanya oberta fins que acabi.</li>
+            <li>A la columna <b>Enviament</b> veuràs <i>Enviat</i>, <i>Ha fallat</i> o <i>Per comprovar</i>. Els que han fallat es tornen a provar clicant un altre cop <b>Envia a les famílies</b>.</li>
+          </ol>
+          <Tip>No es repeteix cap correu: si s’atura a mitges o hi tornes a entrar, només s’envien els que falten. <i>Per comprovar</i> vol dir que s’ha tallat la connexió just quan s’enviava: mira la carpeta d’enviats del compte que envia.</Tip>
+          <Warn>Fes-ho des d’un ordinador amb Chrome o Edge. La sessió amb Google dura una hora: entra a l’app poc abans d’enviar.</Warn>
           <Tip>Cada impressió d’informes queda al registre d’operacions.</Tip>
         </Sec>
 
@@ -638,7 +642,7 @@ export function GuideScreen({ onClose }: { onClose: () => void }) {
             <dt>He tancat una recollida per error.</dt>
             <dd>Fes servir <b>Reobre</b>. A Em miro cal indicar el motiu, que queda registrat.</dd>
             <dt>Una família no rep l’informe per correu.</dt>
-            <dd>A <b>Centre › Famílies</b>, comprova que el correu és correcte i està <b>Validat</b>, i que a Així em veig i famílies el canal no és «no enviar per correu».</dd>
+            <dd>A <b>Centre › Famílies</b>, comprova que el correu és correcte i està <b>Validat</b>, i que a Informes i enviament el canal no és «no enviar per correu».</dd>
             <dt>S’obre una segona línia en un curs.</dt>
             <dd>Afegeix el grup a <b>Centre › Grups</b>, torna a importar el cens amb la columna de grup (o canvia els alumnes de grup a la taula del cens) i revisa Qui fa classe a qui.</dd>
             <dt>Vull tornar a les dades inicials de la demostració.</dt>

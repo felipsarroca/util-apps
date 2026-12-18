@@ -1,6 +1,6 @@
 # Seguiment de la feina
 
-Document per reprendre el projecte des de qualsevol ordinador. Última actualització: 3 de desembre de 2026.
+Document per reprendre el projecte des de qualsevol ordinador. Última actualització: 18 de desembre de 2026.
 
 ## On ho hem deixat
 
@@ -57,7 +57,7 @@ TEST_DATABASE_URL="$(npx neonctl connection-string integracio --project-id spark
 
 - **Publicació**: l'acció de GitHub Pages compila dues versions. La de `LaTevaVeu/` es connecta al servidor si hi ha les variables del repositori `LATEVAVEU_API_URL` i `LATEVAVEU_GOOGLE_CLIENT_ID` (`gh variable list`); la de `LaTevaVeu/demo/` és sempre la demostració.
 - **Servidor**: `server/neon.ts` (punt d'entrada) i `server/fetch.ts` (adaptador fetch). Es connecta amb la connexió directa que injecta Neon i fa `SET ROLE latevaveu_app`: només té els permisos de `db/permisos.sql`.
-- **Tornar a desplegar** després de canviar el servidor (des d'una còpia amb `npm ci`; cal la variable d'usuari `NEON_API_KEY`, que es desa amb un script que la demana sense mostrar-la): `bash scripts/desplega-servidor.sh`. No facis servir `--clau-nova`: canviaria la clau dels esborranys.
+- **Tornar a desplegar** després de canviar el servidor (des d'una còpia amb `npm ci`; cal la variable d'usuari `NEON_API_KEY` o bé haver iniciat sessió amb `neon auth`): `bash scripts/desplega-servidor.sh`. No facis servir `--clau-nova`: canviaria la clau dels esborranys.
 - **Base de dades nova** (només si mai calgués refer-la, buida): `scripts/inicia-produccio.ts` aplica l'esquema, els permisos, la configuració inicial i el primer administrador.
 - **Curs escolar**: el curs actual és el que marca `academic_years.current`; `ACADEMIC_YEAR` només s'usa si no n'hi ha cap. *Centre › Grups › Curs nou* (`POST /api/centre/curs-nou`, `server/curs.ts`) crea el curs següent, hi copia grups, matèries i assignacions, passa l'alumnat al curs següent amb el mateix grup i dona de baixa el de 4t d'ESO. No cal tornar a desplegar.
 - **Registres del servidor**: Neon Console › projecte › branca `produccio` › Functions › `latevaveu` › Logs.
@@ -79,6 +79,8 @@ Torna-les a fer quan canviï alguna de les pantalles que surten al README.
 
 ## Fet fins ara
 
+- **Enviament dels informes a les famílies (18-12-2026)** (`server/enviaments.ts`, `src/staff/SendFamilies.tsx`, `src/report/pdf.tsx`): a *Informes i enviament*, l'administració s'envia una prova, confirma i envia un correu amb el PDF a cada responsable validat. El navegador fa els PDF un per un i el servidor els adjunta i els descarta (només en desa el SHA-256). Cada correu queda a `delivery_recipients` amb una clau per recollida, alumne, responsable i revisió: no es repeteix. Si la connexió es talla durant l'enviament, queda «Per comprovar» i no es torna a enviar sol. No hi ha enviament programat: la pestanya ha d'estar oberta fins que acabi.
+- **Recollides d'«Em miro» simplificades (18-12-2026)**: només `Programada`, `Oberta` i `Tancada`, amb el recompte d'informes enviats. Els estats antics de la base de dades es llegeixen com a `TANCADA` (`campaignStatus` a `server/state.ts`).
 - **Gestió individual del cens i del personal (3-12-2026).** A *Centre › Alumnat i accessos* es poden crear i editar fitxes d’alumnat i de personal. En corregir un correu es conserva la identitat interna. Canviar de curs manté la matrícula del curs escolar i permet seleccionar les optatives noves.
 
 - **Prototip complet en mode de demostració**: espais «Em miro», «Et veig…» i «Centre»; qüestionaris per etapa; informes PDF «Així em veig» i «Així et veiem» (amb comentaris agrupats i detall classe per classe); grups configurables per curs; correus de les famílies per CSV; seguiment del professorat per a l'Equip Directiu; guia d'administració.
@@ -98,7 +100,7 @@ Torna-les a fer quan canviï alguna de les pantalles que surten al README.
 - **Barra inferior sense requadre**: «Enrere», l'avís del mig i «Següent / Lliura» van sols sota la targeta, a totes les etapes. A l'entrada, «Em miro» i «Et veig…» ja no van dins de requadres i la columna esquerra té més aire.
 - **Botons amb color**: els secundaris tenen un fons granat suau (verd blavós a «Et veig»), «Escolta» és daurat i les opcions de resposta i les targetes dels docents tenen fons càlid i ombra, perquè es distingeixin del fons.
 - **Cens en bloc**: caselles per triar alumnes i barra amb «Canvia de curs o grup» i «Dona de baixa» (operacions `moveStudents` i `removeStudents`). **Curs nou** amb confirmació escrita. **Correus de les famílies**: un sol CSV per a tots els cursos, amb una fila per responsable o una fila per alumne amb diverses columnes de correu. També s'hi pot carregar directament el **llistat de pares i mares de Clickedu** (`llistat_responsables_*.csv`, ISO-8859-1, «;», amb capçalera o sense): `parseClickeduCsv` a `src/domain/csv.ts` troba les columnes pel nom o pel contingut i l'alumne pel nom dins del curs (`matchStudent`: ordre i accents indiferents, inicials, petites faltes); els noms dubtosos surten com a propostes que l'administració marca. Botó d'ajuda «Com s'obté de Clickedu» (`src/staff/ClickeduHelp.tsx`), basat en la guia de VeuAlumnat. Provat amb el fitxer real: 216 de 218 alumnes amb correu. El fitxer real no es puja mai (`.gitignore`).
-- **Lliurament d'informes** (`src/staff/Delivery.tsx`): a *Així em veig i famílies*, «Prepara l'enviament» mostra el correu real de cada família i, a part, la llista «No s'enviaran per correu» (sense correu, pendent de validar, correu no vàlid, marcat «Paper», sense resposta) per triar un per un o en bloc i **desar en PDF** (nom de fitxer preparat) o **imprimir**; el botó «En paper» obre la mateixa llista. A *Et veig… › Professorat* (demostració i mode connectat), l'Equip Directiu marca docents i fa «Lliura per correu»: correu personal amb «Així et veiem» adjunt (cal la recollida publicada). Text nou i amable a *Centre › Correu › Professorat* (marcadors `{docent_complet}` i `{etapes}`); el text antic per defecte desat a producció es canvia sol pel nou (`cleanMail`). L'enviament real encara depèn del punt 2 de *Pendent*.
+- **Lliurament d'informes** (`src/staff/Delivery.tsx`): a *Informes i enviament*, «Envia a les famílies» mostra el correu real de cada família i, a part, la llista «No s'enviaran per correu» (sense correu, pendent de validar, correu no vàlid, marcat «Paper», sense resposta) per triar un per un o en bloc i **desar en PDF** (nom de fitxer preparat) o **imprimir**; el botó «En paper» obre la mateixa llista. A *Et veig… › Professorat* (demostració i mode connectat), l'Equip Directiu marca docents i fa «Lliura per correu»: correu personal amb «Així et veiem» adjunt (cal la recollida publicada). Text nou i amable a *Centre › Correu › Professorat* (marcadors `{docent_complet}` i `{etapes}`); el text antic per defecte desat a producció es canvia sol pel nou (`cleanMail`). L'enviament real encara depèn del punt 2 de *Pendent*.
 - **Visió de centre**: per etapa, a més de fortaleses i reptes per bloc, les tres afirmacions més ben valorades i les tres amb més marge de millora (`itemExtremes`), també al PDF.
 - **Recordatoris** (`server/reminders.ts`, `server/gmail.ts`): plantilles `remindStudents` i `remindTeachers` editables a *Centre › Correu*, amb el marcador `{data_final}`; `mail.reminders` (activats i dies d'antelació, 1-5). La tasca diària i el botó «Envia ara els pendents» envien un recordatori per persona i recollida (`reminders_sent`). Remitents: professorat i recordatoris des de `TEACHER_SENDER` (direccio@), famílies des de `mail.sender` (`senderOf`); `sendersOf` dona la llista a la pantalla. «Envia'm una prova» (`POST /api/centre/correu/prova`, `mailTest`) envia a qui ho demana una prova des de cada compte i en retorna el resultat per compte. L'ajuda del permís és a `src/staff/MailAuthHelp.tsx`.
 - **Còpies de seguretat** (`server/backups.ts`, `src/staff/Backups.tsx`): còpia JSON de totes les taules de treball; automàtica cada dia, abans del curs nou, abans d'importar correus de les famílies i abans de restaurar; a mà des de la pantalla. Restauració amb confirmació escrita («RESTAURA»). Els usuaris, els cursos, les escales i els qüestionaris es posen com a la còpia sense esborrar-los (hi apunten el registre i les versions publicades, que són immutables). A la demostració, les còpies es desen al navegador.
@@ -110,12 +112,13 @@ Torna-les a fer quan canviï alguna de les pantalles que surten al README.
 ## Pendent
 
 1. Revisar amb l'Equip Directiu les matèries d'ESO de cada curs i qui fa classe a qui. Pendents del llistat de Clickedu (31-10-2026): 3 noms que no són al cens, 1 correu no vàlid i 14 famílies sense correu (detall només a Clickedu, no aquí).
-2. **Autoritzar l'enviament** des de direccio@ramonpont.cat (README, *Autoritzar l'enviament*) i, després, **enviament real dels informes** amb el PDF adjunt: professorat des de `direccio@ramonpont.cat`; famílies, decidir el compte (recomanat un compte dedicat, com `latevaveu@ramonpont.cat`). Reaprofitar `server/gmail.ts` (afegir-hi l'adjunt), amb cua idempotent, «Envia'm una prova», «Aprova i envia» i registre de cada missatge.
+2. **Enviament real d'«Així et veiem» al professorat** des de `direccio@ramonpont.cat`, reaprofitant `server/enviaments.ts` i `src/report/pdf.tsx`. El de les famílies ja està fet.
 3. Inventari real de les matèries d'ESO per curs i prova pilot amb alumnat de cada etapa.
 4. PFI: caldria un curs i un qüestionari propis (no es pot tractar com un grup).
 
 ## Precaucions
 
+- Restaurar una còpia de seguretat anterior a un enviament esborra el registre d'informes enviats: l'app els tornaria a donar per pendents i es podrien repetir correus.
 - No pujar mai dades reals ni CSV personals al repositori; tot el que hi ha és fictici.
 - No escriure claus ni cadenes de connexió (ja.cat, Neon) en fitxers, ordres o missatges: es llegeixen de l'entorn.
 - No confirmar els fitxers temporals d'Office (`~$…`).

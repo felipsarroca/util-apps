@@ -18,7 +18,7 @@ Aplicació web de l'Escola Ramon Pont perquè l'alumnat de 3r de primària a 4t 
 | **Estat de la feina** | [SEGUIMENT.md](SEGUIMENT.md) |
 | **Pla** | [Pla mestre v2](La_teva_veu_pla_mestre_v2.md) (implementa les fases 1 i 2) |
 
-> **Estat (1 de novembre de 2026).** L'app és **en funcionament** a l'adreça principal, amb entrada amb Google, servidor a Neon Functions (Frankfurt) i base de dades a la UE. Hi ha carregat el curs 2026-2027: 218 alumnes de 3r de primària a 4t d'ESO, el professorat, l'Equip Directiu i l'administració, les tutories, qui fa classe a qui i els correus de les famílies (217 de 218 alumnes, importats de Clickedu). Encara no s'ha obert cap recollida. Els recordatoris surten per Gmail des de direccio@ramonpont.cat; **falta l'enviament dels informes per correu**: de moment es lliuren en PDF o en paper. La [demostració](https://felipsarroca.github.io/util-apps/LaTevaVeu/demo/) permet provar-ho tot amb dades fictícies.
+> **Estat (18 de desembre de 2026).** L'app és **en funcionament** a l'adreça principal, amb entrada amb Google, servidor a Neon Functions (Frankfurt) i base de dades a la UE. Hi ha carregat el curs 2026-2027: 218 alumnes de 3r de primària a 4t d'ESO, el professorat, l'Equip Directiu i l'administració, les tutories, qui fa classe a qui i els correus de les famílies (217 de 218 alumnes, importats de Clickedu). S'ha fet la primera recollida d'«Em miro» a l'ESO. Els recordatoris surten per Gmail des de direccio@ramonpont.cat i els informes de l'alumnat s'envien a les famílies amb el PDF adjunt; els del professorat, de moment, es lliuren en PDF o en paper. La [demostració](https://felipsarroca.github.io/util-apps/LaTevaVeu/demo/) permet provar-ho tot amb dades fictícies.
 
 ## Com es veu
 
@@ -107,8 +107,8 @@ Amb Google real, el botó demana el domini de l'escola (`hd=ramonpont.cat`). El 
 
 - **Tauler**: participació del grup, alumnes a mitges i sense començar, i alumnes sense correu familiar validat.
 - **Respostes**: estat i progrés de cada alumne, amb filtres i cerca.
-- **Així em veig i famílies**: informe A4 de cada alumne, un sol PDF dels seleccionats, doble cara i acusament de lectura retallable.
-- **Lliurament**: «Prepara l'enviament» mostra el correu tal com el rebrà cada família. Els informes que no es poden enviar (sense correu, correu pendent de validar o no vàlid, marcats «Paper») surten sols en una llista per triar un per un o tots alhora i **desar en PDF** o **imprimir**. El botó «En paper» obre la mateixa llista.
+- **Informes i enviament**: informe A4 de cada alumne, un sol PDF dels seleccionats, doble cara i acusament de lectura retallable.
+- **Enviament a les famílies**: «Envia a les famílies» mostra el correu tal com el rebrà cada família, n'envia una prova a qui ho demana i, amb la confirmació final, un correu amb l'informe en PDF a cada responsable validat. No repeteix cap correu i mostra l'estat de cada alumne (enviat, ha fallat, per comprovar). Els informes que no es poden enviar (sense correu, correu pendent de validar o no vàlid, marcats «Paper») surten sols en una llista per triar un per un o tots alhora i **desar en PDF** o **imprimir**. El botó «En paper» obre la mateixa llista.
 
 ### Professorat i Equip Directiu (Et veig…)
 
@@ -121,7 +121,7 @@ Amb Google real, el botó demana el domini de l'escola (`hd=ramonpont.cat`). El 
 
 ### Administració
 
-- **Recollides d'Em miro** (`Programada → Oberta → Tancada → En revisió → Informes generats → Validada → Distribuïda → Arxivada`) i **d'Et veig…** (`Programada → Oberta → Tancada → Moderació → Informes generats → Publicada → Arxivada`). Canvis de dates i reobertures amb motiu registrat.
+- **Recollides d'Em miro** (`Programada → Oberta → Tancada`, amb el recompte d'informes enviats) i **d'Et veig…** (`Programada → Oberta → Tancada → Moderació → Informes generats → Publicada → Arxivada`). Canvis de dates i reobertures amb motiu registrat.
 - **Qüestionaris** sense programar, amb previsualització, prova de l'informe i versions immutables.
 - **Centre**:
   - **Afegeix personal** dona d’alta un docent encara que no tingui tutoria. **Edita** permet canviar el nom, el correu, el rol i els grups que pot consultar;
@@ -156,7 +156,7 @@ Botó **Guia** a la capçalera, per a tot el personal. Comença amb dos recorreg
 
 1. L'administració crea la recollida de cada curs (*Em miro › Recollides*) i l'obre.
 2. La tutoria segueix la participació al **Tauler** i a **Respostes**. Si els recordatoris estan activats, uns dies abans del tancament l'alumnat que no ha acabat en rep un per correu.
-3. Quan es tanca, a *Així em veig i famílies*: **Prepara l'enviament** per als que tenen correu i **En paper** per als altres (desar en PDF o imprimir).
+3. Quan es tanca, a *Informes i enviament*: **Envia a les famílies** (prova, confirmació i enviament) per als que tenen correu i **En paper** per als altres (desar en PDF o imprimir).
 
 ### Una o dues vegades l'any (Et veig…)
 
@@ -230,6 +230,7 @@ La carpeta `server` conté el backend de tota l'app.
 - **Mode connectat.** Amb `VITE_API_URL`, l'app treballa amb el servidor i no desa dades al navegador.
 - **Còpies de seguretat** (`server/backups.ts`). Cada còpia és un JSON amb totes les taules de treball, desat a la taula `backups` de la mateixa base de dades. Es fa cada dia, abans del curs nou, abans d'importar correus de les famílies, abans de restaurar i a mà. Es conserven 30 dies (com a mínim, les 10 més recents). Restaurar ho fa tot en una transacció; no toca el registre d'operacions ni els recordatoris enviats. El pla gratuït de Neon només permet una instantània manual i cap de programada; per això les còpies són de l'app.
 - **Recordatoris** (`server/reminders.ts`) i **enviament** (`server/gmail.ts`): API de Gmail amb un compte de servei amb delegació de domini, només amb l'abast `gmail.send`, en nom de direccio@ramonpont.cat. La taula `reminders_sent` evita duplicats; els que fallen es tornen a provar.
+- **Informes a les famílies** (`server/enviaments.ts`). El navegador de l'administració fa el PDF de cada alumne (`src/report/pdf.tsx`) i l'envia al servidor, que decideix els destinataris, l'adjunta al correu i el descarta: només en desa el resum SHA-256. Cada enviament queda a `delivery_*`, amb una clau per recollida, alumne, responsable i revisió que evita duplicats.
 - **Tasca diària.** Un activador programat de Neon (`0 6 * * *`, 7 h o 8 h a Catalunya) crida `POST /api/tasques/diaries`: còpia diària i recordatoris, si estan activats. Només l'accepta amb la capçalera que hi posa Neon.
 - **Desplegament.** Neon Functions (Frankfurt), funció `latevaveu` a la branca `produccio`. Es torna a desplegar amb `bash scripts/desplega-servidor.sh` (detalls a [SEGUIMENT.md](SEGUIMENT.md#producció)).
 

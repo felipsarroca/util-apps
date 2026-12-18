@@ -1,27 +1,36 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { logAudit, useDemoState, visibleGrades } from '../data/api'
-import { gradeById, gradeShort, GRADES } from '../domain/catalog'
-import { gradeAndGroup, groupName } from '../domain/groups'
-import { renderMail, senderOf } from '../domain/mail'
-import type { Session } from '../domain/types'
+import { gradeById, gradeShort, GRADES, STAGES } from '../domain/catalog'
+import { groupName } from '../domain/groups'
+import type { Session, StageId } from '../domain/types'
 import { buildReportModel, ReportPages, SheetViewer } from '../report/Report'
 import { Icon, Modal, useToast } from '../ui/common'
-import { isValidEmail, MailPreview, PaperList, type OutputMode, type PaperItem } from './Delivery'
-import { CAMPAIGN_LABEL, CAMPAIGN_TONE, fullName, PrintJob, RESP_LABEL, RESP_TONE, trackingRows } from './shared'
+import { isValidEmail, PaperList, type OutputMode, type PaperItem } from './Delivery'
+import { SendFamilies } from './SendFamilies'
+import { CAMPAIGN_LABEL, CAMPAIGN_TONE, deliveryState, fullName, PrintJob, RESP_LABEL, RESP_TONE, SEND_BADGE, trackingRows, useDeliveries } from './shared'
 import { PageHead } from './StaffApp'
 
-export function ReportsScreen({ session }: { session: Session }) {
+export function ReportsScreen({ session, initial }: { session: Session; initial?: string }) {
   const s = useDemoState()
   const grades = visibleGrades(s, session)
   const campaigns = s.campaigns
-    .filter((c) => grades.includes(c.gradeId) && c.status !== 'ESBORRANY' && c.status !== 'PROGRAMADA')
+    .filter((c) => grades.includes(c.gradeId) && c.status !== 'PROGRAMADA')
     .sort((a, b) => gradeById(a.gradeId).order - gradeById(b.gradeId).order || (a.start < b.start ? 1 : -1))
-  const [campaignId, setCampaignId] = useState(campaigns[0]?.id ?? '')
-  const campaign = s.campaigns.find((c) => c.id === campaignId)
-  const rows = useMemo(
-    () => (campaign ? trackingRows(s, session, (g) => (g === campaign.gradeId ? campaign : undefined)).filter((r) => r.student.gradeId === campaign.gradeId) : []),
-    [s, session, campaign],
-  )
+  // Les recollides tancades amb el mateix nom i etapa es poden veure i enviar totes alhora.
+  const sets = (Object.keys(STAGES) as StageId[]).flatMap((stage) => {
+    const closed = campaigns.filter((c) => c.status === 'TANCADA' && gradeById(c.gradeId).stage === stage)
+    return [...new Set(closed.map((c) => c.label))]
+      .map((label) => ({ id: `${stage}|${label}`, name: `${STAGES[stage].short} · ${label} (tots els cursos)`, list: closed.filter((c) => c.label === label) }))
+      .filter((x) => x.list.length > 1)
+  })
+  // En entrar, l'última recollida: tota l'etapa, si ja està tancada a tots els cursos.
+  const newest = campaigns.map((c) => c.start).sort().at(-1)
+  const [campaignId, setCampaignId] = useState(initial ?? sets.find((x) => x.list.some((c) => c.start === newest))?.id ?? campaigns[0]?.id ?? '')
+  const set = sets.find((x) => x.id === campaignId)
+  const campaign = set?.list[0] ?? s.campaigns.find((c) => c.id === campaignId)
+  const ids = set ? set.list.map((c) => c.id) : [campaignId]
+  const rows = trackingRows(s, session, (g) => s.campaigns.find((c) => c.gradeId === g && ids.includes(c.id))).filter((r) => r.campaign)
+  const deliveries = useDeliveries(session)
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [noSend, setNoSend] = useState<Set<string>>(new Set())
   const [duplex, setDuplex] = useState(true)
@@ -29,11 +38,13 @@ export function ReportsScreen({ session }: { session: Session }) {
   const [printItems, setPrintItems] = useState<{ ids: string[]; title?: string } | null>(null)
   const [prepare, setPrepare] = useState(false)
   const [paperOpen, setPaperOpen] = useState(false)
-  const [who, setWho] = useState('')
   const [toast, showToast] = useToast()
+
+  const closePrepare = useCallback(() => setPrepare(false), [])
 
   const delivered = rows.filter((r) => r.status === 'LLIURADA' || r.status === 'VALIDADA')
   const recipients = (r: (typeof rows)[number]) => r.student.guardians.filter((g) => g.validated && isValidEmail(g.email))
+  const stateOf = (r: (typeof rows)[number]) => deliveryState(deliveries.data, r, recipients(r).map((g) => g.email))
   /** Per què l'informe d'un alumne no es pot enviar per correu (buit si sí que es pot). */
   const reasonOf = (r: (typeof rows)[number]) =>
     !r.response ? 'Sense resposta'
@@ -41,7 +52,8 @@ export function ReportsScreen({ session }: { session: Session }) {
         : !r.student.guardians.length ? 'Sense correu familiar'
           : !r.student.guardians.some((g) => g.validated) ? 'Correu pendent de validar'
             : !recipients(r).length ? 'Correu no vàlid'
-              : ''
+              : stateOf(r) === 'fallit' ? 'L’enviament ha fallat'
+                : ''
   const hasMail = (id: string) => { const r = rows.find((x) => x.student.id === id); return !!r && !!recipients(r).length && !noSend.has(id) }
   const paperOf = (list: typeof rows): PaperItem[] =>
     list.filter((r) => reasonOf(r)).map((r) => ({ id: r.student.id, name: fullName(r.student), sub: groupName(r.student.gradeId, r.student.group), reason: reasonOf(r), printable: !!r.response }))
@@ -55,18 +67,24 @@ export function ReportsScreen({ session }: { session: Session }) {
   })
   const print = (ids: string[], mode: OutputMode = 'print') => {
     if (!ids.length) return showToast('No hi ha cap informe per imprimir.')
-    logAudit(session, mode === 'save' ? 'Informes desats en PDF' : 'Impressió d’informes', `${campaign!.gradeId} · ${campaign!.label}: ${ids.length} informes${duplex ? ' (doble cara)' : ''}`)
+    logAudit(session, mode === 'save' ? 'Informes desats en PDF' : 'Impressió d’informes', `${set ? set.name : `${campaign!.gradeId} · ${campaign!.label}`}: ${ids.length} informes${duplex ? ' (doble cara)' : ''}`)
     const one = ids.length === 1 ? rows.find((r) => r.student.id === ids[0])?.student : undefined
-    const title = mode === 'save' ? `Així em veig – ${one ? `${one.name} ${one.surname}` : gradeShort(campaign!.gradeId)} – ${campaign!.label}` : undefined
+    const title = mode === 'save' ? `Així em veig – ${one ? `${one.name} ${one.surname}` : set ? STAGES[gradeById(campaign!.gradeId).stage].short : gradeShort(campaign!.gradeId)} – ${campaign!.label}` : undefined
     setPrintItems({ ids, title })
   }
-  const sendable = selected.filter((r) => !reasonOf(r))
-  const model = preview && campaign ? buildReportModel(s, preview, campaign.id) : null
+  // Sense cap selecció, s'envien tots els que encara no s'han enviat. Els que han fallat es tornen a provar.
+  const scope = sel.size ? selected : rows
+  const lliurada = (r: (typeof rows)[number]) => r.status === 'LLIURADA' || r.status === 'VALIDADA'
+  const toSend = scope.filter((r) => lliurada(r) && recipients(r).length && !noSend.has(r.student.id) && ['pendent', 'fallit'].includes(stateOf(r)))
+  const already = scope.filter((r) => stateOf(r) === 'enviat').length
+  const sentAll = rows.filter((r) => stateOf(r) === 'enviat').length
+  const campaignOf = (id: string) => rows.find((r) => r.student.id === id)?.campaign?.id ?? campaign!.id
+  const model = preview && campaign ? buildReportModel(s, preview, campaignOf(preview)) : null
   const open = campaign?.status === 'OBERTA'
 
   return (
     <>
-      <PageHead title="Informes i famílies" sub="Previsualitza, imprimeix en un sol PDF i prepara el lliurament a les famílies." />
+      <PageHead title="Informes i enviament" sub="Revisa els informes i envia’ls a les famílies per correu o en paper." />
       {!campaigns.length ? (
         <div className="card empty"><span className="em" aria-hidden="true">📭</span>Encara no hi ha cap recollida oberta o tancada.</div>
       ) : (
@@ -75,6 +93,11 @@ export function ReportsScreen({ session }: { session: Session }) {
             <label className="field" style={{ minWidth: 280 }}>
               <span>Recollida</span>
               <select className="select" value={campaignId} onChange={(e) => { setCampaignId(e.target.value); setSel(new Set()) }}>
+                {sets.length > 0 && (
+                  <optgroup label="Tota l’etapa">
+                    {sets.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </optgroup>
+                )}
                 {GRADES.filter((g) => grades.includes(g.id)).map((g) => (
                   <optgroup key={g.id} label={g.name}>
                     {campaigns.filter((c) => c.gradeId === g.id).map((c) => (
@@ -93,7 +116,7 @@ export function ReportsScreen({ session }: { session: Session }) {
           {campaign && (
             <div className="row">
               <span className={`badge ${CAMPAIGN_TONE[campaign.status]}`}>{CAMPAIGN_LABEL[campaign.status]}</span>
-              <span className="muted">{delivered.length} lliurades de {rows.length} · {rows.filter((r) => !hasMail(r.student.id)).length} sense correu familiar validat</span>
+              <span className="muted">{delivered.length} lliurades de {rows.length} · {rows.filter((r) => !hasMail(r.student.id)).length} sense correu familiar validat{session.remote && !open && <> · <b>{sentAll} enviats a les famílies</b></>}</span>
             </div>
           )}
           {open && (
@@ -112,10 +135,11 @@ export function ReportsScreen({ session }: { session: Session }) {
             <button className="btn primary small" disabled={!sel.size} onClick={() => print(selected.map((r) => r.student.id))}>
               <Icon name="print" /> PDF únic dels seleccionats ({sel.size})
             </button>
-            <button className="btn gold small" disabled={!sel.size || open} onClick={() => setPrepare(true)} title={open ? 'Tanca la recollida abans d’enviar.' : undefined}>
-              <Icon name="mail" /> Prepara l’enviament
+            <button className="btn gold" disabled={open || (!!session.remote && !deliveries.data)} onClick={() => setPrepare(true)} title={open ? 'Tanca la recollida abans d’enviar.' : undefined}>
+              <Icon name="mail" /> Envia a les famílies ({toSend.length})
             </button>
           </div>
+          {deliveries.error && <div className="notice bad"><Icon name="alert" /><div>No s’ha pogut saber què s’ha enviat. {deliveries.error} <button className="link-btn" onClick={deliveries.reload}>Torna-ho a provar</button></div></div>}
           <div className="table-wrap">
             <table className="t">
               <thead>
@@ -167,7 +191,7 @@ export function ReportsScreen({ session }: { session: Session }) {
                             <span className="sr-only">Marca «no enviar per correu»</span>
                           </label>
                         </td>
-                        <td>{reasonOf(r) ? <span className="badge warn" title={reasonOf(r)}>En paper</span> : <span className="badge plain">No enviat</span>}</td>
+                        <td><SendBadge state={stateOf(r)} reason={reasonOf(r)} /></td>
                       </tr>
                     )
                   })}
@@ -192,65 +216,17 @@ export function ReportsScreen({ session }: { session: Session }) {
       )}
 
       {prepare && campaign && (
-        <Modal title="Preparació de l’enviament" onClose={() => setPrepare(false)} wide>
-          <p>Comprova exactament qui rebrà cada informe. Res no s’envia fins a l’aprovació final. Els que no es poden enviar surten a part, al final, per desar-los o imprimir-los.</p>
-          {(() => {
-            const r = sendable.find((x) => x.student.id === who) ?? sendable[0]
-            if (!r) return null
-            const st = r.student
-            const mail = renderMail('families', s.mail, {
-              alumne: st.name, alumne_complet: `${st.name} ${st.surname}`, curs: gradeAndGroup(st.gradeId, st.group), recollida: campaign.label, curs_escolar: campaign.year,
-            })
-            return (
-              <MailPreview
-                mail={mail}
-                from={senderOf('families', s.mail)}
-                replyTo={s.mail.replyTo === 'tutor' ? 'el tutor o tutora del grup' : s.mail.replyToEmail}
-                picker={sendable.length > 1 && (
-                  <label className="field">
-                    <span>Previsualitza el correu de</span>
-                    <select className="select" value={st.id} onChange={(e) => setWho(e.target.value)}>
-                      {sendable.map((x) => <option key={x.student.id} value={x.student.id}>{fullName(x.student)}</option>)}
-                    </select>
-                  </label>
-                )}
-              />
-            )
-          })()}
-          {!s.mail.sender && (
-            <div className="notice warn">
-              <Icon name="alert" />
-              <div>Encara no s’ha indicat el compte que envia. L’administració ho fa a <b>Centre › Correu</b>, on també es pot revisar el text del missatge.</div>
-            </div>
-          )}
-          {sendable.length > 0 && (
-            <div className="table-wrap" style={{ maxHeight: 300, overflow: 'auto' }}>
-              <table className="t">
-                <thead><tr><th>Alumne ({sendable.length})</th><th>Destinataris</th><th>Informe</th></tr></thead>
-                <tbody>
-                  {sendable.map((r) => (
-                    <tr key={r.student.id}>
-                      <td><b>{fullName(r.student)}</b></td>
-                      <td>{recipients(r).map((g) => <div key={g.email}>{g.name} · <span className="muted">{g.email}</span></div>)}</td>
-                      <td>Revisió {r.response!.revision}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <PaperList title="No s’enviaran per correu" items={paperOf(selected)} onOutput={print} />
-          <div className="notice">
-            <Icon name="cloud" />
-            <div>
-              <b>L’enviament real necessita el servidor de l’escola.</b> Quan estigui connectat, aquí hi haurà «Envia’m una prova» i «Aprova i envia»: cua al servidor, clau idempotent per alumne, destinatari i versió del PDF (sense duplicats) i registre de cada intent. Els correus que no s’hagin pogut lliurar tornaran a sortir a la llista «No s’enviaran per correu».
-            </div>
-          </div>
-          <div className="row" style={{ justifyContent: 'flex-end' }}>
-            <button className="btn" onClick={() => setPrepare(false)}>Tanca</button>
-            <button className="btn gold" disabled title="Disponible amb el servidor connectat"><Icon name="mail" /> Envia’m una prova</button>
-          </div>
-        </Modal>
+        <SendFamilies
+          state={s}
+          session={session}
+          rows={toSend}
+          recipients={recipients}
+          already={already}
+          paper={paperOf(scope.filter((r) => r.response && stateOf(r) !== 'fallit'))}
+          onOutput={print}
+          onClose={closePrepare}
+          onSent={deliveries.reload}
+        />
       )}
       {paperOpen && campaign && (
         <Modal title="Informes per lliurar en paper" onClose={() => setPaperOpen(false)} wide>
@@ -259,9 +235,14 @@ export function ReportsScreen({ session }: { session: Session }) {
         </Modal>
       )}
       {printItems && campaign && (
-        <PrintJob state={s} title={printItems.title} items={printItems.ids.map((studentId) => ({ studentId, campaignId: campaign.id }))} duplex={duplex && printItems.ids.length > 1} onDone={() => setPrintItems(null)} />
+        <PrintJob state={s} title={printItems.title} items={printItems.ids.map((studentId) => ({ studentId, campaignId: campaignOf(studentId) }))} duplex={duplex && printItems.ids.length > 1} onDone={() => setPrintItems(null)} />
       )}
       {toast}
     </>
   )
+}
+
+function SendBadge({ state, reason }: { state: ReturnType<typeof deliveryState>; reason: string }) {
+  if (state !== 'pendent') return <span className={`badge ${SEND_BADGE[state].tone}`} title={reason || undefined}>{SEND_BADGE[state].label}</span>
+  return reason ? <span className="badge warn" title={reason}>{reason === 'Sense resposta' ? reason : 'En paper'}</span> : <span className="badge plain">Pendent</span>
 }

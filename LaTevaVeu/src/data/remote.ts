@@ -33,6 +33,16 @@ export function setToken(t: string | null) {
   }
 }
 
+/** Minuts que queden de la sessió de Google (dura una hora). Amb el servidor de proves, sense límit. */
+export function sessionMinutesLeft(): number {
+  try {
+    const { exp } = JSON.parse(atob(token!.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { exp: number }
+    return (exp * 1000 - Date.now()) / 60_000
+  } catch {
+    return Infinity
+  }
+}
+
 export class ApiError extends Error {
   readonly status: number
   constructor(status: number, message: string) {
@@ -46,13 +56,15 @@ export const SESSION_EXPIRED = 'latevaveu:session-expired'
 
 async function call<T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown): Promise<T> {
   let res: Response
+  const payload = body ? JSON.stringify(body) : undefined
   try {
     res = await fetch(`${API_URL}${path}`, {
       method,
       headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
-      // Perquè l'últim esborrany arribi encara que es tanqui la pestanya.
-      keepalive: method !== 'GET',
+      body: payload,
+      // Perquè l'últim esborrany arribi encara que es tanqui la pestanya. El navegador no ho admet en
+      // peticions de més de 64 KB (els informes en PDF).
+      keepalive: method !== 'GET' && (payload?.length ?? 0) < 20_000,
     })
   } catch {
     throw new ApiError(0, 'No es pot connectar amb el servidor. Comprova la connexió i torna-ho a provar.')
@@ -296,3 +308,26 @@ export interface MailTestResult {
   results: { email: string; ok: boolean; error?: string }[]
 }
 export const postMailTest = () => call<MailTestResult>('POST', '/api/centre/correu/prova')
+
+// ---------- Em miro: informes a les famílies ----------
+
+export interface RemoteDelivery {
+  campaignId: string
+  ref: string
+  revision: number
+  email: string
+  /** `en_curs`: s'ha començat a enviar i no se'n sap el resultat. */
+  status: 'pendent' | 'en_curs' | 'enviat' | 'fallit' | 'confirmat'
+  at: string
+}
+export interface RemoteSendResult {
+  sent: number
+  failed: number
+  uncertain: number
+  skipped: number
+  error?: string
+}
+export const fetchDeliveries = () => call<RemoteDelivery[]>('GET', '/api/em-miro/enviaments')
+export const postApproveDelivery = (campaignIds: string[], reports: number) => call<{ batches: Record<string, string> }>('POST', '/api/em-miro/enviaments/aprova', { campaignIds, reports })
+export const postReportSample = (b: { campaignId: string; ref: string; pdf: string }) => call<{ to: string }>('POST', '/api/em-miro/enviaments/prova', b)
+export const postReport = (b: { batchId: string; campaignId: string; ref: string; revision: number; pages: number; pdf: string }) => call<RemoteSendResult>('POST', '/api/em-miro/enviaments', b)

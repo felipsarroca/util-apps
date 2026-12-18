@@ -15,7 +15,11 @@ export interface OutMail {
   html: string
   fromName: string
   replyTo?: string
+  attachment?: { filename: string; content: Buffer; type: string }
 }
+
+/** La connexió s'ha tallat després de demanar l'enviament: no se sap si el missatge ha sortit. */
+export class UncertainSend extends Error {}
 
 export interface Mailer {
   send(m: OutMail): Promise<void>
@@ -46,21 +50,36 @@ export function encodeHeader(s: string): string {
   return words.map((w) => `=?UTF-8?B?${Buffer.from(w).toString('base64')}?=`).join('\r\n ')
 }
 
-const lines76 = (s: string) => Buffer.from(s).toString('base64').replace(/.{76}/g, '$&\r\n')
+const lines76 = (s: string | Buffer) => Buffer.from(s).toString('base64').replace(/.{76}/g, '$&\r\n')
 
-/** Missatge MIME amb versió de text i versió amb format. */
+const encode5987 = (s: string) => encodeURIComponent(s).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+
+/** Missatge MIME amb versió de text, versió amb format i, si n'hi ha, el fitxer adjunt. */
 export function buildMime(m: OutMail): string {
-  const boundary = `latevaveu-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  const alt = `latevaveu-${id}`
   const head = [
     `From: ${encodeHeader(m.fromName)} <${m.from}>`,
     `To: ${m.to}`,
     ...(m.replyTo ? [`Reply-To: ${m.replyTo}`] : []),
     `Subject: ${encodeHeader(m.subject)}`,
     'MIME-Version: 1.0',
-    `Content-Type: multipart/alternative; boundary="${boundary}"`,
   ]
-  const part = (type: string, body: string) => [`--${boundary}`, `Content-Type: ${type}; charset=UTF-8`, 'Content-Transfer-Encoding: base64', '', lines76(body)].join('\r\n')
-  return [...head, '', part('text/plain', m.text), part('text/html', `<!doctype html><html><body style="margin:0">${m.html}</body></html>`), `--${boundary}--`, ''].join('\r\n')
+  const part = (type: string, body: string) => [`--${alt}`, `Content-Type: ${type}; charset=UTF-8`, 'Content-Transfer-Encoding: base64', '', lines76(body)].join('\r\n')
+  const bodyHead = `Content-Type: multipart/alternative; boundary="${alt}"`
+  const body = [part('text/plain', m.text), part('text/html', `<!doctype html><html><body style="margin:0">${m.html}</body></html>`), `--${alt}--`, '']
+  if (!m.attachment) return [...head, bodyHead, '', ...body].join('\r\n')
+  const mix = `latevaveu-adjunt-${id}`
+  const { filename, content, type } = m.attachment
+  // El nom, amb accents, en les dues formes que entenen els programes de correu; la senzilla, sense accents.
+  const plain = filename.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[–—]/g, '-').replace(/[^\x20-\x7e]|["\\]/g, '_')
+  return [
+    ...head, `Content-Type: multipart/mixed; boundary="${mix}"`, '',
+    `--${mix}`, bodyHead, '', ...body,
+    `--${mix}`, `Content-Type: ${type}; name="${plain}"`,
+    `Content-Disposition: attachment; filename="${plain}"; filename*=UTF-8''${encode5987(filename)}`,
+    'Content-Transfer-Encoding: base64', '', lines76(content), `--${mix}--`, '',
+  ].join('\r\n')
 }
 
 export function gmailMailer(serviceAccountB64: string, domain: string, fetchFn: typeof fetch = fetch): Mailer {
@@ -92,11 +111,18 @@ export function gmailMailer(serviceAccountB64: string, domain: string, fetchFn: 
     async send(m) {
       const from = m.from.trim().toLowerCase()
       if (!/^[^\s@]+@[^\s@]+$/.test(from) || !from.endsWith(`@${domain}`)) throw new Error(`Només es pot enviar des d’un compte de l’escola (@${domain}).`)
-      const res = await fetchFn('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
-        method: 'POST',
-        headers: { authorization: `Bearer ${await token(from)}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ raw: b64url(buildMime({ ...m, from })) }),
-      })
+      const auth = `Bearer ${await token(from)}`
+      const body = JSON.stringify({ raw: b64url(buildMime({ ...m, from })) })
+      const post = () =>
+        fetchFn('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { authorization: auth, 'content-type': 'application/json' }, body }).catch(() => {
+          throw new UncertainSend('S’ha tallat la connexió amb Gmail mentre s’enviava.')
+        })
+      let res = await post()
+      // Massa missatges seguits: Gmail no l'ha acceptat i es torna a provar al cap d'una estona.
+      for (let i = 0; res.status === 429 && i < 3; i++) {
+        await new Promise((r) => setTimeout(r, 2000 * 2 ** i))
+        res = await post()
+      }
       if (!res.ok) throw new Error(`Gmail no ha acceptat el missatge (${res.status}).`)
     },
   }

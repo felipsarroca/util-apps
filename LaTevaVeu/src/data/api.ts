@@ -224,7 +224,7 @@ function setCampaignStatus$(session: Session, campaignId: string, status: Campai
   if (!c) return
   const own = session.role === 'teacher' && session.groups?.some((g) => g.startsWith(c.gradeId + '-'))
   if (session.role !== 'admin' && !own) throw new ForbiddenError('No tens permís sobre aquesta recollida.')
-  if (status === 'DISTRIBUIDA' && c.status === 'OBERTA') throw new Error('No es poden distribuir informes d’una recollida oberta.')
+  if (!['PROGRAMADA', 'OBERTA', 'TANCADA'].includes(status)) throw new Error('Estat de recollida no vàlid.')
   commit(audit({ ...state, campaigns: state.campaigns.map((x) => (x.id === campaignId ? { ...x, status } : x)) }, session.email, 'Estat de recollida', `${c.gradeId} · ${c.label}: ${c.status} → ${status}${reason ? ` (${reason})` : ''}`))
 }
 
@@ -356,7 +356,7 @@ function adoptTemplateInScheduled$(session: Session, versionId: string): number 
   requireAdmin(session)
   const t = state.templates.find((x) => x.id === versionId)!
   const stageGrades = GRADES.filter((g) => g.stage === t.stage).map((g) => g.id)
-  const targets = state.campaigns.filter((c) => stageGrades.includes(c.gradeId) && (c.status === 'ESBORRANY' || c.status === 'PROGRAMADA'))
+  const targets = state.campaigns.filter((c) => stageGrades.includes(c.gradeId) && c.status === 'PROGRAMADA')
   if (!targets.length) return 0
   commit({ ...state, campaigns: state.campaigns.map((c) => (targets.includes(c) ? { ...c, templateVersionId: versionId } : c)) })
   return targets.length
