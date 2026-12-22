@@ -1,0 +1,43 @@
+name: Llibreta
+description: Comunica un error o proposa una millora per a la Llibreta.
+title: "[Llibreta] "
+labels: ["Llibreta"]
+body:
+  - type: dropdown
+    id: tipus
+    attributes:
+      label: Tipus
+      options:
+        - Error
+        - Suggeriment
+        - Dubte
+    validations:
+      required: true
+  - type: textarea
+    id: descripcio
+    attributes:
+      label: Descripció
+      description: Explica què passa o què t’agradaria millorar. No hi posis noms ni dades d’alumnes, perquè aquesta pàgina és pública.
+      placeholder: Escriu aquí el detall...
+    validations:
+      required: true
+  - type: input
+    id: pagina
+    attributes:
+      label: Pantalla
+      description: Indica on passa, si ho saps.
+      placeholder: Aula, orals, seguiment, ajustos...
+  - type: textarea
+    id: passos
+    attributes:
+      label: Passos per reproduir-ho
+      description: Omple-ho només si es tracta d'un error.
+      placeholder: |
+        1. Obro...
+        2. Clico...
+        3. Veig...
+  - type: input
+    id: dispositiu
+    attributes:
+      label: Dispositiu i navegador
+      placeholder: Ordinador amb Chrome, mòbil amb Safari...

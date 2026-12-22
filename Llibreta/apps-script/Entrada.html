@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later AND CC-BY-NC-SA-4.0 -->
+<html lang="ca">
+<head>
+  <base target="_top">
+  <style>
+    body { font-family: system-ui, sans-serif; color: #1b2540; background: #eef1f6; margin: 0; min-height: 90vh; display: grid; place-items: center; padding: 1.2rem; box-sizing: border-box; }
+    main { background: #fff; border: 1px solid #d9dfea; border-radius: 1.2rem; padding: 1.8rem 1.4rem; max-width: 24rem; text-align: center; display: grid; gap: 1rem; }
+    h1 { margin: 0; font-size: 1.5rem; } p { margin: 0; color: #56617c; line-height: 1.45; }
+    a { background: #2c4fc7; color: #fff; text-decoration: none; font-weight: 650; padding: 1rem; border-radius: .7rem; font-size: 1.05rem; }
+    strong { font: 700 1.7rem ui-monospace, monospace; letter-spacing: .08em; user-select: all; color: #1b2540; }
+  </style>
+</head>
+<body>
+  <main>
+    <? if (codi) { ?>
+    <h1>Ets tu, endavant</h1>
+    <a href="<?= url ?>#codi=<?= codi ?>">Connecta aquest dispositiu</a>
+    <p>Si tens la Llibreta instal·lada i no s’obre, escriu-hi aquest codi. Caduca d’aquí a 10 minuts.</p>
+    <strong><?= codi ?></strong>
+    <? } else { ?>
+    <h1>Aquest compte no hi té accés</h1>
+    <p>Entra amb el compte de l’escola que és propietari de la Llibreta.</p>
+    <? } ?>
+  </main>
+</body>
+</html>

@@ -1,0 +1,50 @@
+# Llibreta
+
+Registre d'aula en segons des del mòbil i, a l'ordinador, tot ordenat per redactar els comentaris dels butlletins.
+
+**[Obre la demostració](https://felipsarroca.github.io/util-apps/Llibreta/?demo)** (alumnat fictici, no es desa res)
+
+| A l'aula | Al despatx |
+|---|---|
+| <img src="assets/captura-aula.png" alt="Graella d'alumnes amb les marques d'una sessió" width="260"> | <img src="assets/captura-seguiment.png" alt="Taula de seguiment d'una matèria i fitxa d'un alumne amb l'esborrany del comentari" width="620"> |
+
+## Què fa
+
+- **Aula.** Obre directament la classe que toca segons el calendari. Tries què mires (ordinador, material, puntualitat, inici de la feina, avisos, treball, actitud) i toques només qui se'n surt de la norma. En tancar la sessió, la resta queda com a «bé».
+- **Exposicions orals.** Disseny i riquesa de continguts per a tot el grup; preparació i domini del tema per a cada alumne (NA, AS, AN, AE).
+- **Seguiment.** Per matèria i avaluació, què ha passat amb cada alumne, amb les notes i les dates. Proposa un esborrany de comentari a partir de les dades, que s'edita i es dona per bo. No posa cap qualificació.
+- **Sense connexió.** Tot es desa primer al dispositiu i s'envia quan torna la xarxa.
+
+## Com està feta
+
+- **App:** HTML, CSS i JavaScript sense dependències ni compilació. Es publica amb GitHub Pages i es pot instal·lar.
+- **Dades:** un Google Sheets privat, amb un Apps Script vinculat (`apps-script/`). Aquest repositori no conté cap dada d'alumnat.
+- **Accés:** un dispositiu només s'hi connecta amb un codi d'un sol ús que el servidor dona al propietari quan entra amb el seu compte. Cada dispositiu té la seva clau i es pot desconnectar des d'Ajustos.
+- Cada dispositiu connectat guarda una còpia de les dades: cal que tingui bloqueig de pantalla.
+
+## Fer-la servir amb les teves dades
+
+Cal un compte de Google, [Node.js](https://nodejs.org) i [clasp](https://github.com/google/clasp).
+
+1. Fes una còpia del repositori i canvia `URL_APP` a `apps-script/Code.gs`.
+2. Des d'`apps-script/`, crea el full amb `clasp create-script --type sheets --title "Llibreta"` i restaura l'`appsscript.json` original, que l'ordre sobreescriu.
+3. Executa `node desplega.mjs default`. Crea els dos desplegaments i en desa els identificadors a `.desplegaments.json`.
+4. Posa les dues adreces a `js/config.js` (`URL_DADES` i `URL_ENTRADA`).
+5. Obre l'app, entra amb el teu compte, accepta els permisos i importa les llistes des d'Ajustos.
+
+L'importador llegeix un full per matèria: nom a `B9` i, des de la fila 10, cognoms a `B` i nom a `C`. A la pestanya `Config` s'hi canvien el nom del calendari i les dates d'avaluació.
+
+## Proves
+
+```
+node --test tests/*.test.mjs
+node tests/servidor-local.mjs 8124
+```
+
+La segona ordre obre l'app amb un Apps Script simulat.
+
+## Autoria i llicència
+
+Aplicació creada per [Felip Sarroca](https://ja.cat/felipsarroca) amb assistència de la IA.
+
+[Codi: AGPLv3](LICENSE) · [Continguts: CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca) · [Suggeriments i errors](https://github.com/felipsarroca/util-apps/issues/new?template=llibreta.yml)

@@ -1,0 +1,5 @@
+# Dades locals i identificadors: no es publiquen
+apps-script/.clasp.json
+apps-script/Local.gs
+node_modules/
+apps-script/.desplegaments.json

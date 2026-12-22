@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later AND CC-BY-NC-SA-4.0 -->
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Llibreta</title>
+  <meta name="description" content="Observació d’aula en segons des del mòbil i esborranys de comentari per als butlletins des de l’ordinador.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://localhost:* https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#1b2540">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icona-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="assets/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/estils.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body data-vista="">
+  <nav id="nav" aria-label="Principal"></nav>
+  <main id="app" tabindex="-1"></main>
+  <footer id="peu">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca" target="_blank" rel="noopener noreferrer" aria-label="Llicència Creative Commons BY-NC-SA 4.0"><img src="assets/CC_BY-NC-SA.png" alt="Creative Commons BY-NC-SA" width="78" height="27"></a>
+    <div>
+      <p>Aplicació creada per <a href="https://ja.cat/felipsarroca" target="_blank" rel="noopener noreferrer">Felip Sarroca</a> amb assistència de la IA</p>
+      <p><a href="LICENSE" target="_blank" rel="noopener noreferrer">Codi: AGPLv3</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca" target="_blank" rel="noopener noreferrer">Continguts: CC BY-NC-SA 4.0</a><span class="nomes-gran"> · <a href="https://github.com/felipsarroca/util-apps/issues/new?template=llibreta.yml" target="_blank" rel="noopener noreferrer">Suggeriments i errors</a></span></p>
+    </div>
+  </footer>
+  <div id="avis" role="status" aria-live="polite"></div>
+  <noscript>La Llibreta necessita JavaScript.</noscript>
+</body>
+</html>
