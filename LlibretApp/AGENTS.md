@@ -1,6 +1,6 @@
 # LlibretApp: guia per continuar
 
-App personal de Felip (primer es deia «Llibreta»: la carpeta, la base de dades local i el formulari d'errors conserven aquest nom) per registrar observacions d'aula (mòbil) i redactar comentaris de butlletí (ordinador). Llegeix també el `README.md`.
+App personal de Felip (primer es deia «Llibreta»: la base de dades local `llibreta` i el formulari d'errors conserven aquest nom; no canviïs el de la base de dades, que desconnectaria els dispositius) per registrar observacions d'aula (mòbil) i redactar comentaris de butlletí (ordinador). Llegeix també el `README.md`.
 
 ## Decisions preses amb Felip
 
@@ -41,5 +41,7 @@ App personal de Felip (primer es deia «Llibreta»: la carpeta, la base de dades
 
 - Fet i provat en local: app, servidor simulat, dos dispositius, feina sense connexió i importació de l'Excel real. El 22-12 l'Excel ja és importat al full real i les pestanyes de notes s'hi han generat.
 - Full, script i desplegaments creats al compte de l'escola. Permisos acceptats i primer dispositiu connectat amb el servidor real; el full també és al Gmail personal de Felip.
-- Publicada a GitHub Pages; enllaç decidit per Felip: https://ja.cat/llibretApp (el 22-12-2026 encara no creat: ja.cat responia 429). No surt al menú de `util-apps` per decisió de Felip: no hi afegeixis cap targeta.
+- Publicada a GitHub Pages; enllaç decidit per Felip: https://ja.cat/llibretapp (creat per Felip el 22-12-2026).
+- Des del 22-12-2026 surt al menú de `util-apps` (`script.js`), perquè qualsevol docent se'n pot fer una còpia.
+- El 22-12-2026 la carpeta va passar de `Llibreta` a `LlibretApp`. A `../Llibreta/` només hi ha una redirecció per als dispositius que tenien l'adreça antiga; es pot esborrar quan tots hagin obert l'app nova.
 - Pendent, a càrrec de Felip: posar els articles i revisar les dates d'avaluació.

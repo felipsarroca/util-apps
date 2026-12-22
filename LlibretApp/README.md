@@ -2,7 +2,7 @@
 
 Registre d'aula en segons des del mòbil i, a l'ordinador, tot ordenat per redactar els comentaris dels butlletins.
 
-**[Obre la demostració](https://felipsarroca.github.io/util-apps/Llibreta/?demo)** (alumnat fictici, no es desa res)
+**[Obre la demostració](https://felipsarroca.github.io/util-apps/LlibretApp/?demo)** (alumnat fictici, no es desa res)
 
 | A l'aula | Al despatx |
 |---|---|
@@ -26,7 +26,7 @@ Registre d'aula en segons des del mòbil i, a l'ordinador, tot ordenat per redac
 
 ## Fer-la servir amb les teves dades
 
-La manera més fàcil és demanar-ho a una IA que treballi amb fitxers, com Claude Code o Codex. A la pantalla inicial, **[Fes-te la teva](https://felipsarroca.github.io/util-apps/Llibreta/#/adapta)** explica què cal, dona la plantilla de dades i té les instruccions per copiar ([`ADAPTA.md`](ADAPTA.md)): idioma, graella, escala de notes i passos.
+La manera més fàcil és demanar-ho a una IA que treballi amb fitxers, com Claude Code o Codex. A la pantalla inicial, **[Fes-te la teva](https://felipsarroca.github.io/util-apps/LlibretApp/#/adapta)** explica què cal, dona la plantilla de dades i té les instruccions per copiar ([`ADAPTA.md`](ADAPTA.md)): idioma, graella, escala de notes i passos.
 
 A mà, cal un compte de Google, un de GitHub, [Node.js](https://nodejs.org) i [clasp](https://github.com/google/clasp):
 

@@ -22,6 +22,13 @@ document.addEventListener('DOMContentLoaded', () => {
             category: 'Aula i avaluació'
         },
         {
+            name: 'LlibretApp',
+            path: 'https://ja.cat/llibretapp',
+            icon: 'LlibretApp/favicon.svg',
+            description: 'Registre d’aula amb un toc des del mòbil, notes de les exposicions orals i esborranys per als butlletins. Prova la demo i fes-te’n una còpia adaptada amb plantilla i instruccions per a la IA.',
+            category: 'Aula i avaluació'
+        },
+        {
             name: 'Subhasta',
             path: 'https://ja.cat/subhasta',
             icon: 'Subhasta/assets/favicon.svg',

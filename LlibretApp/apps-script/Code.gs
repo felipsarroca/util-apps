@@ -6,7 +6,7 @@
  *  - Entrada (doGet): només el propietari, amb el seu compte. Dona un codi d'un sol ús per connectar un dispositiu.
  *  - Dades (doPost): accessible des de l'app, però no contesta res sense la clau d'un dispositiu connectat.
  */
-const URL_APP = 'https://felipsarroca.github.io/util-apps/Llibreta/';
+const URL_APP = 'https://felipsarroca.github.io/util-apps/LlibretApp/';
 /** L'adreça del desplegament de dades, la mateixa que a js/config.js. La fa servir el quadre de la IA. */
 const URL_DADES = 'https://script.google.com/macros/s/AKfycbxWvKe2r1crvTV-t8vc3G4VDDeOFWvNuYOEHLkP-u8ie1homOJ68taBMGa5ye_YR5Qd/exec';
 const ZONA = 'Europe/Madrid';

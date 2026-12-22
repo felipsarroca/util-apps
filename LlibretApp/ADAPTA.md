@@ -53,7 +53,7 @@ Comprova-ho i ajuda'm amb el que falti:
 
 # Passos
 
-1. **Codi.** Clona https://github.com/felipsarroca/util-apps en una carpeta temporal i copia només la carpeta `Llibreta` a una de nova. Llegeix `README.md` i `AGENTS.md` per entendre com funciona. Les decisions que hi ha són de l'autor: si no lliguen amb el que necessito, mano jo. Després, substitueix `AGENTS.md` per un de meu amb les meves decisions.
+1. **Codi.** Clona https://github.com/felipsarroca/util-apps en una carpeta temporal i copia només la carpeta `LlibretApp` a una de nova. Llegeix `README.md` i `AGENTS.md` per entendre com funciona. Les decisions que hi ha són de l'autor: si no lliguen amb el que necessito, mano jo. Després, substitueix `AGENTS.md` per un de meu amb les meves decisions.
 2. **Desconnecta-la de l'original.** Buida `URL_DADES` i `URL_ENTRADA` a `js/config.js` i `URL_DADES` a `apps-script/Code.gs` (deixa-hi `''`). Canvia l'enllaç «Suggeriments i errors» de `index.html`.
 3. **Adapta-la** seguint la taula de sota.
 4. **Prova-la en local:** `node --test tests/*.test.mjs` (posa al dia les proves amb la meva graella) i `node tests/servidor-local.mjs 8124`. Ensenya'm la demostració a http://localhost:8124/?demo i espera que et digui que m'agrada.
