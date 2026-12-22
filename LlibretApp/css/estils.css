@@ -273,6 +273,7 @@ body[data-vista=aula] #avis { bottom: 10.5rem; } body[data-vista=oral] #avis { b
 }
 /* Portàtils petits o amb l'escalat del sistema al 125 %. */
 @media (min-width: 900px) and (max-height: 610px) {
+  .pagina { padding-block: .6rem; gap: .6rem; } .nou-oral .formulari { gap: .6rem; padding-block: .7rem; } .adapta .carta { padding: .75rem .9rem; gap: .5rem; } .punts { gap: .45rem; } .punts p { font-size: .84rem; line-height: 1.25; } .adapta .nota-info { padding: .4rem .7rem; font-size: .84rem; }
   .avalua { padding-block: .5rem; gap: .5rem; } .avalua .oral-graella { gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(max(17rem, (100% - (var(--columnes) - 1) * .5rem) / var(--columnes)), 1fr)); }
   .avalua .carta { padding: .45rem .7rem; gap: .25rem; } .avalua h2 { min-height: 1.5rem; } .oral-mitjana .nota-oral { font-size: 1rem; padding-block: .05rem; } .avalua .oral-fila > span { line-height: 1.1; } .avalua .oral-fila small { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .avalua .nivells { grid-template-columns: repeat(4, 2.6rem); gap: .25rem; } .avalua .nivells button { min-height: 1.85rem; } .avalua textarea { min-height: 2rem; padding-block: .2rem; } .avalua .final .boto { min-height: 2.3rem; }
