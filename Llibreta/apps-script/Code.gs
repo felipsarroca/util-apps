@@ -17,7 +17,7 @@ const TAULES = {
   Matricules: ['materia', 'alumne', 'nom'],
   Sessions: ['id', 'data', 'inici', 'fi', 'materia', 'criteris', 'abast', 'absents', 'nota', 'tancada', 'modificat'],
   Observacions: ['sessio', 'data', 'materia', 'alumne', 'nom', 'criteri', 'valor'],
-  Orals: ['id', 'data', 'materia', 'tema', 'disseny', 'continguts', 'nota_grup', 'alumne', 'nom', 'preparacio', 'domini', 'nota', 'modificat', 'grup'],
+  Orals: ['id', 'data', 'materia', 'tema', 'disseny', 'continguts', 'nota_grup', 'alumne', 'nom', 'preparacio', 'domini', 'nota', 'modificat', 'grup', 'continguts_propi', 'didactica'],
   Comentaris: ['id', 'alumne', 'nom', 'materia', 'avaluacio', 'text', 'revisat', 'modificat'],
   Frases: ['clau', 'frase'],
   Horari: ['dia', 'inici', 'fi', 'titol'],
@@ -46,14 +46,16 @@ const ASPECTES = [
   ['ordinador', 'Ordinador', 'si', 'porta l’ordinador'], ['material', 'Material', 'si', 'porta el material'], ['puntualitat', 'Puntualitat', 'si', 'arriba a l’hora'],
   ['inici', 'Inici de la feina', 'si', 'es posa a treballar de seguida'], ['avisos', 'Avisos', 'compta', '4 vol dir que no cal cridar-li l’atenció per parlar'],
   ['treball', 'Treball', 'escala', 'com treballa a classe'], ['actitud', 'Actitud', 'escala', 'quina actitud té a classe'],
-  ['disseny', 'Disseny', 'grup', 'exposició oral, nota de tot el grup'], ['continguts', 'Continguts', 'grup', 'exposició oral, riquesa de continguts, nota de tot el grup'],
+  ['disseny', 'Disseny', 'grup', 'exposició oral, nota de tot el grup'], ['continguts', 'Continguts', 'mixt', 'exposició oral, riquesa de continguts: mitjana de la nota del grup i la seva'],
   ['preparacio', 'Preparació', 'propi', 'exposició oral, nota individual'], ['domini', 'Domini del tema', 'propi', 'exposició oral, nota individual'],
+  ['didactica', 'Didàctica', 'propi', 'exposició oral, fa entendre bé el que explica i transmet coneixement'],
 ];
 const NOTES_ASPECTE = {
   si: 'Mitjana de les sessions observades, de l’1 al 4: 4 si tot ha anat bé, 1 si hi ha marca.',
   compta: 'Mitjana de les sessions observades, de l’1 al 4: 4 sense avisos i un punt menys per cada avís (mínim 1).',
   escala: 'Mitjana de les sessions observades, de l’1 al 4: fluix 1, bé 3, molt bé 4.',
   grup: 'Mitjana de les exposicions orals (nota de tot el grup): NA 1, AS 2, AN 3, AE 4.',
+  mixt: 'Mitjana de les exposicions orals (cada vegada, mitjana entre la nota del grup i la de l’alumne): NA 1, AS 2, AN 3, AE 4.',
   propi: 'Mitjana de les exposicions orals (nota de l’alumne): NA 1, AS 2, AN 3, AE 4.',
 };
 const CAP_NOTES = ['Alumne', 'Sessions', 'Absències'].concat(ASPECTES.map((a) => a[1]), ['Exposicions']);
@@ -363,7 +365,7 @@ function orals_() {
   const tot = {};
   for (const o of llegeix_('Orals')) {
     const d = tot[o.id] = tot[o.id] || { id: o.id, data: o.data, materia: o.materia, tema: o.tema, disseny: Number(o.disseny) || 0, continguts: Number(o.continguts) || 0, nota: o.nota_grup, modificat: Number(o.modificat) || 0, grup: Number(o.grup) || 0, alumnes: {} };
-    d.alumnes[o.alumne] = { preparacio: Number(o.preparacio) || 0, domini: Number(o.domini) || 0, nota: o.nota };
+    d.alumnes[o.alumne] = { preparacio: Number(o.preparacio) || 0, continguts: Number(o.continguts_propi) || 0, domini: Number(o.domini) || 0, didactica: Number(o.didactica) || 0, nota: o.nota };
   }
   return tot;
 }
@@ -399,7 +401,7 @@ function desa_(canvis) {
   }
   if (deTipus('oral').length) {
     const l = nous('oral', orals_()); const files = [];
-    for (const { doc: o } of l) if (o) for (const [a, x] of Object.entries(o.alumnes)) files.push([o.id, o.data, o.materia, neteja_(o.tema, 200), o.disseny || '', o.continguts || '', neteja_(o.nota, 4000), a, noms[a] || '', x.preparacio || '', x.domini || '', neteja_(x.nota, 2000), o.modificat, Number(o.grup) || '']);
+    for (const { doc: o } of l) if (o) for (const [a, x] of Object.entries(o.alumnes)) files.push([o.id, o.data, o.materia, neteja_(o.tema, 200), o.disseny || '', o.continguts || '', neteja_(o.nota, 4000), a, noms[a] || '', x.preparacio || '', x.domini || '', neteja_(x.nota, 2000), o.modificat, Number(o.grup) || '', x.continguts || '', x.didactica || '']);
     substitueix_('Orals', 'id', ids(l), files);
   }
   if (deTipus('comentari').length) {
@@ -447,8 +449,16 @@ function importa_(p) {
 /** Des del menú del full: refà totes les pestanyes, també després de canviar a mà la pestanya Config. */
 function actualitzaResums() {
   prepara();
-  const falten = ambPany_(() => resums_(true));
+  const falten = ambPany_(() => { completaCapcaleres_(); return resums_(true); });
   SpreadsheetApp.getActiveSpreadsheet().toast(falten ? `Falten ${falten} pestanyes: torna-ho a executar.` : 'Les notes estan al dia.', 'LlibretApp');
+}
+
+/** Si una versió nova afegeix columnes al final d'una taula, n'escriu els títols que falten. */
+function completaCapcaleres_() {
+  for (const [nom, claus] of Object.entries(TAULES)) {
+    const r = full_(nom).getRange(1, 1, 1, claus.length);
+    if (r.getValues()[0].some((x, j) => x !== claus[j])) r.setValues([claus]).setFontWeight('bold').setBackground('#e6ebfb');
+  }
 }
 
 /** Les observacions ja són desades: un problema amb les pestanyes no ha de fer creure a l'app que s'han perdut. */
@@ -474,6 +484,7 @@ function resums_(tot) {
     }
     model = model || f; anterior = f;
     if (tot || !desat[t.clau] || desat[t.clau].g !== f.getSheetId() || desat[t.clau].h !== empremta) {
+      if (f.getMaxColumns() !== CAP_NOTES.length) { if (Date.now() > fins) { falten += 1; continue; } estructura_(f); }
       if (f.getName() !== t.pestanya && !noms.has(t.pestanya)) f.setName(t.pestanya);
       escriuPestanya_(f, t);
       desat[t.clau] = { g: f.getSheetId(), h: empremta }; propietats.setProperty('pestanyes', JSON.stringify(desat));
@@ -483,28 +494,33 @@ function resums_(tot) {
 }
 
 function creaPestanya_(llibre, t, posicio, model) {
-  const n = CAP_NOTES.length; let f;
-  if (model) f = llibre.insertSheet(t.pestanya, posicio, { template: model });
-  else {
-    f = llibre.insertSheet(t.pestanya, posicio); const files = FILES_NOTES; const primera = 4;
-    f.deleteRows(files + 1, f.getMaxRows() - files); f.deleteColumns(n + 1, f.getMaxColumns() - n);
-    f.getRange(1, 1, files, n).setFontFamily('Figtree').setFontSize(10).setVerticalAlignment('middle');
-    f.getRange(1, 2, files, n - 1).setHorizontalAlignment('center');
-    f.getRange(1, 1, 1, n).setFontWeight('bold').setFontColor('#ffffff').setWrap(true);
-    f.getRange(1, 2, 1, 2).merge(); f.getRange(1, primera, 1, 7).merge(); f.getRange(1, primera + 7, 1, 5).merge();
-    f.getRange(1, 2).setValue('Assistència'); f.getRange(1, primera).setValue('A l’aula'); f.getRange(1, primera + 7).setValue('Exposicions orals');
-    f.getRange(2, 1, 1, n).setValues([CAP_NOTES]).setFontWeight('bold').setBackground('#1b2540').setFontColor('#ffffff').setWrap(true)
-      .setNotes([CAP_NOTES.map((_, j) => (ASPECTES[j - 3] ? NOTES_ASPECTE[ASPECTES[j - 3][2]] : ''))]);
-    f.getRange(3, 1, files - 2, 1).setNumberFormat('@').setFontWeight('bold');
-    f.getRange(3, 2, files - 2, 2).setFontColor('#56617c'); f.getRange(3, n, files - 2, 1).setFontColor('#56617c');
-    const notes = f.getRange(3, primera, files - 2, ASPECTES.length).setNumberFormat('0.0');
-    const color = (de, fins, fons) => SpreadsheetApp.newConditionalFormatRule().whenNumberBetween(de, fins).setBackground(fons).setRanges([notes]).build();
-    f.setConditionalFormatRules([color(0.01, 1.499, '#f8d0c8'), color(1.5, 2.499, '#fbe7b8'), color(2.5, 3.499, '#dcefd9'), color(3.5, 4, '#a9dcbd')]);
-    f.setFrozenRows(2); f.setFrozenColumns(1); f.setRowHeights(1, 2, 38);
-    f.setColumnWidths(1, 1, 190); f.setColumnWidths(2, n - 1, 88);
-  }
+  const f = model ? llibre.insertSheet(t.pestanya, posicio, { template: model }) : llibre.insertSheet(t.pestanya, posicio);
+  if (f.getMaxColumns() !== CAP_NOTES.length) estructura_(f);
   f.protect().setDescription('L’app refà aquesta pestanya cada vegada que desa').setWarningOnly(true);
   return f;
+}
+
+/** Columnes, títols i colors d'una pestanya nova, o d'una que ja hi era quan s'afegeix o es treu un aspecte. */
+function estructura_(f) {
+  const n = CAP_NOTES.length; const primera = 4; const orals = ASPECTES.filter((a) => ['grup', 'mixt', 'propi'].includes(a[2])).length; const aula = ASPECTES.length - orals;
+  const sobren = f.getMaxColumns() - n; f.getRange(1, 1, 1, f.getMaxColumns()).breakApart();
+  if (sobren > 0) f.deleteColumns(n + 1, sobren); else if (sobren < 0) f.insertColumnsAfter(f.getMaxColumns(), -sobren);
+  if (f.getMaxRows() > FILES_NOTES * 2) f.deleteRows(FILES_NOTES + 1, f.getMaxRows() - FILES_NOTES);
+  const files = f.getMaxRows(); f.getRange(1, 1, 1, n).setValues([CAP_NOTES.map(() => '')]);
+  f.getRange(1, 1, files, n).setFontFamily('Figtree').setFontSize(10).setVerticalAlignment('middle');
+  f.getRange(1, 2, files, n - 1).setHorizontalAlignment('center');
+  f.getRange(1, 1, 1, n).setFontWeight('bold').setFontColor('#ffffff').setWrap(true);
+  f.getRange(1, 2, 1, 2).merge(); f.getRange(1, primera, 1, aula).merge(); f.getRange(1, primera + aula, 1, orals + 1).merge();
+  f.getRange(1, 2).setValue('Assistència'); f.getRange(1, primera).setValue('A l’aula'); f.getRange(1, primera + aula).setValue('Exposicions orals');
+  f.getRange(2, 1, 1, n).setValues([CAP_NOTES]).setFontWeight('bold').setBackground('#1b2540').setFontColor('#ffffff').setWrap(true)
+    .setNotes([CAP_NOTES.map((_, j) => (ASPECTES[j - 3] ? NOTES_ASPECTE[ASPECTES[j - 3][2]] : ''))]);
+  f.getRange(3, 1, files - 2, 1).setNumberFormat('@').setFontWeight('bold');
+  f.getRange(3, 2, files - 2, 2).setFontColor('#56617c'); f.getRange(3, n, files - 2, 1).setFontColor('#56617c');
+  const notes = f.getRange(3, primera, files - 2, ASPECTES.length).setNumberFormat('0.0').setFontColor('#1b2540');
+  const color = (de, fins, fons) => SpreadsheetApp.newConditionalFormatRule().whenNumberBetween(de, fins).setBackground(fons).setRanges([notes]).build();
+  f.setConditionalFormatRules([color(0.01, 1.499, '#f8d0c8'), color(1.5, 2.499, '#fbe7b8'), color(2.5, 3.499, '#dcefd9'), color(3.5, 4, '#a9dcbd')]);
+  f.setFrozenRows(2); f.setFrozenColumns(1); f.setRowHeights(1, 2, 38);
+  f.setColumnWidths(1, 1, 190); f.setColumnWidths(2, n - 1, 88);
 }
 
 function escriuPestanya_(f, t) {
@@ -563,10 +579,11 @@ function calculaNotes_(cfg, alumnes, materies, matricules, sessions, orals) {
     }
   }
   for (const o of orals) for (const [a, propi] of Object.entries(o.alumnes)) {
-    const valors = ASPECTES.map(([id, , tipus]) => [id, tipus === 'grup' ? o[id] : tipus === 'propi' ? propi[id] : 0]).filter((x) => x[1]);
+    // En els mixtos compta la mitjana entre la nota del grup i la de l'alumne; si només n'hi ha una, aquella.
+    const valors = ASPECTES.map(([id, , tipus]) => [id, [['grup', 'mixt'].includes(tipus) && o[id], ['propi', 'mixt'].includes(tipus) && propi[id]].filter(Boolean)]).filter((x) => x[1].length);
     if (!valors.length) continue;
     const c = compte(avaluacio(o.data), o.materia, a); c.orals += 1;
-    for (const [id, v] of valors) suma(c, id, E.oral[v]);
+    for (const [id, l] of valors) suma(c, id, l.reduce((x, v) => x + E.oral[v], 0) / l.length);
   }
 
   const ordenats = [...alumnes].sort((a, b) => a.cognoms.localeCompare(b.cognoms, 'ca') || a.nom.localeCompare(b.nom, 'ca'));

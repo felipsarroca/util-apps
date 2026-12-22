@@ -60,7 +60,7 @@ test('entre dos dispositius guanya l’última modificació i se’n torna la bo
 
 test('orals, comentaris, frases, avaluacions i articles van i tornen', () => {
   const g = apunt();
-  const oral = { id: 'o1', data: '2026-12-15', materia: '3soc', tema: '=1+1', disseny: 3, continguts: 0, nota: '', modificat: 9, grup: 2, alumnes: { a1: { preparacio: 4, domini: 0, nota: '-molt bé' }, a2: { preparacio: 0, domini: 2, nota: '' } } };
+  const oral = { id: 'o1', data: '2026-12-15', materia: '3soc', tema: '=1+1', disseny: 3, continguts: 0, nota: '', modificat: 9, grup: 2, alumnes: { a1: { preparacio: 4, continguts: 2, domini: 0, didactica: 3, nota: '-molt bé' }, a2: { preparacio: 0, continguts: 0, domini: 2, didactica: 0, nota: '' } } };
   const com = { id: 'a1:3soc:2', alumne: 'a1', materia: '3soc', trimestre: 2, text: '=HYPERLINK("x")\nsegona ratlla', revisat: true, modificat: 9 };
   const frases = { treball4: ['fa molt bona feina', "'cometa"] };
   const config = { trimestres: [1, 2, 3].map((n) => ({ n, inici: `2026-1${n - 1}-01`, fi: `2026-1${n - 1}-20` })) };
@@ -112,12 +112,12 @@ test('pestanyes de notes: tres blocs, noms abreujats i la mitjana de cada aspect
   assert.ok(g.crida('desa', { canvis: [
     s('s1', { obs: { a1: { ordinador: 1, avisos: 1, treball: 3 } } }), s('s2', { obs: { a1: { treball: 1, avisos: 3 } }, absents: ['a2'] }),
     s('s3', { tancada: false, obs: { a2: { treball: 1 } } }), s('s4', { abast: ['a1'] }), s('s5', { data: '2026-10-05', obs: { a2: { ordinador: 1 } } }),
-    oral('o1', { disseny: 3, alumnes: { a1: { preparacio: 4, domini: 1, nota: '' } } }), oral('o2', { disseny: 4, alumnes: { a1: { preparacio: 0, domini: 2, nota: '' } } }),
+    oral('o1', { disseny: 3, continguts: 4, alumnes: { a1: { preparacio: 4, continguts: 1, domini: 1, didactica: 3, nota: '' } } }), oral('o2', { disseny: 4, continguts: 3, alumnes: { a1: { preparacio: 0, domini: 2, nota: '' } } }),
     oral('o3', { alumnes: { a1: { preparacio: 0, domini: 0, nota: '' } } }), // preparada però sense avaluar: no compta
   ] }).ok);
-  // Sessions, absències, ordinador, material, puntualitat, inici, avisos, treball, actitud, disseny, continguts, preparació, domini, exposicions.
-  assert.deepEqual(fila('2a SOC3', 'Aina Z.').slice(1), [4, 0, 3, '', '', '', 2.67, 2.75, '', 3.5, '', 4, 1.5, 2]);
-  assert.deepEqual(fila('2a SOC3', 'Pau V.').slice(1), [2, 1, 4, '', '', '', 4, 2, '', '', '', '', '', '']);
+  // Sessions, absències, ordinador, material, puntualitat, inici, avisos, treball, actitud, disseny, continguts, preparació, domini, didàctica, exposicions.
+  assert.deepEqual(fila('2a SOC3', 'Aina Z.').slice(1), [4, 0, 3, '', '', '', 2.67, 2.75, '', 3.5, 2.75, 4, 1.5, 3, 2]);
+  assert.deepEqual(fila('2a SOC3', 'Pau V.').slice(1), [2, 1, 4, '', '', '', 4, 2, '', '', '', '', '', '', '']);
   assert.deepEqual(fila('1a SOC3', 'Pau V.').slice(1, 4), [1, 0, 1]);
   g.crida('desa', { canvis: [{ tipus: 'sessio', id: 's5', quan: 2, doc: null }] }); assert.deepEqual(fila('1a SOC3', 'Pau V.').slice(1, 4), ['', '', '']);
   g.llibre.getSheetByName('Config').d.find((x) => x[0] === 'nota_fluix')[1] = '1,5'; g.f.actualitzaResums(); assert.equal(fila('2a SOC3', 'Pau V.')[8], 2.25);
@@ -132,6 +132,12 @@ test('pestanyes de notes: segueixen el codi de la matèria i no es dupliquen', (
   // Una altra matèria al mig del bloc i menys alumnes que abans.
   g.crida('importa', { alumnes: ALUMNES, materies: [MATERIES[0], { ...MATERIES[0], id: '3rel', curt: 'Rel3' }, MATERIES[1]], matricules: { '3soc': ['a1'], '3rel': ['a2'] } });
   assert.deepEqual(g.llibre.fulls.slice(0, 4).map((f) => f.nom), ['1a SOC3', '1a Rel3', '1a Beta', '2a SOC3']); assert.equal(notes(g, '1a SOC3').length, 1); assert.equal(notes(g, '1a Rel3')[0][0], 'Pau V.');
+});
+
+test('pestanyes de notes: una pestanya amb les columnes d’abans es posa al dia', () => {
+  const g = apunt(); const f = g.llibre.getSheetByName('2a SOC3'); const n = f.cols; f.cols -= 1; f.d = f.d.map((x) => x.slice(0, n - 1)); g.llibre.getSheetByName('Orals').d[0].splice(14);
+  g.f.actualitzaResums(); assert.equal(f.cols, n); assert.deepEqual(f.d[1].slice(-3), ['Domini del tema', 'Didàctica', 'Exposicions']); assert.equal(f.d[0][10], 'Exposicions orals');
+  assert.deepEqual(g.llibre.getSheetByName('Orals').d[0].slice(-3), ['grup', 'continguts_propi', 'didactica']);
 });
 
 test('noms abreujats: els homònims es distingeixen', () => {

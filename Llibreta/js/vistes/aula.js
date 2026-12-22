@@ -83,7 +83,7 @@ export function pinta() {
       <button class="observo ${sessio.nota ? 'plena' : ''}" data-f="notaGrup">${icona('notebook-pen')}<span>${sessio.nota ? 'Nota del grup' : 'Nota de grup'}</span></button>
       <a class="observo" href="#/oral/nou/${materia.id}/${sessio.data}" aria-label="Exposicions orals: marca un grup">${icona('presentation')}<span>Orals</span></a>
     </div>
-    <div class="alumnes" data-rodola="alumnes" data-n="${alumnes.length}">${alumnes.map((a) => targeta(a, nom))}
+    <div class="alumnes ${alumnes.length > 27 ? 'molts' : ''}" data-rodola="alumnes" data-n="${alumnes.length}">${alumnes.map((a) => targeta(a, nom))}
       ${alumnes.length ? '' : html`<p class="buit">Aquesta matèria encara no té alumnat.</p>`}</div>
     <div class="eines-zona"><p class="pista"><span>${pista()}</span>${eina === 'nota' ? '' : html`<button data-f="tothom">Tothom</button>`}</p>
       <div class="eines" role="toolbar" aria-label="Què vols marcar">${EINES.map((e) => html`<button class="eina ${e.id === eina ? 'triada' : ''} ${CRITERI[e.id] && !sessio.criteris.includes(e.id) ? 'apagada' : ''}" data-f="eina" data-id="${e.id}" aria-pressed="${e.id === eina ? 'true' : 'false'}">${icona(e.icona)}<span>${e.curt}</span></button>`)}</div></div>

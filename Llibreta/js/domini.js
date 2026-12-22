@@ -14,13 +14,23 @@ export const CRITERIS = [
 export const CRITERI = Object.fromEntries(CRITERIS.map((c) => [c.id, c]));
 export const IDS_CRITERIS = CRITERIS.map((c) => c.id);
 
+/** Els continguts es valoren dues vegades, al grup i a cada alumne, i compta la mitjana de les dues notes. */
 export const ASPECTES_ORAL = [
   { id: 'disseny', nom: 'Disseny', grup: true, article: 'el disseny' },
-  { id: 'continguts', nom: 'Riquesa de continguts', grup: true, article: 'la riquesa de continguts' },
-  { id: 'preparacio', nom: 'Preparació', grup: false, article: 'la preparació' },
-  { id: 'domini', nom: 'Domini del tema', grup: false, article: 'el domini del tema' },
+  { id: 'preparacio', nom: 'Preparació', propi: true, article: 'la preparació' },
+  { id: 'continguts', nom: 'Continguts', grup: true, propi: true, article: 'la riquesa de continguts' },
+  { id: 'domini', nom: 'Domini del tema', propi: true, article: 'el domini del tema' },
+  { id: 'didactica', nom: 'Didàctica', propi: true, ajuda: 'Fa entendre bé el que exposa', article: 'la claredat a l’hora d’explicar-se' },
 ];
+export const ORAL_BUIT = Object.freeze({ ...Object.fromEntries(ASPECTES_ORAL.filter((a) => a.propi).map((a) => [a.id, 0])), nota: '' });
+/** Nivell d'un alumne en un aspecte: el del grup, el seu o la mitjana de tots dos. Sense cap, 0. */
+export function valorOral(o, alumneId, a) {
+  const v = [a.grup && o[a.id], a.propi && o.alumnes[alumneId]?.[a.id]].filter(Boolean);
+  return v.length ? v.reduce((x, y) => x + y, 0) / v.length : 0;
+}
 export const NIVELLS_ORAL = ['NA', 'AS', 'AN', 'AE'];
+/** Una mitjana entremig es diu amb els dos nivells: «AS-AN». */
+export const textNivellOral = (v) => [...new Set([Math.floor(v), Math.ceil(v)])].map((n) => NIVELLS_ORAL[n - 1]).join('-');
 
 /** Amb menys sessions observades que aquestes no se'n treu cap conclusió. */
 export const MINIM_SESSIONS = 3;
@@ -206,7 +216,7 @@ export function resumAlumne(estat, alumneId, { materies = null, trimestre = 0 } 
   for (const o of Object.values(estat.orals)) {
     const propi = o.alumnes[alumneId];
     if (!propi || !dins(o)) continue;
-    const valors = { disseny: o.disseny, continguts: o.continguts, preparacio: propi.preparacio, domini: propi.domini };
+    const valors = Object.fromEntries(ASPECTES_ORAL.map((a) => [a.id, valorOral(o, alumneId, a)]));
     r.orals.push({ oral: o, valors, nota: propi.nota || '' });
     r.historial.push({ tipus: 'oral', oral: o, valors, nota: propi.nota || '' });
     if (propi.nota) r.notes.push({ data: o.data, materia: o.materia, text: propi.nota });

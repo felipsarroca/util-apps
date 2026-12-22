@@ -32,10 +32,12 @@ function fila(c, actual) {
     ${estatClasse(s, c, avui, hm)}${icona('chevron-right')}</a></li>`;
 }
 
+const sessionsObertes = () => Object.values(estat.sessions).filter((s) => !s.tancada && s.data < dataISO(ara())).sort((a, b) => b.id.localeCompare(a.id));
+
 export function pinta() {
   const avui = dataISO(ara()); const classes = classesDelDia(estat, dia);
   const actual = classeActual(estat, ara()); const seguent = classes.length ? null : classeSeguent(estat, ara());
-  const obertes = Object.values(estat.sessions).filter((s) => !s.tancada && s.data < avui).sort((a, b) => b.id.localeCompare(a.id));
+  const obertes = sessionsObertes();
   const quan = dia === avui ? 'Avui' : dia === sumaDies(avui, -1) ? 'Ahir' : dia === sumaDies(avui, 1) ? 'Demà' : '';
   return html`<div class="pagina avui">
     <header class="cap-pagina"><div class="dies">
@@ -50,14 +52,18 @@ export function pinta() {
         ${!estat.materies.length ? html`<div class="buit"><h2>Falta l’alumnat</h2><p>Importa l’Excel «Actituds i notes» des de l’ordinador i ja podràs començar.</p><a class="boto ple" href="#/configuracio/alumnat">${icona('file-spreadsheet')} Importa l’Excel</a></div>`
     : classes.length ? html`<ul class="classes">${classes.map((c) => fila(c, actual))}</ul>`
       : html`<div class="buit"><h2>Cap classe</h2><p>${seguent ? html`La pròxima és ${seguent.materia?.nom || seguent.titol}, ${dataLlarga(seguent.data)} a les ${seguent.inici}.` : 'Al calendari no hi ha cap classe aquest dia.'}</p></div>`}
-        ${estat.materies.length ? html`<button class="boto fantasma" data-f="altra">${icona('plus')} Una altra classe</button>` : ''}
+        ${estat.materies.length ? html`<div class="fila-botons esquerra"><button class="boto fantasma" data-f="altra">${icona('plus')} Una altra classe</button>${obertes.length ? html`<button class="boto suau nomes-petit" data-f="obertes">Per tancar: ${obertes.length}</button>` : ''}</div>` : ''}
       </section>
-      ${obertes.length ? html`<aside class="carta"><h2>Per tancar</h2><p class="petit-text">Fins que no es tanquen, només hi compten les marques.</p><ul class="obertes">${obertes.slice(0, 6).map((s) => {
+      ${obertes.length ? html`<aside class="carta nomes-gran"><h2>Per tancar</h2><p class="petit-text">Fins que no es tanquen, només hi compten les marques.</p>${filesObertes(obertes)}</aside>` : ''}
+    </div></div>`;
+}
+
+function filesObertes(obertes) {
+  return html`<ul class="obertes">${obertes.slice(0, 6).map((s) => {
     const m = estat.materies.find((x) => x.id === s.materia);
     return html`<li style="--mat:${m?.color}"><a href="#/aula/${s.data}/${s.inici}/${s.materia}"><b>${m?.curt || s.materia}</b> ${dataCurta(s.data)} · ${marques(nombreMarques(s))}</a>
-          <button class="boto suau xic" data-f="tanca" data-id="${s.id}">Tanca</button></li>`;
-  })}</ul></aside>` : ''}
-    </div></div>`;
+      <button class="boto suau xic" data-f="tanca" data-id="${s.id}">Tanca</button></li>`;
+  })}</ul>`;
 }
 
 function triaMateria(titol, sub, materies, inici, fi) {
@@ -76,6 +82,12 @@ export const accions = {
   altra: () => {
     const h = ara(); const hm = `${String(h.getHours()).padStart(2, '0')}:00`;
     triaMateria('Una altra classe', `Substitucions, canvis d’horari o sessions passades · ${dataCurta(dia)}, ${hm}`, estat.materies, hm);
+  },
+  obertes: () => {
+    const f = obreFull({
+      titol: 'Per tancar', sub: 'Fins que no es tanquen, només hi compten les marques.', cos: () => filesObertes(sessionsObertes()),
+      accions: { tanca: (d) => { accions.tanca(d); if (sessionsObertes().length) f.pinta(); else f.tanca(); } },
+    });
   },
   tanca: ({ id }) => {
     const s = estat.sessions[id]; desa('sessio', id, { ...s, tancada: true });

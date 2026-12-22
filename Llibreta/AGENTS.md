@@ -6,7 +6,9 @@ App personal de Felip (primer es deia «Llibreta»: la carpeta, la base de dades
 
 - Dades en un Google Sheets propi de l'app, privat, al compte de l'escola. Cap dada d'alumnat al repositori, a les captures ni als exemples: només la demostració.
 - Set criteris: ordinador, material, puntualitat, inici de la feina, avisos (comptador), treball i actitud (escala de tres). A més, destaca, absent i nota lliure.
-- Orals: disseny i riquesa de continguts són de tot el grup; preparació i domini del tema, de cada alumne. NA/AS/AN/AE.
+- Orals: disseny i riquesa de continguts són de tot el grup; preparació, continguts, domini del tema i didàctica (si fa entendre bé el que exposa), de cada alumne. En els continguts compta la mitjana entre la nota del grup i la de l'alumne (`valorOral` a `domini.js`, tipus `mixt` a `Code.gs`). NA/AS/AN/AE.
+- Mòbil sense desplaçament vertical: cada pantalla s'ajusta a l'alçada (des de 360 × 640). El que no hi cap va per pestanyes (orals, fitxa de seguiment) o per pàgines amb fletxes (llista i historial de seguiment). Només es desplacen les llistes llargues d'Ajustos.
+- Peu: «Aplicació creada per Felip Sarroca», sense «amb assistència de la IA», sempre enganxat a baix. No surt a l'aula, al seguiment ni mentre s'avalua un oral.
 - L'app no posa qualificacions finals. El full té tres blocs de pestanyes de notes (un per avaluació, una pestanya per matèria: «1a Soc3») amb el nom abreujat («Aya B.») i la mitjana de cada aspecte, de l'1 al 4 (1 no assolit, 2 satisfactori, 3 notable, 4 excel·lent; incidència 1, sense 4; cada avís resta 1; fluix 1, bé 3, molt bé 4). Les equivalències són a `Config`. Les calcula `calculaNotes_` a `Code.gs` amb les mateixes regles que `js/domini.js`: si en canvies una, canvia l'altra. No hi ha cap nota global.
 - Observacions amb IA: el menú del full prepara un text per copiar (indicacions + notes amb noms abreujats). L'app no crida cap IA ni hi posa notes escrites, perquè hi pot haver noms.
 - Orals: el grup es munta des de la classe (botó «Orals»): es marquen els alumnes, el número de grup surt proposat i es poden deixar preparats diversos grups abans que exposin.
@@ -18,7 +20,7 @@ App personal de Felip (primer es deia «Llibreta»: la carpeta, la base de dades
 - Només es guarden excepcions. Una sessió tancada dona per bona la resta; una d'oberta només compta els criteris amb marques. Absents i alumnat fora de l'abast no compten.
 - `js/domini.js` té tota la lògica, sense DOM. `js/magatzem.js` desa a IndexedDB i envia una cua al servidor; guanya la modificació més recent de cada document.
 - Classe actual: Google Calendar (`calendari_nom` a la pestanya Config). STEAM: la ronda surt del full de calendari de STEAM (`steam_full`) i el grup, de la fila de `steam_docent`.
-- Pestanyes de notes: la propietat `pestanyes` guarda, per avaluació i matèria, l'identificador del full i una empremta del contingut; en desar només es reescriuen les que canvien. Les taules internes (Alumnat, Sessions…) estan amagades.
+- Pestanyes de notes: la propietat `pestanyes` guarda, per avaluació i matèria, l'identificador del full i una empremta del contingut; en desar només es reescriuen les que canvien. Si s'afegeix un aspecte, després de desplegar cal executar «Actualitza les notes» al menú del full, que hi afegeix la columna. Les taules internes (Alumnat, Sessions…) estan amagades.
 - Dos desplegaments del mateix script: **entrada** (s'executa com qui entra, accés només propietari; dona el codi) i **dades** (s'executa com el propietari, accés obert, però exigeix la clau del dispositiu a cada petició). Les claus es guarden resumides a ScriptProperties.
 
 ## Fitxers locals que no van a git

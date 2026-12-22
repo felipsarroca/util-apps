@@ -55,7 +55,7 @@ function canvia() {
   document.body.dataset.vista = nom;
   if (vista.obre?.(parts, nom) === false) return;
   pintaNav(); pinta();
-  if (!mateixa) { scrollTo(0, 0); app.focus({ preventScroll: true }); }
+  if (!mateixa) { scrollTo(0, 0); app.scrollTop = 0; app.focus({ preventScroll: true }); }
 }
 
 export async function entra(codi) {
@@ -89,6 +89,7 @@ observa((que) => {
 escolta(app, () => ({ ...accionsComunes, ...vista.accions }));
 escolta(nav, () => accionsComunes);
 addEventListener('hashchange', canvia);
+addEventListener('resize', () => vista.despres?.(app));
 
 await carrega();
 if (connectat() && /^#?\/?$/.test(location.hash)) {

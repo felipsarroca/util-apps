@@ -1,16 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Seguiment i comentaris: taula del grup, fitxa de l'alumne i esborrany per al butlletí.
 import { ara, desa, estat, meu, prefereix } from '../magatzem.js';
-import { alumnesDe, ASPECTES_ORAL, CRITERI, CRITERIS, dataCurta, dataISO, NIVELLS_ORAL, normalitza, resumAlumne, textMarca, trimestreDe } from '../domini.js';
+import { alumnesDe, ASPECTES_ORAL, CRITERI, CRITERIS, dataCurta, dataISO, NIVELLS_ORAL, normalitza, resumAlumne, textMarca, textNivellOral, trimestreDe } from '../domini.js';
 import { bancDeFrases, NIVELLS, redacta } from '../comentaris.js';
 import { indicador, pinta as repinta, ves } from '../app.js';
 import { avisa, confirma, copia, el, html, icona } from '../ui.js';
 
-let materia; let alumneId = ''; let trimestre = 0; let cerca = ''; const versions = {};
+let materia; let materiaVista = ''; let alumneId = ''; let trimestre = 0; let cerca = ''; const versions = {};
+/** Al mòbil: quants alumnes caben a la pantalla, quina pàgina es mira i quina part de la fitxa. */
+const petit = matchMedia('(max-width: 899.98px)'); let hiCaben = 12; let pagina = 0; let part = 'resum'; let full = 0;
+const PARTS = [['resum', 'Resum'], ['comentari', 'Comentari'], ['passat', 'Què ha passat']];
 
 export function obre([m, a]) {
   if (!trimestre) trimestre = trimestreDe(estat, dataISO(ara()));
   materia = estat.materies.find((x) => x.id === m) || materia && estat.materies.find((x) => x.id === materia.id) || estat.materies[0];
+  if (materia?.id !== materiaVista) { pagina = 0; materiaVista = materia?.id; }
+  if (alumneId !== (a || '')) full = 0;
   alumneId = a || '';
   return true;
 }
@@ -54,8 +59,35 @@ function filaAlumne(a) {
     <td class="v or-text">${r.destaca || ''}</td><td class="v">${c?.revisat ? html`<i class="fet-comentari" title="Comentari revisat">${icona('check')}</i>` : c?.text ? html`<i class="mig-comentari" title="Esborrany"></i>` : ''}</td></tr>`;
 }
 
+const filtrats = (alumnes) => { const q = normalitza(cerca); return q ? alumnes.filter((a) => normalitza(`${a.nom} ${a.cognoms}`).includes(q)) : alumnes; };
+
+function pagines(alumnes) {
+  const n = filtrats(alumnes).length; const darrera = Math.max(0, Math.ceil(n / hiCaben) - 1); pagina = Math.min(pagina, darrera);
+  return html`<div class="pagines nomes-petit">${darrera ? html`<button class="rodo" data-f="pagina" data-d="-1" aria-label="Alumnes anteriors" ${pagina ? '' : html`disabled`}>${icona('chevron-left')}</button><span>${pagina * hiCaben + 1}–${Math.min(n, (pagina + 1) * hiCaben)} de ${n}</span><button class="rodo" data-f="pagina" data-d="1" aria-label="Alumnes següents" ${pagina < darrera ? '' : html`disabled`}>${icona('chevron-right')}</button>` : ''}</div>`;
+}
+
+/** Al mòbil, «Què ha passat» també va per fulls: s'amaga el que no cap i es passa amb les fletxes. */
+function parteixHistorial(app) {
+  const zona = el('.passat', app); const peu = el('.passat-peu', app); if (!zona?.clientHeight) return;
+  const files = [...zona.querySelectorAll('.historial > li')]; files.forEach((x) => { x.hidden = false; }); peu.innerHTML = '';
+  if (zona.scrollHeight <= zona.clientHeight) return;
+  const alt = zona.clientHeight - 48; let suma = 0; let n = 0;
+  const de = files.map((x) => { const h = x.offsetHeight; if (suma && suma + h > alt) { n++; suma = 0; } suma += h; return n; });
+  full = Math.max(0, Math.min(full, n)); files.forEach((x, i) => { x.hidden = de[i] !== full; });
+  peu.innerHTML = html`<div class="pagines"><button class="rodo" data-f="full" data-d="-1" aria-label="Més recents" ${full ? '' : html`disabled`}>${icona('chevron-left')}</button><span>${full + 1} de ${n + 1}</span><button class="rodo" data-f="full" data-d="1" aria-label="Més antigues" ${full < n ? '' : html`disabled`}>${icona('chevron-right')}</button></div>`;
+}
+
+/** Al mòbil la llista es parteix en pàgines que caben senceres, sense desplaçament. */
+export function despres(app) {
+  if (petit.matches) parteixHistorial(app);
+  const marc = el('.taula-marc', app); if (!petit.matches || !marc?.clientHeight || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+  const fila = el('tbody tr', marc)?.offsetHeight; if (!fila) return;
+  const n = Math.max(5, Math.floor((marc.clientHeight - el('thead', marc).offsetHeight) / fila));
+  if (n !== hiCaben) { pagina = Math.floor(pagina * hiCaben / n); hiCaben = n; marc.innerHTML = taula(grup()); el('.pagines', app).outerHTML = pagines(grup()); }
+}
+
 function taula(alumnes) {
-  const q = normalitza(cerca); const vis = q ? alumnes.filter((a) => normalitza(`${a.nom} ${a.cognoms}`).includes(q)) : alumnes;
+  const trobats = filtrats(alumnes); const vis = petit.matches ? trobats.slice(pagina * hiCaben, (pagina + 1) * hiCaben) : trobats;
   return html`<table class="taula"><thead><tr><th scope="col">${plural(alumnes.length, 'alumne', 'alumnes')}</th><th scope="col" title="Sessions observades">Ses.</th>
     ${CRITERIS.map((c) => html`<th scope="col" title="${c.nom}">${icona(c.icona)}<small>${c.curt}</small></th>`)}<th scope="col" title="Exposicions orals">${icona('presentation')}<small>Oral</small></th><th scope="col" title="Sessions en què destaca">${icona('star')}<small>Dest.</small></th><th scope="col" title="Comentari">${icona('message-square-quote')}<small>Com.</small></th></tr></thead>
     <tbody>${vis.map(filaAlumne)}</tbody></table>`;
@@ -77,7 +109,7 @@ function historial(r) {
   return html`<ol class="historial">${r.historial.map((h) => {
     const d = h.sessio || h.oral;
     const cos = h.tipus === 'absent' ? 'Absent' : h.tipus === 'oral'
-      ? html`<b>Oral${h.oral.grup ? ` (grup ${h.oral.grup})` : ''}${h.oral.tema ? `: ${h.oral.tema}` : ''}</b> · ${ASPECTES_ORAL.filter((a) => h.valors[a.id]).map((a) => `${a.nom} ${NIVELLS_ORAL[h.valors[a.id] - 1]}`).join(' · ')}`
+      ? html`<b>Oral${h.oral.grup ? ` (grup ${h.oral.grup})` : ''}${h.oral.tema ? `: ${h.oral.tema}` : ''}</b> · ${ASPECTES_ORAL.filter((a) => h.valors[a.id]).map((a) => `${a.nom} ${textNivellOral(h.valors[a.id])}`).join(' · ')}`
       : Object.entries(h.obs).filter(([k]) => k !== 'nota').map(([k, v]) => textMarca(k, v)).join(' · ');
     const nota = h.obs?.nota || h.nota;
     return html`<li><a href="#/${h.oral ? `oral/${h.oral.id}` : `aula/${d.data}/${d.inici}/${d.materia}`}"><time>${dataCurta(d.data)}</time><small>${codi(d.materia)}</small></a><div>${cos}${nota ? html`<q>${nota}</q><button class="boto suau xic" data-f="insereix" data-t="${nota}">Afegeix al comentari</button>` : ''}</div></li>`;
@@ -87,17 +119,18 @@ function historial(r) {
 function panell(a, alumnes) {
   const r = resum(a.id); const c = comentari(a.id); const i = alumnes.findIndex((x) => x.id === a.id);
   const nav = (x, ic, t) => (x ? html`<a class="rodo" href="#/seguiment/${materia.id}/${x.id}" aria-label="${t}: ${x.nom}">${icona(ic)}</a>` : html`<span class="rodo inactiu">${icona(ic)}</span>`);
-  return html`<section class="panell carta" data-rodola="panell" aria-label="Fitxa de ${a.nom}">
+  return html`<section class="panell carta" data-part="${part}" data-rodola="panell" aria-label="Fitxa de ${a.nom}">
     <header class="panell-cap"><a class="rodo nomes-petit" href="#/seguiment/${materia.id}" aria-label="Torna al grup">${icona('chevron-left')}</a>
       <div class="creix"><h2>${a.nom} ${a.cognoms}</h2><p>${plural(r.sessions, 'sessió observada', 'sessions observades')}${r.absencies ? ` · ${plural(r.absencies, 'absència', 'absències')}` : ''}${r.destaca ? ` · destaca ${plural(r.destaca, 'cop', 'cops')}` : ''}</p></div>
       ${nav(alumnes[i - 1], 'chevron-left', 'Anterior')}${nav(alumnes[i + 1], 'chevron-right', 'Següent')}</header>
+    <div class="segments ample nomes-petit">${PARTS.map(([k, t]) => html`<button class="${k === part ? 'neutre' : ''}" data-f="part" data-k="${k}" aria-pressed="${k === part ? 'true' : 'false'}">${t}</button>`)}</div>
     ${xifres(r)}
     <div class="comentari"><div class="comentari-cap"><h3>Comentari per al butlletí</h3><span class="petit-text" id="llarg">${c?.text ? `${c.text.length} caràcters` : ''}</span></div>
       <textarea id="comentari" data-escriu="escriu" rows="6" placeholder="Escriu-lo o demana una proposta a partir de les dades.">${c?.text || ''}</textarea>
       <div class="fila-botons esquerra"><button class="boto suau" data-f="proposa">${icona('sparkles')} ${c?.text ? 'Una altra versió' : 'Proposa un esborrany'}</button>
         <button class="boto suau" data-f="copia" ${c?.text ? '' : html`disabled`}>${icona('copy')} Copia</button>
         <button class="boto ${c?.revisat ? 'be' : 'ple'}" data-f="revisat" aria-pressed="${c?.revisat ? 'true' : 'false'}" ${c?.text ? '' : html`disabled`}>${icona('check')} ${c?.revisat ? 'Revisat' : 'Dona’l per bo'}</button></div></div>
-    <h3>Què ha passat</h3>${historial(r)}</section>`;
+    <div class="passat"><h3>Què ha passat</h3>${historial(r)}<div class="passat-peu nomes-petit"></div></div></section>`;
 }
 
 export function pinta() {
@@ -107,11 +140,11 @@ export function pinta() {
   return html`<div class="seguiment ${a ? 'amb-panell' : ''}" style="--mat:${materia.color}">
     <section class="seg-grup"><header class="seg-cap">
       <div class="seg-tria"><select class="gran" data-canvi="materia" aria-label="Matèria">${estat.materies.map((m) => html`<option value="${m.id}" ${m.id === materia.id ? html`selected` : ''}>${m.nom}</option>`)}</select>
-        <div class="segments">${estat.config.trimestres.map((t) => html`<button class="${t.n === trimestre ? 'neutre' : ''}" data-f="trimestre" data-n="${t.n}" aria-pressed="${t.n === trimestre ? 'true' : 'false'}">${t.n}a av.</button>`)}</div>
-        <label class="casella"><input type="checkbox" data-canvi="abast" ${totes() ? html`checked` : ''}> Totes les meves matèries</label></div>
+        <div class="segments">${estat.config.trimestres.map((t) => html`<button class="${t.n === trimestre ? 'neutre' : ''}" data-f="trimestre" data-n="${t.n}" aria-pressed="${t.n === trimestre ? 'true' : 'false'}">${t.n}a<span class="nomes-gran"> av.</span></button>`)}</div>
+        <label class="casella"><input type="checkbox" data-canvi="abast" ${totes() ? html`checked` : ''}> Totes<span class="nomes-gran"> les meves matèries</span></label></div>
       <div class="seg-eines"><label class="cerca">${icona('search')}<input data-escriu="cerca" value="${cerca}" placeholder="Cerca" aria-label="Cerca un alumne"></label>
         <button class="boto suau" data-f="proposaTots">${icona('sparkles')} Proposa’ls tots</button><button class="boto suau" data-f="copiaTots" ${fets ? '' : html`disabled`}>${icona('copy')} Copia’ls tots</button>
-        <span class="petit-text">${revisats} de ${alumnes.length} revisats</span><span class="nomes-petit">${indicador()}</span></div></header>
+        <span class="petit-text">${revisats} de ${alumnes.length} revisats</span>${pagines(alumnes)}<span class="nomes-petit">${indicador()}</span></div></header>
       <div class="taula-marc" data-rodola="taula">${taula(alumnes)}</div>
       <p class="llegenda"><span class="t4">Molt bé</span><span class="t3">Bé</span><span class="t2">Irregular</span><span class="t1">Cal millorar</span><span>Sense color: menys de 3 sessions</span></p></section>
     ${a ? panell(a, alumnes) : html`<section class="panell carta buit nomes-gran">${icona('users')}<h2>Tria un alumne</h2><p>Hi veuràs què ha passat a cada sessió i hi podràs redactar el comentari.</p></section>`}
@@ -125,7 +158,10 @@ export const accions = {
   materia: (_, t) => { alumneId = ''; ves(`seguiment/${t.value}`); },
   trimestre: ({ n }) => { trimestre = Number(n); repinta(); },
   abast: (_, t) => { prefereix('abast', { ...meu.preferencies.abast, [materia.id]: t.checked }); repinta(); },
-  cerca: (_, t) => { cerca = t.value; el('.taula-marc').innerHTML = taula(grup()); },
+  cerca: (_, t) => { cerca = t.value; pagina = 0; el('.taula-marc').innerHTML = taula(grup()); el('.pagines').outerHTML = pagines(grup()); },
+  pagina: ({ d }) => { pagina += Number(d); repinta(); },
+  full: ({ d }) => { full += Number(d); parteixHistorial(document); },
+  part: ({ k }) => { part = k; repinta(); },
   tria: ({ id }, t, e) => { e.stopPropagation(); ves(`seguiment/${materia.id}/${id}`); },
   escriu: (_, t) => { desaComentari(alumneId, { text: t.value, revisat: false }); el('#llarg').textContent = t.value ? `${t.value.length} caràcters` : ''; el('[data-f=copia]').disabled = !t.value; el('[data-f=revisat]').disabled = !t.value; },
   proposa: async () => {

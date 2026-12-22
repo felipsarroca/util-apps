@@ -19,6 +19,7 @@ class Full {
   setFrozenColumns() {} setTabColor() {} setConditionalFormatRules(r) { this.regles = r; }
   setColumnWidths(c, n) { if (c + n - 1 > this.cols) throw new Error('Columnes fora del full'); }
   deleteColumns(c, n) { if (c + n - 1 > this.cols) throw new Error('Columnes fora del full'); this.cols -= n; }
+  insertColumnsAfter(c, n) { if (c > this.cols) throw new Error('Columnes fora del full'); this.cols += n; }
   protect() { const p = { setDescription: () => p, setWarningOnly: () => p }; return p; }
   insertRowsAfter(_, n) { this.max += n; }
   insertRowAfter() { this.max += 1; }
@@ -34,7 +35,7 @@ class Full {
     const full = this;
     const r = {
       setNumberFormat: () => r, setFontWeight: () => r, setBackground: () => r, setFontColor: () => r, setWrap: () => r, setVerticalAlignment: () => r, setHorizontalAlignment: () => r,
-      setFontFamily: () => r, setFontSize: () => r, merge: () => r, setValue: (v) => r.setValues([[v]]),
+      setFontFamily: () => r, setFontSize: () => r, merge: () => r, breakApart: () => r, setValue: (v) => r.setValues([[v]]),
       setNotes(v) { if (v.length !== nf || v.some((x) => x.length !== nc)) throw new Error('Mides que no quadren'); return r; },
       createFilter() { if (full.filtre) throw new Error('Ja hi ha un filtre'); full.filtre = true; },
       setValues(v) {

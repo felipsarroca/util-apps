@@ -89,3 +89,10 @@ test('els esborranys són frases netes, en totes les versions', () => {
 test('el banc de frases personal substitueix el d’origen i, buit, hi torna', () => {
   const k = Object.keys(FRASES)[0]; assert.ok(bancDeFrases({})[k]);
 });
+
+test('orals: els continguts fan mitjana entre la nota del grup i la de l’alumne', () => {
+  const o = { id: 'o', data: '2026-12-15', materia: '3soc', disseny: 4, continguts: 4, nota: '', alumnes: { a: { ...d.ORAL_BUIT, continguts: 1, didactica: 3 }, b: { preparacio: 2, domini: 2, nota: '' } } };
+  const e = estat({ orals: { o } }); const a = d.resumAlumne(e, 'a').oral; const b = d.resumAlumne(e, 'b').oral;
+  assert.deepEqual([a.disseny, a.continguts, a.didactica, a.preparacio], [4, 2.5, 3, null]); assert.deepEqual([b.continguts, b.didactica, b.domini], [4, null, 2]);
+  assert.deepEqual([1, 2.5, 4].map(d.textNivellOral), ['NA', 'AS-AN', 'AE']);
+});
