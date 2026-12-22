@@ -40,7 +40,11 @@ const CONFIG_INICIAL = [
  * Pestanyes de notes: tres blocs (un per avaluació) amb una pestanya per matèria, «1a Soc3», «1a Soc4»…
  * Les escriu el servidor amb els noms abreujats. Les taules amb les dades completes queden amagades.
  */
-const COLORS_AV = ['#1a7d53', '#a86200', '#b93a26'];
+// Cada bloc té un color (títol) i el mateix color atenuat (la fila de sota).
+const COLORS_AV = [['#1a7d53', '#d0ebdd'], ['#a86200', '#f8e3c0'], ['#b93a26', '#f8d9d2']];
+const COLORS_GRUP = { assistencia: ['#56617c', '#dde2ec'], aula: ['#2c4fc7', '#d6e0fb'], orals: ['#7a3fa8', '#e9daf5'] };
+/** Cal canviar-lo quan es toca l'aspecte de les pestanyes: «Actualitza les notes» les torna a maquetar un sol cop. */
+const ESTIL = '2';
 const FILES_NOTES = 60;
 const ASPECTES = [
   ['ordinador', 'Ordinador', 'si', 'porta l’ordinador'], ['material', 'Material', 'si', 'porta el material'], ['puntualitat', 'Puntualitat', 'si', 'arriba a l’hora'],
@@ -475,7 +479,7 @@ function resums_(tot) {
   const fins = Date.now() + (tot ? 240000 : 20000); const llibre = SpreadsheetApp.getActiveSpreadsheet();
   const propietats = PropertiesService.getScriptProperties(); const desat = JSON.parse(propietats.getProperty('pestanyes') || '{}');
   const fulls = new Map(llibre.getSheets().map((f) => [f.getSheetId(), f])); const noms = new Map([...fulls.values()].map((f) => [f.getName(), f]));
-  let model = Object.values(desat).map((d) => fulls.get(d.g)).find(Boolean); let anterior = null; let falten = 0;
+  let model = Object.values(desat).map((d) => fulls.get(d.g)).find(Boolean); let anterior = null; let falten = 0; const maqueta = tot && propietats.getProperty('estil') !== ESTIL;
   for (const t of taulesNotes_()) {
     let f = (desat[t.clau] && fulls.get(desat[t.clau].g)) || noms.get(t.pestanya); const empremta = resum_(JSON.stringify([t.pestanya, t.titol, t.files])).slice(0, 12);
     if (!f) {
@@ -484,12 +488,13 @@ function resums_(tot) {
     }
     model = model || f; anterior = f;
     if (tot || !desat[t.clau] || desat[t.clau].g !== f.getSheetId() || desat[t.clau].h !== empremta) {
-      if (f.getMaxColumns() !== CAP_NOTES.length) { if (Date.now() > fins) { falten += 1; continue; } estructura_(f); }
+      if (maqueta || f.getMaxColumns() !== CAP_NOTES.length) { if (Date.now() > fins) { falten += 1; continue; } estructura_(f); }
       if (f.getName() !== t.pestanya && !noms.has(t.pestanya)) f.setName(t.pestanya);
       escriuPestanya_(f, t);
       desat[t.clau] = { g: f.getSheetId(), h: empremta }; propietats.setProperty('pestanyes', JSON.stringify(desat));
     }
   }
+  if (maqueta && !falten) propietats.setProperty('estil', ESTIL);
   return falten;
 }
 
@@ -510,10 +515,13 @@ function estructura_(f) {
   f.getRange(1, 1, files, n).setFontFamily('Figtree').setFontSize(10).setVerticalAlignment('middle');
   f.getRange(1, 2, files, n - 1).setHorizontalAlignment('center');
   f.getRange(1, 1, 1, n).setFontWeight('bold').setFontColor('#ffffff').setWrap(true);
-  f.getRange(1, 2, 1, 2).merge(); f.getRange(1, primera, 1, aula).merge(); f.getRange(1, primera + aula, 1, orals + 1).merge();
-  f.getRange(1, 2).setValue('Assistència'); f.getRange(1, primera).setValue('A l’aula'); f.getRange(1, primera + aula).setValue('Exposicions orals');
-  f.getRange(2, 1, 1, n).setValues([CAP_NOTES]).setFontWeight('bold').setBackground('#1b2540').setFontColor('#ffffff').setWrap(true)
+  f.getRange(2, 1, 1, n).setValues([CAP_NOTES]).setFontWeight('bold').setFontColor('#1b2540').setWrap(true)
     .setNotes([CAP_NOTES.map((_, j) => (ASPECTES[j - 3] ? NOTES_ASPECTE[ASPECTES[j - 3][2]] : ''))]);
+  for (const [titol, columna, quantes, [fort, suau]] of [['Assistència', 2, 2, COLORS_GRUP.assistencia], ['A l’aula', primera, aula, COLORS_GRUP.aula], ['Exposicions orals', primera + aula, orals + 1, COLORS_GRUP.orals]]) {
+    f.getRange(1, columna, 1, quantes).merge().setBackground(fort); f.getRange(1, columna).setValue(titol); f.getRange(2, columna, 1, quantes).setBackground(suau);
+    // Una ratlla del color del bloc en marca el començament fins a baix.
+    f.getRange(1, columna, files, 1).setBorder(null, true, null, null, null, null, fort, SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
+  }
   f.getRange(3, 1, files - 2, 1).setNumberFormat('@').setFontWeight('bold');
   f.getRange(3, 2, files - 2, 2).setFontColor('#56617c'); f.getRange(3, n, files - 2, 1).setFontColor('#56617c');
   const notes = f.getRange(3, primera, files - 2, ASPECTES.length).setNumberFormat('0.0').setFontColor('#1b2540');
@@ -525,7 +533,7 @@ function estructura_(f) {
 
 function escriuPestanya_(f, t) {
   const n = CAP_NOTES.length; const falten = t.files.length + 2 - f.getMaxRows(); if (falten > 0) f.insertRowsAfter(f.getMaxRows(), falten);
-  f.setTabColor(COLORS_AV[t.av]); f.getRange(1, 1, 1, n).setBackground(COLORS_AV[t.av]); f.getRange(1, 1).setValue(t.titol);
+  const [fort, suau] = COLORS_AV[t.av]; f.setTabColor(fort); f.getRange(1, 1).setBackground(fort).setValue(t.titol); f.getRange(2, 1).setBackground(suau);
   // S'escriu tot d'un cop, amb files buides al final: si hi havia més alumnes, els que sobren desapareixen.
   const buides = Array.from({ length: f.getMaxRows() - 2 - t.files.length }, () => Array(n).fill(''));
   f.getRange(3, 1, t.files.length + buides.length, n).setValues(t.files.concat(buides));

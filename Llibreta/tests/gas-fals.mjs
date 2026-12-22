@@ -35,7 +35,7 @@ class Full {
     const full = this;
     const r = {
       setNumberFormat: () => r, setFontWeight: () => r, setBackground: () => r, setFontColor: () => r, setWrap: () => r, setVerticalAlignment: () => r, setHorizontalAlignment: () => r,
-      setFontFamily: () => r, setFontSize: () => r, merge: () => r, breakApart: () => r, setValue: (v) => r.setValues([[v]]),
+      setFontFamily: () => r, setFontSize: () => r, merge: () => r, setBorder: () => r, breakApart: () => r, setValue: (v) => r.setValues([[v]]),
       setNotes(v) { if (v.length !== nf || v.some((x) => x.length !== nc)) throw new Error('Mides que no quadren'); return r; },
       createFilter() { if (full.filtre) throw new Error('Ja hi ha un filtre'); full.filtre = true; },
       setValues(v) {
@@ -87,7 +87,7 @@ export function creaGas({ esdeveniments = [], steam = null, local = {} } = {}) {
   };
   const context = {
     console: { error() {} }, Date, JSON, Math, String, Number, Object, Array, Boolean, Set, Error, LOCAL: local,
-    SpreadsheetApp: { getActiveSpreadsheet: () => llibre, flush() {}, openByUrl: () => { if (!steam) throw new Error('Sense accés'); return new Llibre([fullAmb('Distribució', steam.distribucio), fullAmb('Sessions', steam.sessions)]); }, getActiveSheet: () => g.obert, getUi: () => ({ ButtonSet: {}, alert: (t) => { g.alerta = t; }, showModalDialog: () => { g.quadre = JSON.parse(g.plantilla.dades); } }),
+    SpreadsheetApp: { BorderStyle: {}, getActiveSpreadsheet: () => llibre, flush() {}, openByUrl: () => { if (!steam) throw new Error('Sense accés'); return new Llibre([fullAmb('Distribució', steam.distribucio), fullAmb('Sessions', steam.sessions)]); }, getActiveSheet: () => g.obert, getUi: () => ({ ButtonSet: {}, alert: (t) => { g.alerta = t; }, showModalDialog: () => { g.quadre = JSON.parse(g.plantilla.dades); } }),
       newConditionalFormatRule: () => { const x = { whenNumberBetween: (a, b) => { x.de = a; x.fins = b; return x; }, setBackground: () => x, setRanges: () => x, build: () => x }; return x; } },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => propietats.get(k) ?? null, setProperty: (k, v) => propietats.set(k, String(v)), deleteProperty: (k) => propietats.delete(k), getProperties: () => Object.fromEntries(propietats) }) },
     CacheService: { getScriptCache: () => ({ get: (k) => memoria.get(k) ?? null, put: (k, v) => memoria.set(k, v) }) },

@@ -20,7 +20,7 @@ App personal de Felip (primer es deia «Llibreta»: la carpeta, la base de dades
 - Només es guarden excepcions. Una sessió tancada dona per bona la resta; una d'oberta només compta els criteris amb marques. Absents i alumnat fora de l'abast no compten.
 - `js/domini.js` té tota la lògica, sense DOM. `js/magatzem.js` desa a IndexedDB i envia una cua al servidor; guanya la modificació més recent de cada document.
 - Classe actual: Google Calendar (`calendari_nom` a la pestanya Config). STEAM: la ronda surt del full de calendari de STEAM (`steam_full`) i el grup, de la fila de `steam_docent`.
-- Pestanyes de notes: la propietat `pestanyes` guarda, per avaluació i matèria, l'identificador del full i una empremta del contingut; en desar només es reescriuen les que canvien. Si s'afegeix un aspecte, després de desplegar cal executar «Actualitza les notes» al menú del full, que hi afegeix la columna. Les taules internes (Alumnat, Sessions…) estan amagades.
+- Pestanyes de notes: la propietat `pestanyes` guarda, per avaluació i matèria, l'identificador del full i una empremta del contingut; en desar només es reescriuen les que canvien. Si s'afegeix un aspecte, després de desplegar cal executar «Actualitza les notes» al menú del full, que hi afegeix la columna. Si es canvien colors o maquetació, puja `ESTIL` a `Code.gs` i executa el mateix menú. Les taules internes (Alumnat, Sessions…) estan amagades.
 - Dos desplegaments del mateix script: **entrada** (s'executa com qui entra, accés només propietari; dona el codi) i **dades** (s'executa com el propietari, accés obert, però exigeix la clau del dispositiu a cada petició). Les claus es guarden resumides a ScriptProperties.
 
 ## Fitxers locals que no van a git
