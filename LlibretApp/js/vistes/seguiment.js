@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Seguiment i comentaris: taula del grup, fitxa de l'alumne i esborrany per al butlletí.
 import { ara, desa, estat, meu, prefereix } from '../magatzem.js';
-import { alumnesDe, ASPECTES_ORAL, CRITERI, CRITERIS, dataCurta, dataISO, NIVELLS_ORAL, normalitza, resumAlumne, textMarca, textNivellOral, trimestreDe } from '../domini.js';
+import { alumnesDe, ASPECTES_ORAL, CRITERI, CRITERIS, dataCurta, dataISO, normalitza, resumAlumne, textMarca, textNivellOral, trimestreDe } from '../domini.js';
 import { bancDeFrases, NIVELLS, redacta } from '../comentaris.js';
 import { indicador, pinta as repinta, ves } from '../app.js';
 import { avisa, confirma, copia, el, html, icona } from '../ui.js';
@@ -49,13 +49,14 @@ function cella(c, r) {
   return html`<td class="v ${n ? `t${n}` : ''}" title="${explica(c, x)}">${v}</td>`;
 }
 
-const nivellOralText = (r) => (r.nivells.oral ? NIVELLS_ORAL[r.nivells.oral - 1] : '–');
+const nivellOralText = (r) => (r.notaOral ? r.notaOral.toFixed(1).replace('.', ',') : '–');
+const tonOral = (r) => (r.notaOral ? `t${Math.round(r.notaOral)}` : '');
 
 function filaAlumne(a) {
   const r = resum(a.id); const c = comentari(a.id);
   return html`<tr class="${a.id === alumneId ? 'triat' : ''}" data-f="tria" data-id="${a.id}">
     <th scope="row"><button data-f="tria" data-id="${a.id}"><b>${a.nom}</b> ${a.cognoms}</button></th><td class="v suau-num" title="Sessions observades${r.absencies ? ` · ${plural(r.absencies, 'absència', 'absències')}` : ''}">${r.sessions}</td>
-    ${CRITERIS.map((k) => cella(k.id, r))}<td class="v ${r.nivells.oral ? `t${r.nivells.oral}` : ''}" title="${plural(r.orals.length, 'exposició', 'exposicions')}">${nivellOralText(r)}</td>
+    ${CRITERIS.map((k) => cella(k.id, r))}<td class="v ${tonOral(r)}" title="${plural(r.orals.length, 'exposició', 'exposicions')}">${nivellOralText(r)}</td>
     <td class="v or-text">${r.destaca || ''}</td><td class="v">${c?.revisat ? html`<i class="fet-comentari" title="Comentari revisat">${icona('check')}</i>` : c?.text ? html`<i class="mig-comentari" title="Esborrany"></i>` : ''}</td></tr>`;
 }
 
@@ -99,7 +100,7 @@ function xifres(r) {
     const dada = !x.sessions ? 'sense dades' : c.tipus === 'escala' ? (x.avall || x.amunt ? [x.avall && `−${x.avall}`, x.amunt && `+${x.amunt}`].filter(Boolean).join(' · ') : 'sempre bé') : c.tipus === 'compta' ? plural(x.suma, 'avís', 'avisos') : `${x.cops} de ${x.sessions}`;
     return html`<div class="xifra ${n ? `t${n}` : ''}" title="${explica(c.id, x)}">${icona(c.icona)}<b>${c.nom}</b><span>${dada}</span><em>${n ? NIVELLS[n] : 'Poques dades'}</em></div>`;
   })}
-  <div class="xifra ${r.nivells.oral ? `t${r.nivells.oral}` : ''}">${icona('presentation')}<b>Orals</b><span>${r.orals.length ? plural(r.orals.length, 'exposició', 'exposicions') : 'cap'}</span><em>${nivellOralText(r)}</em></div></div>`;
+  <div class="xifra ${tonOral(r)}">${icona('presentation')}<b>Orals</b><span>${r.orals.length ? plural(r.orals.length, 'exposició', 'exposicions') : 'cap'}</span><em>${nivellOralText(r)}</em></div></div>`;
 }
 
 const codi = (id) => estat.materies.find((m) => m.id === id)?.curt || id;

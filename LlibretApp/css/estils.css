@@ -157,10 +157,12 @@ body[data-vista=aula] #nav, body.sense-menu #nav, body[data-vista=aula] #peu, bo
 .oral-graella .carta { display: grid; gap: .55rem; align-content: start; } .oral-graella h2 { display: flex; gap: .45rem; align-items: center; } .oral-graella h2 small { font-weight: 500; color: var(--tinta2); font-size: .88rem; }
 .oral-grup { border-color: var(--mat); border-top-width: .3rem; }
 .oral-fila { display: flex; align-items: center; justify-content: space-between; gap: .6rem; } .oral-fila > span { font-size: .9rem; font-weight: 600; line-height: 1.2; } .oral-fila small { display: block; font-weight: 500; font-size: .76rem; color: var(--tinta2); margin-top: .1rem; }
-.nota-oral { min-width: 2.5rem; padding: .15rem .3rem; border-radius: .45rem; text-align: center; background: var(--ratlla2); font-variant-numeric: tabular-nums; } .nota-oral.t4 { background: #c3e8d4; } .nota-oral.t3 { background: #e0f2e8; } .nota-oral.t2 { background: var(--t2); } .nota-oral.t1 { background: var(--t1); }
+.nota-oral { min-width: 2.5rem; padding: .15rem .3rem; border-radius: .45rem; text-align: center; background: var(--ratlla2); font-variant-numeric: tabular-nums; } .nota-oral.t1 { background: #ffd9d4; } .nota-oral.t2 { background: #ffeeb0; } .nota-oral.t3 { background: #cdeed7; } .nota-oral.t4 { background: #d3e2ff; }
 .nivells { display: grid; grid-template-columns: repeat(4, 3rem); gap: .3rem; flex: none; }
-.nivells button { min-height: 2.7rem; border-radius: .6rem; background: var(--ratlla2); font-weight: 700; font-size: .88rem; color: var(--tinta2); }
-.nivells .triat { color: #fff; } .nivells .n1.triat { background: var(--toc); } .nivells .n2.triat { background: var(--avall); } .nivells .n3.triat { background: var(--blau); } .nivells .n4.triat { background: var(--amunt); }
+.nivells button, .oral-escala b { --clar: #ffe9e6; --text: #a3291b; --fort: #d23c2a; --vora: #8e2214; background: var(--clar); color: var(--text); font-weight: 750; font-variant-numeric: tabular-nums; } .nivells .n2, .oral-escala .n2 { --clar: #fff5cf; --text: #7a5a00; --fort: #ffc928; --vora: #a87b00; } .nivells .n3, .oral-escala .n3 { --clar: #e2f5e8; --text: #1c6e3c; --fort: #238a4b; --vora: #125c2e; } .nivells .n4, .oral-escala .n4 { --clar: #e6eeff; --text: #2549b8; --fort: #2c5be0; --vora: #173a9e; }
+.nivells button { min-height: 2.7rem; border-radius: .6rem; border: 2px solid transparent; font-size: 1.05rem; transition: background-color .12s, opacity .12s; } .nivells.posat button:not(.triat) { opacity: .6; }
+.nivells .triat { background: var(--fort); border-color: var(--vora); color: #fff; font-weight: 800; } .nivells .n2.triat { color: #3d2c00; }
+.oral-escala { gap: .3rem .8rem; flex-wrap: wrap; font-size: .8rem; color: var(--tinta2); } .oral-escala.nomes-gran { display: none; } .oral-escala span { display: inline-flex; align-items: center; gap: .35rem; } .oral-escala b { min-width: 1.4rem; text-align: center; border-radius: .35rem; }
 
 /* ---------- Seguiment ---------- */
 .seguiment { flex: 1; display: grid; gap: .8rem; padding: .8rem; min-height: 0; }
@@ -267,6 +269,7 @@ body[data-vista=aula] #avis { bottom: 10.5rem; } body[data-vista=oral] #avis { b
   .avalua { max-width: 104rem; padding-block: 1rem; gap: .8rem; } .avalua .final { margin-top: 0; }
   .avalua .oral-graella { flex: 1; gap: .7rem; grid-auto-rows: 1fr; grid-template-columns: repeat(auto-fit, minmax(max(19.5rem, (100% - (var(--columnes) - 1) * .7rem) / var(--columnes)), 1fr)); }
   .avalua .carta { display: flex; flex-direction: column; gap: .4rem; padding: .75rem 1rem; } .avalua h2 { justify-content: space-between; min-height: 1.8rem; } .avalua .oral-grup h2 { justify-content: flex-start; } .avalua h2 > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .oral-escala.nomes-gran { display: flex; }
   .oral-mitjana { display: flex !important; align-items: center; gap: .5rem; flex: none; } .oral-mitjana small { font-size: .74rem !important; } .oral-mitjana .nota-oral { font-size: 1.1rem; min-width: 3rem; }
   .avalua .oral-fila { flex: 1 1 auto; max-height: 3.2rem; } .avalua .oral-fila > span { min-width: 0; } .avalua .oral-fila small { line-height: 1.1; } .avalua .nivells { align-self: stretch; grid-template-columns: repeat(4, 2.9rem); } .avalua .nivells button { min-height: 2.1rem; }
   .avalua .carta .camp { margin-top: auto; } .avalua textarea { min-height: 2.3rem; max-height: 4.6rem; padding-block: .35rem; font-size: .92rem; resize: none; }

@@ -80,7 +80,7 @@ function nou() {
     </div></div>`;
 }
 
-const nivells = (valor, dades) => html`<div class="nivells">${NIVELLS_ORAL.map((n, i) => html`<button class="n${i + 1} ${valor === i + 1 ? 'triat' : ''}" data-f="nivell" ${dades} data-v="${i + 1}" aria-pressed="${valor === i + 1 ? 'true' : 'false'}">${n}</button>`)}</div>`;
+const nivells = (valor, dades) => html`<div class="nivells ${valor ? 'posat' : ''}">${NIVELLS_ORAL.map((n, i) => html`<button class="n${i + 1} ${valor === i + 1 ? 'triat' : ''}" data-f="nivell" ${dades} data-v="${i + 1}" title="${n}" aria-label="${i + 1}, ${n}" aria-pressed="${valor === i + 1 ? 'true' : 'false'}">${i + 1}</button>`)}</div>`;
 
 function avalua() {
   const o = estat.orals[id]; const m = materiaDe(o.materia); const membres = Object.keys(o.alumnes).map(persona);
@@ -101,6 +101,7 @@ function avalua() {
     <div class="oral-graella" style="--columnes:${columnes};--files:${Math.ceil(fitxes / columnes)}">
       <section class="carta oral-grup ${fitxa === 'grup' ? 'actiu' : ''}"><h2>${icona('users')} Tot el grup</h2>${ASPECTES_ORAL.filter((a) => a.grup).map((a) => fila(a, o[a.id], html`data-a="${a.id}"`, a.propi ? `${a.nom} del grup` : a.nom))}
         <label class="camp"><textarea rows="1" data-escriu="notaOral" placeholder="Nota del grup (opcional)" aria-label="Nota del grup">${o.nota}</textarea></label>
+        <p class="oral-escala nomes-gran">${NIVELLS_ORAL.map((n, i) => html`<span><b class="n${i + 1}">${i + 1}</b>${n}</span>`)}</p>
         <ul class="oral-notes nomes-petit" aria-label="Nota de cada integrant">${membres.map((p) => {
     const n = notaOral(o, p.id);
     return html`<li><button data-f="fitxa" data-q="${p.id}"><span>${nomPestanya(p)}${parcial(n)}</span>${xifra(n.nota)}</button></li>`;

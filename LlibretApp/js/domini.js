@@ -34,9 +34,10 @@ export function notaOral(o, alumneId) {
   const fets = tots.filter(Boolean);
   return { nota: fets.length ? fets.reduce((x, y) => x + y, 0) / fets.length : 0, fets: fets.length, total: tots.length };
 }
-export const NIVELLS_ORAL = ['NA', 'AS', 'AN', 'AE'];
-/** Una mitjana entremig es diu amb els dos nivells: «AS-AN». */
-export const textNivellOral = (v) => [...new Set([Math.floor(v), Math.ceil(v)])].map((n) => NIVELLS_ORAL[n - 1]).join('-');
+/** Els orals es posen de l'1 al 4 (NA, AS, AN, AE). */
+export const NIVELLS_ORAL = ['no assolit', 'satisfactori', 'notable', 'excel·lent'];
+/** Els enters, sense decimals; una mitjana, amb un: «3», «2,5». */
+export const textNivellOral = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ','));
 
 /** Amb menys sessions observades que aquestes no se'n treu cap conclusió. */
 export const MINIM_SESSIONS = 3;
@@ -236,6 +237,9 @@ export function resumAlumne(estat, alumneId, { materies = null, trimestre = 0 } 
     const v = r.orals.map((o) => o.valors[a.id]).filter(Boolean);
     r.oral[a.id] = v.length ? v.reduce((x, y) => x + y, 0) / v.length : null;
   }
+  // La mateixa nota que es veu en avaluar: mitjana dels sis ítems i, si n'hi ha més d'una, de les exposicions.
+  const notesOrals = r.orals.map((x) => notaOral(x.oral, alumneId).nota).filter(Boolean);
+  r.notaOral = notesOrals.length ? notesOrals.reduce((x, y) => x + y, 0) / notesOrals.length : 0;
   r.nivells.oral = nivellOral(Object.values(r.oral).filter(Boolean));
   return r;
 }
