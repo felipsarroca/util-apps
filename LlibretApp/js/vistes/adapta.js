@@ -19,7 +19,7 @@ const cossos = {
   1: () => html`<h2><i>1</i>Què necessites</h2>
     <ul class="punts">
       ${punt('sparkles', 'Una IA que treballi a l’ordinador', 'Com Claude Code o Codex. Ha de poder obrir fitxers i executar ordres: amb un xat no n’hi ha prou.')}
-      ${punt('file-spreadsheet', 'Un compte de Google', 'Hi viuran les dades, en un full privat. Millor el del centre, si et deixa fer servir Apps Script.')}
+      ${punt('file-spreadsheet', 'Un compte de Google', 'Hi viuran les dades, en un full privat que només has d’obrir tu. Millor el compte del centre, si et deixa fer servir Apps Script.')}
       ${punt('cloud-upload', 'Un compte de GitHub', 'És gratuït. Hi haurà l’app, però cap dada.')}
       ${punt('users', 'Les teves llistes', 'Alumnat, matèries, horari i dates d’avaluació. Les posaràs a la plantilla.')}
     </ul>

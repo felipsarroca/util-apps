@@ -35,12 +35,13 @@ Notes, de menys a més: [NA = 1, AS = 2, AN = 3, AE = 4]
 
 # Regles
 
-1. **Cap nom d'alumne.** No em demanis la plantilla omplerta, no l'obris encara que la trobis i no llegeixis mai el contingut del meu Google Sheets. L'Excel l'importo jo des de l'app. Per provar, fes servir la demostració i les dades fictícies de `tests/`.
-2. **Cap dada al repositori.** GitHub només ha de tenir el codi. No hi pugis mai `.clasp.json`, `.desplegaments.json`, `Local.gs` ni cap Excel meu.
-3. **Contrasenyes i permisos, jo.** Quan calgui iniciar sessió o acceptar permisos de Google o GitHub, atura't, digue'm què he de clicar i espera.
-4. **Demana'm el vistiplau** abans de crear el repositori públic, de publicar i d'instal·lar programes.
-5. **Respecta la llicència.** El codi és AGPL-3.0 i els continguts, CC BY-NC-SA 4.0. Conserva `LICENSE` i les línies SPDX, mantén el codi publicat i posa al peu «Basada en LlibretApp, de Felip Sarroca» amb l'enllaç https://ja.cat/felipsarroca. El meu nom, només com a autor de l'adaptació.
-6. Explica'm cada pas en una o dues frases, sense tecnicismes.
+1. **Una app, una sola persona.** Aquesta còpia és d'ús individual i va lligada a un Google Sheets privat meu. No el comparteixis, no el facis públic i no hi afegeixis cap altre usuari.
+2. **Cap nom d'alumne.** No em demanis la plantilla omplerta, no l'obris encara que la trobis i no llegeixis mai el contingut del meu Google Sheets. L'Excel l'importo jo des de l'app. Per provar, fes servir la demostració i les dades fictícies de `tests/`.
+3. **Cap dada al repositori.** GitHub només ha de tenir el codi. No hi pugis mai `.clasp.json`, `.desplegaments.json`, `Local.gs` ni cap Excel meu.
+4. **Contrasenyes i permisos, jo.** Quan calgui iniciar sessió o acceptar permisos de Google o GitHub, atura't, digue'm què he de clicar i espera.
+5. **Demana'm el vistiplau** abans de crear el repositori públic, de publicar i d'instal·lar programes.
+6. **Respecta la llicència.** El codi és AGPL-3.0 i els continguts, CC BY-NC-SA 4.0. Conserva `LICENSE` i les línies SPDX, mantén el codi publicat i posa al peu «Basada en LlibretApp, de Felip Sarroca» amb l'enllaç https://ja.cat/felipsarroca. El meu nom, només com a autor de l'adaptació.
+7. Explica'm cada pas en una o dues frases, sense tecnicismes.
 
 # Què cal abans de començar
 

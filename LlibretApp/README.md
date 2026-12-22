@@ -20,6 +20,7 @@ Registre d'aula en segons des del mòbil i, a l'ordinador, tot ordenat per redac
 ## Com està feta
 
 - **App:** HTML, CSS i JavaScript sense dependències ni compilació. Es publica amb GitHub Pages i es pot instal·lar.
+- **Ús individual:** cada còpia és d'una sola persona i va lligada al seu Google Sheets, que ha de ser privat.
 - **Dades:** un Google Sheets privat, amb un Apps Script vinculat (`apps-script/`). Aquest repositori no conté cap dada d'alumnat.
 - **Accés:** un dispositiu només s'hi connecta amb un codi d'un sol ús que el servidor dona al propietari quan entra amb el seu compte. Cada dispositiu té la seva clau i es pot desconnectar des d'Ajustos.
 - Cada dispositiu connectat guarda una còpia de les dades: cal que tingui bloqueig de pantalla.
