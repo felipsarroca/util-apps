@@ -4,40 +4,96 @@
 <head>
   <base target="_top">
   <style>
-    * { box-sizing: border-box; }
-    body { font: 14px/1.45 system-ui, sans-serif; color: #1b2540; margin: 0; padding: 4px 2px; height: 100vh; display: flex; flex-direction: column; gap: 10px; }
-    label { font-weight: 650; display: block; margin-bottom: 4px; } p { margin: 0; color: #56617c; }
+    * { box-sizing: border-box; } [hidden] { display: none !important; }
+    body { font: 14px/1.45 system-ui, sans-serif; color: #1b2540; margin: 0; padding: 2px; height: 100vh; display: flex; flex-direction: column; gap: 12px; }
+    label, h2 { font-size: 14px; font-weight: 650; margin: 0 0 4px; display: block; } p { margin: 0; color: #56617c; }
     textarea { width: 100%; font: inherit; line-height: 1.5; border: 1px solid #c4ccdb; border-radius: 8px; padding: 9px 11px; resize: none; color: inherit; }
-    textarea:focus-visible, button:focus-visible { outline: 2px solid #2c4fc7; outline-offset: 1px; }
-    #indicacions { height: 168px; } .creix { flex: 1; min-height: 0; display: flex; flex-direction: column; } #tot { flex: 1; min-height: 0; background: #f4f6fb; font-size: 13px; }
-    .fila { display: flex; gap: 10px; align-items: center; } .fila p { flex: 1; }
-    button { font: inherit; font-weight: 650; border: 0; border-radius: 8px; padding: 10px 18px; cursor: pointer; background: #2c4fc7; color: #fff; }
-    .suau { background: none; color: #2c4fc7; padding: 2px 4px; font-size: 13px; }
+    :focus-visible { outline: 2px solid #2c4fc7; outline-offset: 1px; }
+    .passos { display: flex; gap: 6px; background: #eef1f6; border-radius: 10px; padding: 4px; }
+    .passos button { flex: 1; background: none; color: #56617c; } .passos button[aria-selected=true] { background: #fff; color: #1b2540; box-shadow: 0 1px 3px #1b254030; }
+    button { font: inherit; font-weight: 650; border: 0; border-radius: 8px; padding: 9px 18px; cursor: pointer; background: #2c4fc7; color: #fff; } button:disabled { opacity: .45; cursor: default; }
+    section { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+    #treballat { height: 72px; } .creix { flex: 1; min-height: 0; display: flex; flex-direction: column; } .creix textarea { flex: 1; min-height: 0; font-size: 13px; } #tot[readonly] { background: #f4f6fb; }
+    .fila { display: flex; gap: 12px; align-items: center; } .fila p { flex: 1; } .avis { color: #8a5200; }
+    .opcio { display: flex; gap: 7px; align-items: center; font-weight: 500; margin: 0; cursor: pointer; } .opcio input { width: 16px; height: 16px; margin: 0; accent-color: #2c4fc7; }
+    #resposta { height: 96px; flex: none; } #llista { flex: 1; min-height: 0; overflow: auto; border: 1px solid #d9dfea; border-radius: 8px; margin: 0; padding: 0; list-style: none; }
+    #llista li { display: grid; grid-template-columns: 120px 1fr 118px; gap: 12px; padding: 9px 12px; border-bottom: 1px solid #e6eaf2; } #llista li:last-child { border: 0; }
+    #llista b { font-weight: 650; } #llista i { font-style: normal; font-size: 12px; font-weight: 600; justify-self: end; align-self: start; padding: 2px 8px; border-radius: 99px; background: #dcefd9; color: #14532f; }
+    #llista .canvia i { background: #fbe7b8; color: #6b4300; } #llista .revisat, #llista .igual { color: #56617c; } #llista .revisat i, #llista .igual i { background: #e6eaf2; color: #56617c; }
+    #buit { flex: 1; display: grid; place-items: center; text-align: center; border: 1px dashed #c4ccdb; border-radius: 8px; padding: 20px; }
   </style>
 </head>
 <body>
-  <div>
-    <div class="fila"><label for="indicacions" style="flex:1">Les teves indicacions</label><button class="suau" id="serie">Torna a les de sèrie</button></div>
-    <textarea id="indicacions"></textarea>
-  </div>
-  <div class="creix"><label for="tot">Text que es copiarà</label><textarea id="tot" readonly></textarea></div>
-  <div class="fila"><p id="estat" role="status"></p><button id="copia">Copia-ho tot</button></div>
+  <div class="passos" role="tablist"><button role="tab" id="pas1" aria-controls="anada" aria-selected="true">1. Copia per a la IA</button><button role="tab" id="pas2" aria-controls="tornada" aria-selected="false">2. Enganxa la resposta</button></div>
+  <section id="anada" role="tabpanel" aria-labelledby="pas1">
+    <div><label for="treballat" id="etiqueta"></label><textarea id="treballat" placeholder="Temes, projectes, activitats… Es desa a la pestanya «Criteris»."></textarea></div>
+    <div class="creix"><label for="tot">Text que es copiarà</label><textarea id="tot" readonly></textarea></div>
+    <label class="opcio" id="opcio"><input type="checkbox" id="escrites">Afegeix-hi les meves notes escrites</label>
+    <div class="fila"><p id="estat" role="status"></p><button id="copia">Copia-ho tot</button></div>
+  </section>
+  <section id="tornada" role="tabpanel" aria-labelledby="pas2" hidden>
+    <div><label for="resposta">Resposta de la IA</label><textarea id="resposta" placeholder="Enganxa-hi la resposta sencera (Ctrl + V)."></textarea></div>
+    <p id="buit">Quan l’enganxis, aquí veuràs l’observació de cada alumne amb el seu nom. No es desa res fins que ho confirmis.</p>
+    <ul id="llista" hidden></ul>
+    <div class="fila"><p id="estat2" role="status"></p><button id="desa" disabled>Desa els esborranys</button></div>
+  </section>
   <script>
     const d = <?!= dades ?>;
-    const el = (id) => document.getElementById(id); let desat = d.indicacions;
-    const pinta = () => { el('tot').value = d.abans + (el('indicacions').value.trim() || d.serie) + d.despres; };
-    const desa = () => {
-      const t = el('indicacions').value; if (t === desat) return;
-      google.script.run.withSuccessHandler(() => { desat = t; }).withFailureHandler(() => { el('estat').textContent = 'Copiat, però no he pogut desar les indicacions.'; }).desaIndicacions(t);
+    const el = (id) => document.getElementById(id); let desat = d.treballat; let torn = 0;
+    const plural = (n, u, v) => n + ' ' + (n === 1 ? u : v);
+    const pas = (n) => { for (const [i, s] of [[1, 'anada'], [2, 'tornada']]) { el('pas' + i).setAttribute('aria-selected', i === n); el(s).hidden = i !== n; } if (n === 2) el('resposta').focus(); };
+    el('pas1').addEventListener('click', () => pas(1)); el('pas2').addEventListener('click', () => pas(2));
+
+    // Anada
+    const pinta = () => {
+      const t = el('treballat').value.trim(); const amb = el('escrites').checked;
+      el('tot').value = d.abans + (t ? 'QUÈ S’HA TREBALLAT\nÉs només context: les notes no diuen com li ha anat a cadascú cada tema.\n' + t + '\n\n' : '') + d.mig + (amb ? d.escrites : '') + d.resposta; el('tot').readOnly = !amb;
     };
-    el('indicacions').value = d.indicacions; pinta();
-    el('estat').textContent = !d.alumnes ? 'Encara no hi ha cap nota en aquesta pestanya.' : d.alumnes + (d.alumnes === 1 ? ' alumne amb notes.' : ' alumnes amb notes.') + (d.sense.length ? ' Sense dades: ' + d.sense.join(', ') + '.' : '');
+    const estat = (t, avis) => { el('estat').textContent = t; el('estat').className = avis ? 'avis' : ''; };
+    const desaTreballat = () => {
+      const t = el('treballat').value; if (t === desat) return;
+      google.script.run.withSuccessHandler(() => { desat = t; }).withFailureHandler(() => estat('No he pogut desar què s’ha treballat. El text que copies sí que hi és.', true)).desaTreballat(d.clau, t);
+    };
+    el('etiqueta').textContent = 'Què s’ha treballat a ' + d.materia + ' (' + d.av + 'a avaluació)'; el('treballat').value = d.treballat; el('opcio').hidden = !d.escrites; pinta();
+    if (!d.alumnes) estat('Encara no hi ha cap nota en aquesta pestanya.');
+    else {
+      const avisos = [d.valoro ? '' : 'A «Criteris» falta què valores en aquesta matèria.', d.senseArticle ? (d.senseArticle === 1 ? 'A 1 alumne li falta' : 'A ' + d.senseArticle + ' alumnes els falta') + ' l’article (el/la): posa’l a l’app, a Ajustos.' : ''].filter(Boolean);
+      estat(plural(d.alumnes, 'alumne', 'alumnes') + ' amb notes.' + (d.sense.length ? ' Sense dades: ' + d.sense.length + '.' : '') + (avisos.length ? ' ' + avisos.join(' ') : ''), avisos.length);
+      el('estat').title = d.sense.length ? 'Sense dades: ' + d.sense.join(', ') : '';
+    }
     el('copia').disabled = !d.alumnes;
-    el('indicacions').addEventListener('input', pinta); el('indicacions').addEventListener('change', desa);
-    el('serie').addEventListener('click', () => { el('indicacions').value = d.serie; pinta(); desa(); });
+    el('treballat').addEventListener('input', pinta); el('treballat').addEventListener('change', desaTreballat);
+    el('escrites').addEventListener('change', () => { pinta(); if (el('escrites').checked) { estat('He tret els noms que conec. Repassa les notes abans de copiar: hi pots esborrar el que vulguis.', true); el('tot').scrollTop = el('tot').scrollHeight; } else estat(''); });
     el('copia').addEventListener('click', () => {
-      el('tot').focus(); el('tot').select(); const be = document.execCommand('copy'); desa();
-      el('estat').textContent = be ? 'Copiat. Enganxa-ho a la IA (Ctrl + V).' : 'Prem Ctrl + C per copiar el text seleccionat.';
+      el('tot').focus(); el('tot').select(); const be = document.execCommand('copy'); desaTreballat();
+      estat(be ? 'Copiat. Enganxa-ho a la IA i, quan respongui, porta la resposta al pas 2.' : 'Prem Ctrl + C per copiar el text seleccionat.');
+    });
+
+    // Tornada
+    const ESTATS = { nou: 'Nou', canvia: 'Substitueix', igual: 'Ja hi és', revisat: 'Ja revisat' };
+    const estat2 = (t, avis) => { el('estat2').textContent = t; el('estat2').className = avis ? 'avis' : ''; };
+    const mostra = (r) => {
+      el('llista').replaceChildren(...r.files.map((x) => {
+        const li = document.createElement('li'); li.className = x.estat; const p = (e, t) => { const n = document.createElement(e); n.textContent = t; li.append(n); return n; };
+        p('b', x.nom); p('span', x.text); const i = p('i', ESTATS[x.estat]); i.title = x.estat === 'canvia' ? 'Ara hi ha: ' + x.abans : x.estat === 'revisat' ? 'No es tocarà' : ''; return li;
+      }));
+      el('llista').hidden = !r.files.length; el('buit').hidden = Boolean(r.files.length);
+    };
+    const falla = (e) => { estat2(e && e.message ? e.message.replace(/^Error: /, '') : 'No ha funcionat. Torna-ho a provar.', true); el('desa').disabled = !el('resposta').value.trim(); };
+    const llegeix = () => {
+      const meu = ++torn; const text = el('resposta').value; el('desa').disabled = true; if (!text.trim()) { mostra({ files: [] }); estat2(''); return; }
+      estat2('Llegint la resposta…');
+      google.script.run.withFailureHandler((e) => { if (meu === torn) falla(e); }).withSuccessHandler((r) => {
+        if (meu !== torn) return; mostra(r); el('desa').disabled = !r.pendents;
+        if (r.avis) { estat2(r.avis, true); return; }
+        const que = [r.falten.length ? 'Sense observació: ' + r.falten.join(', ').replace(/\.$/, '') + '.' : '', r.sobren ? plural(r.sobren, 'codi no és', 'codis no són') + ' de la llista.' : ''].filter(Boolean).join(' ');
+        estat2((r.pendents ? plural(r.pendents, 'observació a punt.', 'observacions a punt.') : 'No hi ha res de nou per desar.') + (que ? ' ' + que : ''), que);
+      }).reparteixResposta(d.clau, text, false);
+    };
+    let espera; el('resposta').addEventListener('input', () => { clearTimeout(espera); torn++; el('desa').disabled = true; espera = setTimeout(llegeix, 500); });
+    el('desa').addEventListener('click', () => {
+      el('desa').disabled = true; estat2('Desant…'); const meu = ++torn;
+      google.script.run.withFailureHandler(falla).withSuccessHandler((r) => { if (meu === torn) estat2(plural(r.desats, 'esborrany desat.', 'esborranys desats.') + ' Els trobaràs a l’app, a Seguiment, per revisar-los.'); }).reparteixResposta(d.clau, el('resposta').value, true);
     });
   </script>
 </body>

@@ -14,7 +14,7 @@ Registre d'aula en segons des del mòbil i, a l'ordinador, tot ordenat per redac
 - **Exposicions orals.** Des de la mateixa classe es marca qui forma cada grup i el seu número. Disseny i riquesa de continguts per a tot el grup; preparació, continguts, domini del tema i didàctica per a cada alumne (NA, AS, AN, AE). En els continguts compta la mitjana entre la nota del grup i la de l'alumne.
 - **Seguiment.** Per matèria i avaluació, què ha passat amb cada alumne, amb les notes i les dates. Proposa un esborrany de comentari a partir de les dades, que s'edita i es dona per bo. No posa cap qualificació final.
 - **Notes al Google Sheets.** Tres blocs de pestanyes, un per avaluació, amb una pestanya per matèria («1a Soc3», «1a Soc4»…). Cada alumne hi surt amb el nom abreujat («Aya B.») i la nota mitjana, de l'1 al 4, de cada aspecte. Les equivalències es canvien a la pestanya `Config`.
-- **Text per a la IA.** El menú *LlibretApp* del full prepara, per a la pestanya oberta, les teves indicacions i la taula de notes, a punt per enganxar a l'assistent que facis servir. L'app no envia res a cap IA.
+- **Observacions amb IA.** El menú *LlibretApp* del full prepara, per a la pestanya oberta, un text amb els criteris de la matèria i les notes, amb un codi en lloc de cada nom, a punt per enganxar a l'assistent que facis servir. La resposta s'enganxa al mateix quadre: cada observació va al seu alumne, amb el nom posat, i queda com a esborrany a Seguiment. Els criteris s'escriuen a la pestanya *Criteris*. L'app no envia res a cap IA.
 - **Sense connexió.** Tot es desa primer al dispositiu i s'envia quan torna la xarxa.
 
 ## Com està feta

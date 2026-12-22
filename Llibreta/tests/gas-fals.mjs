@@ -11,7 +11,7 @@ class Full {
   getSheetId() { return this.id; }
   getIndex() { return this.llibre.fulls.indexOf(this) + 1; }
   hideSheet() { this.amagat = true; }
-  setRowHeights() {}
+  setRowHeights() {} showColumns() {} getProtections() { return []; } hideColumns() {} setColumnGroupControlPosition() {}
   getMaxRows() { return this.max; }
   getMaxColumns() { return this.cols; }
   getLastRow() { for (let i = this.d.length; i > 0; i--) if (this.d[i - 1]?.some((x) => x !== '' && x !== undefined)) return i; return 0; }
@@ -35,7 +35,8 @@ class Full {
     const full = this;
     const r = {
       setNumberFormat: () => r, setFontWeight: () => r, setBackground: () => r, setFontColor: () => r, setWrap: () => r, setVerticalAlignment: () => r, setHorizontalAlignment: () => r,
-      setFontFamily: () => r, setFontSize: () => r, merge: () => r, setBorder: () => r, breakApart: () => r, setValue: (v) => r.setValues([[v]]),
+      setFontFamily: () => r, setFontSize: () => r, merge: () => r, setBorder: () => r, breakApart: () => r, clearNote: () => r,
+      shiftColumnGroupDepth(n) { const g = full.grups ||= {}; for (let i = c; i < c + nc; i++) g[i] = Math.max(0, (g[i] || 0) + n); return r; }, setValue: (v) => r.setValues([[v]]),
       setNotes(v) { if (v.length !== nf || v.some((x) => x.length !== nc)) throw new Error('Mides que no quadren'); return r; },
       createFilter() { if (full.filtre) throw new Error('Ja hi ha un filtre'); full.filtre = true; },
       setValues(v) {
@@ -66,7 +67,7 @@ class Llibre {
     const f = new Full(n, template?.max, template?.cols); if (template) f.d = structuredClone(template.d);
     f.llibre = this; this.fulls.splice(i, 0, f); return f;
   }
-  toast() {}
+  toast() {} getActiveSheet() { return this.actiu || this.fulls[0]; } setActiveSheet(f) { this.actiu = f; }
   deleteSheet(f) { this.fulls = this.fulls.filter((x) => x !== f); }
   getUrl() { return 'https://docs.google.com/spreadsheets/d/exemple/edit'; }
   getSpreadsheetTimeZone() { return this.zona || 'America/New_York'; }
@@ -87,7 +88,7 @@ export function creaGas({ esdeveniments = [], steam = null, local = {} } = {}) {
   };
   const context = {
     console: { error() {} }, Date, JSON, Math, String, Number, Object, Array, Boolean, Set, Error, LOCAL: local,
-    SpreadsheetApp: { BorderStyle: {}, getActiveSpreadsheet: () => llibre, flush() {}, openByUrl: () => { if (!steam) throw new Error('Sense accés'); return new Llibre([fullAmb('Distribució', steam.distribucio), fullAmb('Sessions', steam.sessions)]); }, getActiveSheet: () => g.obert, getUi: () => ({ ButtonSet: {}, alert: (t) => { g.alerta = t; }, showModalDialog: () => { g.quadre = JSON.parse(g.plantilla.dades); } }),
+    SpreadsheetApp: { GroupControlTogglePosition: {}, ProtectionType: {}, getActiveSpreadsheet: () => llibre, flush() {}, openByUrl: () => { if (!steam) throw new Error('Sense accés'); return new Llibre([fullAmb('Distribució', steam.distribucio), fullAmb('Sessions', steam.sessions)]); }, getActiveSheet: () => g.obert, getUi: () => ({ ButtonSet: {}, alert: (t) => { g.alerta = t; }, showModalDialog: () => { g.quadre = JSON.parse(g.plantilla.dades); } }),
       newConditionalFormatRule: () => { const x = { whenNumberBetween: (a, b) => { x.de = a; x.fins = b; return x; }, setBackground: () => x, setRanges: () => x, build: () => x }; return x; } },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => propietats.get(k) ?? null, setProperty: (k, v) => propietats.set(k, String(v)), deleteProperty: (k) => propietats.delete(k), getProperties: () => Object.fromEntries(propietats) }) },
     CacheService: { getScriptCache: () => ({ get: (k) => memoria.get(k) ?? null, put: (k, v) => memoria.set(k, v) }) },
