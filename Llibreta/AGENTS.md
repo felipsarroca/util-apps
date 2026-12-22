@@ -7,7 +7,9 @@ App personal de Felip (primer es deia «Llibreta»: la carpeta, la base de dades
 - Dades en un Google Sheets propi de l'app, privat, al compte de l'escola. Cap dada d'alumnat al repositori, a les captures ni als exemples: només la demostració.
 - Set criteris: ordinador, material, puntualitat, inici de la feina, avisos (comptador), treball i actitud (escala de tres). A més, destaca, absent i nota lliure.
 - Orals: disseny i riquesa de continguts són de tot el grup; preparació i domini del tema, de cada alumne. NA/AS/AN/AE.
-- L'app no posa qualificacions finals. Les pestanyes `Resum` del full donen la mitjana de cada aspecte per avaluació, de l'1 al 4 (NA 1, AS 2, AN 3, AE 4; incidència 1, sense 4; cada avís resta 1; fluix 1, bé 3, molt bé 4). Les equivalències són a `Config`. Les calcula `calculaResums_` a `Code.gs` amb les mateixes regles que `js/domini.js`: si en canvies una, canvia l'altra. Els esborranys surten d'un banc de frases, sense IA.
+- L'app no posa qualificacions finals. El full té tres blocs de pestanyes de notes (un per avaluació, una pestanya per matèria: «1a Soc3») amb el nom abreujat («Aya B.») i la mitjana de cada aspecte, de l'1 al 4 (1 no assolit, 2 satisfactori, 3 notable, 4 excel·lent; incidència 1, sense 4; cada avís resta 1; fluix 1, bé 3, molt bé 4). Les equivalències són a `Config`. Les calcula `calculaNotes_` a `Code.gs` amb les mateixes regles que `js/domini.js`: si en canvies una, canvia l'altra. No hi ha cap nota global.
+- Observacions amb IA: el menú del full prepara un text per copiar (indicacions + notes amb noms abreujats). L'app no crida cap IA ni hi posa notes escrites, perquè hi pot haver noms.
+- Orals: el grup es munta des de la classe (botó «Orals»): es marquen els alumnes, el número de grup surt proposat i es poden deixar preparats diversos grups abans que exposin.
 - La columna «Adaptació» de l'Excel no s'importa.
 - Fora: reforços (MAT1, MAT3, FiQ2).
 
@@ -16,6 +18,7 @@ App personal de Felip (primer es deia «Llibreta»: la carpeta, la base de dades
 - Només es guarden excepcions. Una sessió tancada dona per bona la resta; una d'oberta només compta els criteris amb marques. Absents i alumnat fora de l'abast no compten.
 - `js/domini.js` té tota la lògica, sense DOM. `js/magatzem.js` desa a IndexedDB i envia una cua al servidor; guanya la modificació més recent de cada document.
 - Classe actual: Google Calendar (`calendari_nom` a la pestanya Config). STEAM: la ronda surt del full de calendari de STEAM (`steam_full`) i el grup, de la fila de `steam_docent`.
+- Pestanyes de notes: la propietat `pestanyes` guarda, per avaluació i matèria, l'identificador del full i una empremta del contingut; en desar només es reescriuen les que canvien. Les taules internes (Alumnat, Sessions…) estan amagades.
 - Dos desplegaments del mateix script: **entrada** (s'executa com qui entra, accés només propietari; dona el codi) i **dades** (s'executa com el propietari, accés obert, però exigeix la clau del dispositiu a cada petició). Les claus es guarden resumides a ScriptProperties.
 
 ## Fitxers locals que no van a git
@@ -31,7 +34,7 @@ App personal de Felip (primer es deia «Llibreta»: la carpeta, la base de dades
 
 ## Estat (22-12-2026)
 
-- Fet i provat en local: app, servidor simulat, dos dispositius, feina sense connexió i importació de l'Excel real.
-- Full, script i desplegaments creats al compte de l'escola. Permisos acceptats i primer dispositiu connectat amb el servidor real; el full també és al Gmail personal de Felip. Falta provar amb dades reals la importació, el calendari, el STEAM i els resums.
+- Fet i provat en local: app, servidor simulat, dos dispositius, feina sense connexió i importació de l'Excel real. El 22-12 l'Excel ja és importat al full real i les pestanyes de notes s'hi han generat.
+- Full, script i desplegaments creats al compte de l'escola. Permisos acceptats i primer dispositiu connectat amb el servidor real; el full també és al Gmail personal de Felip.
 - Publicada a GitHub Pages; enllaç decidit per Felip: https://ja.cat/llibretApp (el 22-12-2026 encara no creat: ja.cat responia 429). No surt al menú de `util-apps` per decisió de Felip: no hi afegeixis cap targeta.
-- Pendent, a càrrec de Felip: importar l'Excel, connectar el mòbil, posar els articles i revisar les dates d'avaluació.
+- Pendent, a càrrec de Felip: posar els articles i revisar les dates d'avaluació.

@@ -77,7 +77,7 @@ function historial(r) {
   return html`<ol class="historial">${r.historial.map((h) => {
     const d = h.sessio || h.oral;
     const cos = h.tipus === 'absent' ? 'Absent' : h.tipus === 'oral'
-      ? html`<b>Oral${h.oral.tema ? `: ${h.oral.tema}` : ''}</b> · ${ASPECTES_ORAL.filter((a) => h.valors[a.id]).map((a) => `${a.nom} ${NIVELLS_ORAL[h.valors[a.id] - 1]}`).join(' · ')}`
+      ? html`<b>Oral${h.oral.grup ? ` (grup ${h.oral.grup})` : ''}${h.oral.tema ? `: ${h.oral.tema}` : ''}</b> · ${ASPECTES_ORAL.filter((a) => h.valors[a.id]).map((a) => `${a.nom} ${NIVELLS_ORAL[h.valors[a.id] - 1]}`).join(' · ')}`
       : Object.entries(h.obs).filter(([k]) => k !== 'nota').map(([k, v]) => textMarca(k, v)).join(' · ');
     const nota = h.obs?.nota || h.nota;
     return html`<li><a href="#/${h.oral ? `oral/${h.oral.id}` : `aula/${d.data}/${d.inici}/${d.materia}`}"><time>${dataCurta(d.data)}</time><small>${codi(d.materia)}</small></a><div>${cos}${nota ? html`<q>${nota}</q><button class="boto suau xic" data-f="insereix" data-t="${nota}">Afegeix al comentari</button>` : ''}</div></li>`;

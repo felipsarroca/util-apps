@@ -63,7 +63,8 @@ const pista = () => (EINA[eina].pista + (eina !== 'nota' && eina !== 'absent' &&
 
 function resumObservacio() {
   const n = sessio.criteris.length;
-  const que = n === IDS_CRITERIS.length ? 'Tots els criteris' : n === 1 ? CRITERI[sessio.criteris[0]].nom : `${n} criteris`;
+  if (n === IDS_CRITERIS.length && !sessio.abast) return 'Tots els criteris';
+  const que = n === IDS_CRITERIS.length ? 'Tot' : n === 1 ? CRITERI[sessio.criteris[0]].nom : `${n} criteris`;
   return `${que} · ${sessio.abast ? `${sessio.abast.length} alumnes` : 'tot el grup'}`;
 }
 
@@ -80,6 +81,7 @@ export function pinta() {
     <div class="aula-observo">
       <button class="observo" data-f="observo">${icona('list-checks')}<span>${resumObservacio()}</span></button>
       <button class="observo ${sessio.nota ? 'plena' : ''}" data-f="notaGrup">${icona('notebook-pen')}<span>${sessio.nota ? 'Nota del grup' : 'Nota de grup'}</span></button>
+      <a class="observo" href="#/oral/nou/${materia.id}/${sessio.data}" aria-label="Exposicions orals: marca un grup">${icona('presentation')}<span>Orals</span></a>
     </div>
     <div class="alumnes" data-rodola="alumnes" data-n="${alumnes.length}">${alumnes.map((a) => targeta(a, nom))}
       ${alumnes.length ? '' : html`<p class="buit">Aquesta matèria encara no té alumnat.</p>`}</div>

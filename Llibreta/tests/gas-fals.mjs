@@ -5,20 +5,25 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 class Full {
-  constructor(nom, files = 1000, columnes = 26) { this.nom = nom; this.max = files; this.cols = columnes; this.d = []; }
+  constructor(nom, files = 1000, columnes = 26) { this.nom = nom; this.max = files; this.cols = columnes; this.d = []; this.id = Full.seguent = (Full.seguent || 100) + 1; }
   getName() { return this.nom; }
+  setName(n) { if (this.llibre.getSheetByName(n)) throw new Error('Nom repetit'); this.nom = n; }
+  getSheetId() { return this.id; }
+  getIndex() { return this.llibre.fulls.indexOf(this) + 1; }
+  hideSheet() { this.amagat = true; }
+  setRowHeights() {}
   getMaxRows() { return this.max; }
   getMaxColumns() { return this.cols; }
   getLastRow() { for (let i = this.d.length; i > 0; i--) if (this.d[i - 1]?.some((x) => x !== '' && x !== undefined)) return i; return 0; }
   setFrozenRows(n) { this.fixes = n; }
   setFrozenColumns() {} setTabColor() {} setConditionalFormatRules(r) { this.regles = r; }
-  getColumnWidth() { return 100; }
   setColumnWidths(c, n) { if (c + n - 1 > this.cols) throw new Error('Columnes fora del full'); }
   deleteColumns(c, n) { if (c + n - 1 > this.cols) throw new Error('Columnes fora del full'); this.cols -= n; }
   protect() { const p = { setDescription: () => p, setWarningOnly: () => p }; return p; }
   insertRowsAfter(_, n) { this.max += n; }
   insertRowAfter() { this.max += 1; }
   deleteRows(f, n) {
+    if (n < 1) throw new Error('Cal una fila com a mínim');
     if (f < 1 || f + n - 1 > this.max) throw new Error('Files fora del full');
     if (this.max - n <= (this.fixes || 0)) throw new Error('No es poden esborrar totes les files no fixades');
     this.d.splice(f - 1, n); this.max -= n;
@@ -29,6 +34,7 @@ class Full {
     const full = this;
     const r = {
       setNumberFormat: () => r, setFontWeight: () => r, setBackground: () => r, setFontColor: () => r, setWrap: () => r, setVerticalAlignment: () => r, setHorizontalAlignment: () => r,
+      setFontFamily: () => r, setFontSize: () => r, merge: () => r, setValue: (v) => r.setValues([[v]]),
       setNotes(v) { if (v.length !== nf || v.some((x) => x.length !== nc)) throw new Error('Mides que no quadren'); return r; },
       createFilter() { if (full.filtre) throw new Error('Ja hi ha un filtre'); full.filtre = true; },
       setValues(v) {
@@ -51,9 +57,14 @@ class Full {
 }
 
 class Llibre {
-  constructor(fulls) { this.fulls = fulls; }
+  constructor(fulls) { this.fulls = fulls; for (const f of fulls) f.llibre = this; }
+  getSheets() { return [...this.fulls]; }
   getSheetByName(n) { return this.fulls.find((f) => f.nom === n) || null; }
-  insertSheet(n, i = this.fulls.length) { const f = new Full(n); this.fulls.splice(i, 0, f); return f; }
+  insertSheet(n, i = this.fulls.length, { template } = {}) {
+    if (this.getSheetByName(n)) throw new Error('Nom repetit');
+    const f = new Full(n, template?.max, template?.cols); if (template) f.d = structuredClone(template.d);
+    f.llibre = this; this.fulls.splice(i, 0, f); return f;
+  }
   toast() {}
   deleteSheet(f) { this.fulls = this.fulls.filter((x) => x !== f); }
   getUrl() { return 'https://docs.google.com/spreadsheets/d/exemple/edit'; }
@@ -75,7 +86,7 @@ export function creaGas({ esdeveniments = [], steam = null, local = {} } = {}) {
   };
   const context = {
     console: { error() {} }, Date, JSON, Math, String, Number, Object, Array, Boolean, Set, Error, LOCAL: local,
-    SpreadsheetApp: { getActiveSpreadsheet: () => llibre, flush() {}, openByUrl: () => { if (!steam) throw new Error('Sense accés'); return new Llibre([fullAmb('Distribució', steam.distribucio), fullAmb('Sessions', steam.sessions)]); }, getUi() { throw new Error('Sense interfície'); },
+    SpreadsheetApp: { getActiveSpreadsheet: () => llibre, flush() {}, openByUrl: () => { if (!steam) throw new Error('Sense accés'); return new Llibre([fullAmb('Distribució', steam.distribucio), fullAmb('Sessions', steam.sessions)]); }, getActiveSheet: () => g.obert, getUi: () => ({ ButtonSet: {}, alert: (t) => { g.alerta = t; }, showModalDialog: () => { g.quadre = JSON.parse(g.plantilla.dades); } }),
       newConditionalFormatRule: () => { const x = { whenNumberBetween: (a, b) => { x.de = a; x.fins = b; return x; }, setBackground: () => x, setRanges: () => x, build: () => x }; return x; } },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => propietats.get(k) ?? null, setProperty: (k, v) => propietats.set(k, String(v)), deleteProperty: (k) => propietats.delete(k), getProperties: () => Object.fromEntries(propietats) }) },
     CacheService: { getScriptCache: () => ({ get: (k) => memoria.get(k) ?? null, put: (k, v) => memoria.set(k, v) }) },
@@ -88,7 +99,7 @@ export function creaGas({ esdeveniments = [], steam = null, local = {} } = {}) {
       base64EncodeWebSafe: (b) => Buffer.from(b.map((x) => (x + 256) % 256)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'),
     },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ text: t, setMimeType() { return this; } }) },
-    HtmlService: { createTemplateFromFile: () => { const p = { evaluate: () => { g.pagina = { codi: p.codi, url: p.url }; const s = { setTitle: () => s, addMetaTag: () => s }; return s; } }; return p; } },
+    HtmlService: { createTemplateFromFile: (nom) => { const p = g.plantilla = nom === 'IA' ? { evaluate: () => { const s = { setWidth: () => s, setHeight: () => s }; return s; } } : { evaluate: () => { g.pagina = { codi: p.codi, url: p.url }; const s = { setTitle: () => s, addMetaTag: () => s }; return s; } }; return p; } },
   };
   vm.createContext(context);
   vm.runInContext(readFileSync(new URL('../apps-script/Code.gs', import.meta.url), 'utf8'), context);

@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later AND CC-BY-NC-SA-4.0 -->
+<html lang="ca">
+<head>
+  <base target="_top">
+  <style>
+    * { box-sizing: border-box; }
+    body { font: 14px/1.45 system-ui, sans-serif; color: #1b2540; margin: 0; padding: 4px 2px; height: 100vh; display: flex; flex-direction: column; gap: 10px; }
+    label { font-weight: 650; display: block; margin-bottom: 4px; } p { margin: 0; color: #56617c; }
+    textarea { width: 100%; font: inherit; line-height: 1.5; border: 1px solid #c4ccdb; border-radius: 8px; padding: 9px 11px; resize: none; color: inherit; }
+    textarea:focus-visible, button:focus-visible { outline: 2px solid #2c4fc7; outline-offset: 1px; }
+    #indicacions { height: 168px; } .creix { flex: 1; min-height: 0; display: flex; flex-direction: column; } #tot { flex: 1; min-height: 0; background: #f4f6fb; font-size: 13px; }
+    .fila { display: flex; gap: 10px; align-items: center; } .fila p { flex: 1; }
+    button { font: inherit; font-weight: 650; border: 0; border-radius: 8px; padding: 10px 18px; cursor: pointer; background: #2c4fc7; color: #fff; }
+    .suau { background: none; color: #2c4fc7; padding: 2px 4px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div>
+    <div class="fila"><label for="indicacions" style="flex:1">Les teves indicacions</label><button class="suau" id="serie">Torna a les de sèrie</button></div>
+    <textarea id="indicacions"></textarea>
+  </div>
+  <div class="creix"><label for="tot">Text que es copiarà</label><textarea id="tot" readonly></textarea></div>
+  <div class="fila"><p id="estat" role="status"></p><button id="copia">Copia-ho tot</button></div>
+  <script>
+    const d = <?!= dades ?>;
+    const el = (id) => document.getElementById(id); let desat = d.indicacions;
+    const pinta = () => { el('tot').value = d.abans + (el('indicacions').value.trim() || d.serie) + d.despres; };
+    const desa = () => {
+      const t = el('indicacions').value; if (t === desat) return;
+      google.script.run.withSuccessHandler(() => { desat = t; }).withFailureHandler(() => { el('estat').textContent = 'Copiat, però no he pogut desar les indicacions.'; }).desaIndicacions(t);
+    };
+    el('indicacions').value = d.indicacions; pinta();
+    el('estat').textContent = !d.alumnes ? 'Encara no hi ha cap nota en aquesta pestanya.' : d.alumnes + (d.alumnes === 1 ? ' alumne amb notes.' : ' alumnes amb notes.') + (d.sense.length ? ' Sense dades: ' + d.sense.join(', ') + '.' : '');
+    el('copia').disabled = !d.alumnes;
+    el('indicacions').addEventListener('input', pinta); el('indicacions').addEventListener('change', desa);
+    el('serie').addEventListener('click', () => { el('indicacions').value = d.serie; pinta(); desa(); });
+    el('copia').addEventListener('click', () => {
+      el('tot').focus(); el('tot').select(); const be = document.execCommand('copy'); desa();
+      el('estat').textContent = be ? 'Copiat. Enganxa-ho a la IA (Ctrl + V).' : 'Prem Ctrl + C per copiar el text seleccionat.';
+    });
+  </script>
+</body>
+</html>

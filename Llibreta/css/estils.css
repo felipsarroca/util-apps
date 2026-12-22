@@ -114,7 +114,7 @@ body[data-vista=aula] #nav, body[data-vista=entrada] #nav, body[data-vista=aula]
 .aula-cap .indicador, .aula-cap .indicador .ic { color: #fff; } .aula-cap .indicador span { display: none; }
 .aula-observo { display: flex; gap: .4rem; padding: .45rem .6rem 0; }
 .observo { display: inline-flex; align-items: center; gap: .4rem; font-size: .82rem; font-weight: 600; color: var(--tinta2); min-height: 2.2rem; padding: 0 .5rem; border-radius: .5rem; min-width: 0; } .observo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.observo:first-child { flex: 1; } .observo.plena { color: var(--or); background: var(--or-suau); }
+.observo:first-child { flex: 1; } a.observo { color: var(--blau); text-decoration: none; } .observo.plena { color: var(--or); background: var(--or-suau); }
 .alumnes { flex: 1; overflow-y: auto; min-height: 0; padding: .35rem .6rem .6rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(3.05rem, 5.2rem); align-content: start; gap: .4rem; overscroll-behavior: contain; }
 .alumnes .buit { grid-column: 1 / -1; }
 .alumne { position: relative; display: grid; align-content: center; text-align: left; padding: .2rem .5rem; background: var(--paper); border: 1.5px solid var(--ratlla); border-radius: .6rem; user-select: none; min-width: 0; }
@@ -148,7 +148,10 @@ body[data-vista=aula] #nav, body[data-vista=entrada] #nav, body[data-vista=aula]
 /* ---------- Orals ---------- */
 .graella-orals { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
 .oral-carta { display: grid; gap: .25rem; height: 100%; align-content: start; border-top: .3rem solid var(--mat); } .oral-carta > span:last-child { color: var(--tinta2); font-size: .88rem; } .oral-dalt { display: flex; gap: .6rem; align-items: center; font-size: .82rem; color: var(--tinta2); } .oral-dalt b { color: var(--mat); } .oral-dalt em { margin-left: auto; }
-.formulari { display: grid; gap: 1rem; }
+.formulari { display: grid; gap: 1rem; } .formulari h3 { margin: 0 0 .5rem; }
+.grup-num { display: flex; align-items: end; gap: .9rem; } .grup-num > .camp:first-child { flex: 1; } .full .grup-num { align-items: center; flex-wrap: wrap; justify-content: space-between; margin-bottom: 1rem; font-weight: 600; font-size: .9rem; }
+.grup-num .dia { display: flex; align-items: center; gap: .6rem; } .grup-num .dia input { width: auto; }
+.xip small { font-size: .74rem; font-weight: 700; opacity: .8; } .formulari .fila-botons { position: sticky; bottom: calc(var(--peu-nav) + .5rem); background: var(--paper); padding-top: .4rem; }
 .titol-camp { font-size: 1.3rem !important; font-weight: 700 !important; border-color: transparent !important; background: none !important; padding: .1rem .3rem !important; margin-left: -.3rem; min-height: 2.2rem !important; } .titol-camp:focus { background: #fff !important; } .codi { color: var(--mat); }
 .oral-graella { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); }
 .oral-graella .carta { display: grid; gap: .55rem; align-content: start; } .oral-graella h2 { display: flex; gap: .45rem; align-items: center; } .oral-graella h2 small { font-weight: 500; color: var(--tinta2); font-size: .88rem; }
@@ -204,7 +207,7 @@ td.t4 { background: var(--t4); } td.t3 { background: var(--t3); } td.t2 { backgr
 
 #avis { position: fixed; left: 50%; bottom: calc(var(--peu-nav) + 1rem); transform: translate(-50%, 1rem); z-index: 60; display: flex; align-items: center; gap: .8rem; width: max-content; max-width: min(94vw, 34rem); background: var(--tinta); color: #fff; padding: .7rem 1.1rem; border-radius: .8rem; font-size: .92rem; font-weight: 550; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; }
 #avis.visible { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; } #avis.error { background: #8f2b10; } #avis button { color: #ffd873; font-weight: 700; min-height: 2rem; }
-body[data-vista=aula] #avis { bottom: 10.5rem; }
+body[data-vista=aula] #avis { bottom: 10.5rem; } body[data-vista=oral] #avis { bottom: calc(var(--peu-nav) + 4.6rem); }
 
 @media (min-width: 560px) {
   .alumnes { grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); }

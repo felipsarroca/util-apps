@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Desa l'app (no les dades) perquè s'obri a l'instant i sense connexió.
-const VERSIO = 'llibreta-1.0.1';
+const VERSIO = 'llibreta-1.1.0';
 const FITXERS = ['./', 'index.html', 'css/estils.css', 'favicon.svg', 'manifest.webmanifest', 'assets/figtree.woff2', 'assets/figtree-ext.woff2', 'assets/icona-192.png', 'assets/CC_BY-NC-SA.png',
   ...['app', 'comentaris', 'config', 'demo', 'domini', 'icones', 'importa', 'magatzem', 'ui', 'xlsx', 'vistes/aula', 'vistes/avui', 'vistes/configuracio', 'vistes/entrada', 'vistes/orals', 'vistes/seguiment'].map((f) => `js/${f}.js`)];
 

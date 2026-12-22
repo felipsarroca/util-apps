@@ -18,9 +18,9 @@ export function creaDemo(ara) {
     }
   }
   const mat = (id, curt, nom, calendari, color, grup = '') => ({ id, curt, nom, calendari, color: COLORS[color], grup });
-  const materies = [mat('3soc', 'SOC3', 'Socials 3r', 'Socials 3r.ESO', 1), mat('4soc', 'SOC4', 'Socials 4t', 'Socials 4t.ESO', 1),
-    mat('4mat', 'MAT4-A', 'Matemàtiques 4t A', 'Matemàtiques 4t.ESO-A', 0), mat('4eco', 'ECO4', 'Economia 4t', 'Economia 4t.ESO', 3),
-    mat('3rel', 'REL3', 'Religió 3r', 'Religió 3r.ESO', 2), mat('4tut', 'TUT4', 'Tutoria 4t', 'Tutoria 4t.ESO', 8),
+  const materies = [mat('3soc', 'Soc3', 'Socials 3r', 'Socials 3r.ESO', 1), mat('4soc', 'Soc4', 'Socials 4t', 'Socials 4t.ESO', 1),
+    mat('4mat', 'Mat4-A', 'Matemàtiques 4t A', 'Matemàtiques 4t.ESO-A', 0), mat('4eco', 'Eco4', 'Economia 4t', 'Economia 4t.ESO', 3),
+    mat('3rel', 'Rel3', 'Religió 3r', 'Religió 3r.ESO', 2), mat('4tut', 'Tut4', 'Tutoria 4t', 'Tutoria 4t.ESO', 8),
     mat('steamalfa', 'STEAM Alfa', 'STEAM Alfa', 'STEAM', 5, 'Alfa'), mat('steambeta', 'STEAM Beta', 'STEAM Beta', 'STEAM', 5, 'Beta')];
   const matricules = {
     '3soc': curs[3], '3rel': curs[3], '4soc': curs[4], '4eco': curs[4], '4tut': curs[4], '4mat': curs[4].filter((_, i) => i % 3),
@@ -74,7 +74,7 @@ export function creaDemo(ara) {
   const temes = ['La Revolució Industrial', 'La Primera Guerra Mundial', 'El crac del 29'];
   temes.forEach((tema, t) => {
     const id = `demo${t}`; const membres = curs[4].slice(t * 5, t * 5 + 5); const v = (p) => Math.max(1, Math.min(4, Math.round(1.6 + p * 2.4 + r() - 0.5)));
-    estat.orals[id] = { id, data: sumaDies(avui, -6 + t), materia: '4soc', tema, disseny: 2 + t % 3, continguts: 3, nota: '', modificat: 1,
+    estat.orals[id] = { id, data: sumaDies(avui, -6 + t), materia: '4soc', tema, grup: t + 1, disseny: 2 + t % 3, continguts: 3, nota: '', modificat: 1,
       alumnes: Object.fromEntries(membres.map((a) => [a, { preparacio: v(perfil[a].feina), domini: v(perfil[a].feina), nota: '' }])) };
   });
   return estat;

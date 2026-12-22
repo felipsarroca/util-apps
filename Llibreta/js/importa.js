@@ -6,17 +6,17 @@ const PRIMERA = 10; const ULTIMA = 60;
 
 /** Matèries conegudes: codi curt, nom i títol exacte al calendari. La resta es dedueix de la capçalera del full. */
 const CONEGUDES = {
-  '3Soc': ['SOC3', 'Socials 3r', 'Socials 3r.ESO', 1],
-  '4Soc': ['SOC4', 'Socials 4t', 'Socials 4t.ESO', 1],
-  '3Rel': ['REL3', 'Religió 3r', 'Religió 3r.ESO', 2],
-  '4Rel': ['REL4', 'Religió 4t', 'Religió 4t.ESO', 2],
-  '4Mat': ['MAT4-A', 'Matemàtiques 4t A', 'Matemàtiques 4t.ESO-A', 0],
-  '4Eco': ['ECO4', 'Economia 4t', 'Economia 4t.ESO', 3],
-  '3Emp-A': ['EMP3-A', 'Emprenedoria 3r A', 'Emprenedoria 3r.ESO-A', 4],
-  '3Emp-B': ['EMP3-B', 'Emprenedoria 3r B', 'Emprenedoria 3r.ESO-B', 4],
-  '4Apr': ['APR4', 'Aprendre a aprendre 4t', 'Aprendre a Aprendre 4t.ESO', 6],
-  '4PdR': ['TDR4', 'Projecte de recerca 4t', 'TdR 4t.ESO', 7],
-  '4Tut': ['TUT4', 'Tutoria 4t', 'Tutoria 4t.ESO', 8],
+  '3Soc': ['Soc3', 'Socials 3r', 'Socials 3r.ESO', 1],
+  '4Soc': ['Soc4', 'Socials 4t', 'Socials 4t.ESO', 1],
+  '3Rel': ['Rel3', 'Religió 3r', 'Religió 3r.ESO', 2],
+  '4Rel': ['Rel4', 'Religió 4t', 'Religió 4t.ESO', 2],
+  '4Mat': ['Mat4-A', 'Matemàtiques 4t A', 'Matemàtiques 4t.ESO-A', 0],
+  '4Eco': ['Eco4', 'Economia 4t', 'Economia 4t.ESO', 3],
+  '3Emp-A': ['Emp3-A', 'Emprenedoria 3r A', 'Emprenedoria 3r.ESO-A', 4],
+  '3Emp-B': ['Emp3-B', 'Emprenedoria 3r B', 'Emprenedoria 3r.ESO-B', 4],
+  '4Apr': ['Apr4', 'Aprendre a aprendre 4t', 'Aprendre a Aprendre 4t.ESO', 6],
+  '4PdR': ['TdR4', 'Projecte de recerca 4t', 'TdR 4t.ESO', 7],
+  '4Tut': ['Tut4', 'Tutoria 4t', 'Tutoria 4t.ESO', 8],
 };
 
 function materiaDeFull(full) {
