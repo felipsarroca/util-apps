@@ -36,6 +36,8 @@ const CONFIG_INICIAL = [
   ['nota_NA', '1'], ['nota_AS', '2'], ['nota_AN', '3'], ['nota_AE', '4'],
 ];
 
+/** Amplada mínima perquè els títols dels resums no es tallin. */
+const AMPLE_RESUM = 112;
 /** Pestanyes resum: una per avaluació. Les escriu el servidor cada vegada que es desa. */
 const RESUMS = ['Resum 1a avaluació', 'Resum 2a avaluació', 'Resum 3a avaluació'];
 const ASPECTES = [
@@ -440,7 +442,7 @@ function creaResum_(llibre, nom, i) {
   f.getRange(2, 1, files - 1, 3).setNumberFormat('@');
   f.getRange(2, primera, files - 1, ASPECTES.length).setNumberFormat('0.0');
   f.setFrozenRows(1); f.setFrozenColumns(3); f.setTabColor('#27a36f');
-  f.setColumnWidths(1, 1, 120); f.setColumnWidths(2, 1, 170); f.setColumnWidths(3, 1, 110); f.setColumnWidths(4, n - 3, 88);
+  f.setColumnWidths(1, 1, 120); f.setColumnWidths(2, 1, 170); f.setColumnWidths(3, 1, 110); f.setColumnWidths(4, n - 3, AMPLE_RESUM);
   if (f.getMaxColumns() > n) f.deleteColumns(n + 1, f.getMaxColumns() - n);
   const notes = f.getRange(2, primera, files - 1, ASPECTES.length);
   const color = (regla, fons) => regla(SpreadsheetApp.newConditionalFormatRule()).setBackground(fons).setRanges([notes]).build();
@@ -467,6 +469,7 @@ function resums_() {
   taules.forEach((files, i) => {
     const f = full_(RESUMS[i]); const n = CAP_RESUM.length; const abans = f.getLastRow() - 1;
     const falten = files.length + 1 - f.getMaxRows(); if (falten > 0) f.insertRowsAfter(f.getMaxRows(), falten + 50);
+    if (f.getColumnWidth(6) < AMPLE_RESUM) f.setColumnWidths(4, n - 3, AMPLE_RESUM);
     if (files.length) f.getRange(2, 1, files.length, n).setValues(files);
     if (abans > files.length) f.getRange(files.length + 2, 1, abans - files.length, n).clearContent();
   });

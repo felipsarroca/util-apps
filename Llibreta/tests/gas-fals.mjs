@@ -12,6 +12,7 @@ class Full {
   getLastRow() { for (let i = this.d.length; i > 0; i--) if (this.d[i - 1]?.some((x) => x !== '' && x !== undefined)) return i; return 0; }
   setFrozenRows(n) { this.fixes = n; }
   setFrozenColumns() {} setTabColor() {} setConditionalFormatRules(r) { this.regles = r; }
+  getColumnWidth() { return 100; }
   setColumnWidths(c, n) { if (c + n - 1 > this.cols) throw new Error('Columnes fora del full'); }
   deleteColumns(c, n) { if (c + n - 1 > this.cols) throw new Error('Columnes fora del full'); this.cols -= n; }
   protect() { const p = { setDescription: () => p, setWarningOnly: () => p }; return p; }
