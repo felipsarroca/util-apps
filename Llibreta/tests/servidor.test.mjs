@@ -16,7 +16,7 @@ const canvi = (tipus, doc, id = doc.id) => ({ canvis: [{ tipus, id, quan: doc?.m
 
 test('sense clau no surt cap dada', () => {
   const g = apunt();
-  for (const accio of ['tot', 'desa', 'importa', 'dispositius', 'revoca', 'surt', 'altra']) for (const clau of [undefined, '', 'x', `${g.clau.split('.')[0]}.dolent`, `${g.clau.split('.')[0]}`, { a: 1 }, '__proto__.x']) {
+  for (const accio of ['tot', 'desa', 'importa', 'dispositius', 'revoca', 'surt', 'quadre', 'altra']) for (const clau of [undefined, '', 'x', `${g.clau.split('.')[0]}.dolent`, `${g.clau.split('.')[0]}`, { a: 1 }, '__proto__.x']) {
     const r = g.post({ accio, clau }); assert.equal(r.ok, false); assert.equal(r.error, 'clau'); assert.equal(r.dades, undefined);
   }
   assert.equal(g.post('això no és JSON').ok, false);
@@ -161,7 +161,7 @@ test('text per a la IA: criteris de la matèria i cap nom, només amb qui té da
   assert.match(tot(), /Socials 3r \(2a avaluació\)/); assert.match(tot(), /\| 2aSOC3-02 \| la \| 1 \| 4 \|/); assert.match(tot(), /1 és no assolit, 2 assolit satisfactori, 3 assolit notable i 4 assolit excel·lent/);
   assert.match(q.escrites, /- 2aSOC3-02: \{nom\} ha ajudat un altre alumne i la feina de \{nom\} i de un altre alumne/); assert.doesNotMatch(tot(), /Zurita|Vila|Pau|Aina|Actitud:|QUÈ ES VALORA/);
   const f = g.llibre.getSheetByName('Criteris'); const fila = f.d.find((x) => x[0] === '3soc'); assert.equal(fila[1], 'Socials 3r');
-  fila[2] = 'Argumentar'; f.d[1][2] = 'Tracta’ls de tu'; assert.ok(g.f.desaTreballat('1|3soc', '=La Revolució Industrial')); assert.throws(() => g.f.desaTreballat('1|cap', 'x'));
+  fila[2] = 'Argumentar'; f.d[1][2] = 'Tracta’ls de tu'; assert.ok(g.f.desaTreballat_('1|3soc', '=La Revolució Industrial')); assert.throws(() => g.f.desaTreballat_('1|cap', 'x'));
   q = obre(g, '2a SOC3'); assert.equal(q.treballat, '=La Revolució Industrial'); assert.match(q.abans, /NORMES\nTracta’ls de tu\n\nQUÈ ES VALORA EN AQUESTA MATÈRIA\nArgumentar/); assert.equal(obre(g, '1a SOC3').treballat, '');
   // Una matèria nova s'hi afegeix sense tocar el que hi ha escrit.
   g.crida('importa', { alumnes: ALUMNES, materies: [...MATERIES, { ...MATERIES[0], id: '3rel', curt: 'Rel3', nom: 'Religió 3r' }], matricules: { '3soc': ['a1', 'a2'] } }); g.f.actualitzaResums();
@@ -170,7 +170,7 @@ test('text per a la IA: criteris de la matèria i cap nom, només amb qui té da
 
 test('resposta de la IA: cada observació va al seu alumne i els revisats no es toquen', () => {
   const g = apunt(); g.crida('desa', canvi('sessio', sessio({ absents: [], obs: {} }))); obre(g, '2a SOC3');
-  const r = (t, desa) => JSON.parse(JSON.stringify(g.f.reparteixResposta('1|3soc', t, desa))); const text = 'Aquí ho tens:\n\n**2aSOC3-02**: {nom} treballa bé. A la {nom} li convé parlar més.\n2aSOC3-01: Cal que {nom} porti el material.\n\nVols que en faci una versió més curta?';
+  const r = (t, desa) => JSON.parse(JSON.stringify(g.f.reparteixResposta_('1|3soc', t, desa))); const text = 'Aquí ho tens:\n\n**2aSOC3-02**: {nom} treballa bé. A la {nom} li convé parlar més.\n2aSOC3-01: Cal que {nom} porti el material.\n\nVols que en faci una versió més curta?';
   let x = r(text); assert.deepEqual(x.files.map((f) => [f.nom, f.text, f.estat]), [['Pau V.', 'Cal que Pau porti el material.', 'nou'], ['Aina Z.', 'L’Aina treballa bé. A l’Aina li convé parlar més.', 'nou']]);
   assert.equal(x.pendents, 2); assert.equal(x.desats, 0); assert.equal(g.files('Comentaris').length, 0);
   assert.equal(r(text, true).desats, 2); const c = g.crida('tot').dades.comentaris; assert.equal(c.a1_3soc_2.text, 'L’Aina treballa bé. A l’Aina li convé parlar més.'); assert.equal(c.a1_3soc_2.revisat, false); assert.equal(c.a1_3soc_2.trimestre, 2);
@@ -182,6 +182,15 @@ test('resposta de la IA: cada observació va al seu alumne i els revisats no es 
   // Si entra algú nou al grup, els codis d'abans no es mouen.
   g.crida('importa', { alumnes: [...ALUMNES, { id: 'a0', cognoms: 'Abad', nom: 'Roc', curs: '3', article: 'el' }], materies: MATERIES, matricules: { '3soc': ['a0', 'a1', 'a2'] } });
   obre(g, '2a SOC3'); assert.deepEqual(JSON.parse(g.propietats.get('codis_1|3soc')), ['a2', 'a1', 'a0']); assert.equal(r('2aSOC3-02: Bé.').files[0].nom, 'Aina Z.');
+});
+
+test('el quadre de la IA té una clau pròpia, només per a la seva pestanya', () => {
+  const g = apunt(); g.crida('desa', canvi('sessio', sessio())); const { pas } = obre(g, '2a SOC3'); const q = (x) => g.post({ accio: 'quadre', pas, ...x });
+  for (const dolent of [undefined, '', 'x', g.clau]) assert.equal(q({ pas: dolent, que: 'resposta', text: '2aSOC3-02: Bé.' }).error, 'clau');
+  assert.ok(![...g.memoria.keys(), ...g.memoria.values()].some((x) => String(x).includes(pas))); assert.equal(g.post({ accio: 'tot', clau: pas }).ok, false);
+  assert.equal(q({ que: 'resposta', text: '2aSOC3-02: Bé.' }).files[0].nom, 'Aina Z.'); assert.equal(g.files('Comentaris').length, 0);
+  assert.equal(q({ que: 'resposta', text: '2aSOC3-02: Bé.', desa: true, clau: '0|beta' }).desats, 1); assert.equal(g.files('Comentaris')[0][0], 'a1_3soc_2');
+  assert.ok(q({ que: 'treballat', text: 'Mapes' }).ok); assert.equal(obre(g, '2a SOC3').treballat, 'Mapes'); assert.equal(q({ que: 'tot' }).ok, false);
 });
 
 test('el nom entra a la frase amb article, contracció i majúscula', async () => {

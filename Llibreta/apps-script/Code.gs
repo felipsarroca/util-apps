@@ -7,6 +7,8 @@
  *  - Dades (doPost): accessible des de l'app, però no contesta res sense la clau d'un dispositiu connectat.
  */
 const URL_APP = 'https://felipsarroca.github.io/util-apps/Llibreta/';
+/** L'adreça del desplegament de dades, la mateixa que a js/config.js. La fa servir el quadre de la IA. */
+const URL_DADES = 'https://script.google.com/macros/s/AKfycbxWvKe2r1crvTV-t8vc3G4VDDeOFWvNuYOEHLkP-u8ie1homOJ68taBMGa5ye_YR5Qd/exec';
 const ZONA = 'Europe/Madrid';
 const MINUTS_CODI = 10;
 const ERRORS_CODI = 20;
@@ -125,6 +127,7 @@ function doPost(e) {
 
 function aten_(p) {
   if (p.accio === 'connecta') return connecta_(String(p.codi || ''), String(p.dispositiu || ''));
+  if (p.accio === 'quadre') return quadre_(p);
   const dispositiu = comprovaClau_(p.clau);
   if (!dispositiu) return { ok: false, error: 'clau', missatge: 'Aquest dispositiu no està connectat.' };
   switch (p.accio) {
@@ -665,8 +668,21 @@ function mostraTextIA() {
   const t = clau && taulesNotes_().find((x) => x.clau === clau);
   if (!t) { ui.alert('Obre una pestanya de notes', 'Ves a la pestanya de la matèria i l’avaluació que vulguis (per exemple, «1a Soc3») i torna-ho a triar.', ui.ButtonSet.OK); return; }
   const p = HtmlService.createTemplateFromFile('IA');
-  p.dades = JSON.stringify(ambPany_(() => textIA_(t, criteris_(), llegeix_('Alumnat')))).replace(/</g, '\\u003c');
+  const pas = resum_(Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid()); CacheService.getScriptCache().put(`quadre_${resum_(pas)}`, clau, 21600);
+  p.dades = JSON.stringify(Object.assign(ambPany_(() => textIA_(t, criteris_(), llegeix_('Alumnat'))), { pas, url: URL_DADES })).replace(/</g, '\\u003c');
   ui.showModalDialog(p.evaluate().setWidth(820).setHeight(620), `Observacions amb IA · ${t.titol}`);
+}
+
+/**
+ * Crides del quadre. No van per google.script.run perquè, amb dos comptes de Google oberts al navegador, s'executaria amb el principal i
+ * no amb el del full. En obrir-lo es crea una clau que dura sis hores i només val per a aquella pestanya.
+ */
+function quadre_(p) {
+  const clau = CacheService.getScriptCache().get(`quadre_${resum_(String(p.pas || ''))}`);
+  if (!clau) return { ok: false, error: 'clau', missatge: 'El quadre ha caducat. Tanca’l i torna’l a obrir.' };
+  if (p.que === 'treballat') return { ok: desaTreballat_(clau, p.text) };
+  if (p.que === 'resposta') return Object.assign({ ok: true }, reparteixResposta_(clau, p.text, Boolean(p.desa)));
+  throw visible_('Operació desconeguda.');
 }
 
 const prefixCodi_ = (t) => t.pestanya.replace(/[^\p{L}\p{N}]/gu, '');
@@ -711,7 +727,7 @@ function amagaNoms_(text, alumnat, id) {
 }
 
 /** Desa a «Criteris» què s'ha treballat, des del quadre. */
-function desaTreballat(clau, text) {
+function desaTreballat_(clau, text) {
   return ambPany_(() => {
     const [av, id] = String(clau).split('|'); const c = criteris_(); const fila = c.fila(id); if (!fila || !['0', '1', '2'].includes(av)) throw visible_('No trobo la matèria a «Criteris».');
     c.full.getRange(fila, 4 + Number(av)).setValue(segur_(neteja_(text, 4000).trim())); return true;
@@ -753,7 +769,7 @@ function parteixResposta_(resposta) {
  * Llegeix la resposta de la IA i diu on anirà cada observació; amb `desa`, la guarda com a esborrany, que l'app ensenya a Seguiment.
  * Els comentaris que ja estan revisats no es toquen mai.
  */
-function reparteixResposta(clau, resposta, desa) {
+function reparteixResposta_(clau, resposta, desa) {
   return ambPany_(() => {
     const t = taulesNotes_().find((x) => x.clau === clau); if (!t) throw visible_('No trobo la pestanya. Tanca el quadre i torna-hi.');
     const peces = parteixResposta_(resposta); const prefix = prefixCodi_(t).toLowerCase();

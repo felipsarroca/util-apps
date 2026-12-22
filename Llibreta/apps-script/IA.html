@@ -40,6 +40,8 @@
   <script>
     const d = <?!= dades ?>;
     const el = (id) => document.getElementById(id); let desat = d.treballat; let torn = 0;
+    const crida = (que, dades) => fetch(d.url, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ accio: 'quadre', pas: d.pas, que, ...dades }) })
+      .then((r) => r.json(), () => { throw new Error('No hi ha connexió amb el servidor. Torna-ho a provar.'); }).then((r) => { if (!r.ok) throw new Error(r.missatge); return r; });
     const plural = (n, u, v) => n + ' ' + (n === 1 ? u : v);
     const pas = (n) => { for (const [i, s] of [[1, 'anada'], [2, 'tornada']]) { el('pas' + i).setAttribute('aria-selected', i === n); el(s).hidden = i !== n; } if (n === 2) el('resposta').focus(); };
     el('pas1').addEventListener('click', () => pas(1)); el('pas2').addEventListener('click', () => pas(2));
@@ -52,7 +54,7 @@
     const estat = (t, avis) => { el('estat').textContent = t; el('estat').className = avis ? 'avis' : ''; };
     const desaTreballat = () => {
       const t = el('treballat').value; if (t === desat) return;
-      google.script.run.withSuccessHandler(() => { desat = t; }).withFailureHandler(() => estat('No he pogut desar què s’ha treballat. El text que copies sí que hi és.', true)).desaTreballat(d.clau, t);
+      crida('treballat', { text: t }).then(() => { desat = t; }, () => estat('No he pogut desar què s’ha treballat, però al text que copies sí que hi és.', true));
     };
     el('etiqueta').textContent = 'Què s’ha treballat a ' + d.materia + ' (' + d.av + 'a avaluació)'; el('treballat').value = d.treballat; el('opcio').hidden = !d.escrites; pinta();
     if (!d.alumnes) estat('Encara no hi ha cap nota en aquesta pestanya.');
@@ -79,21 +81,21 @@
       }));
       el('llista').hidden = !r.files.length; el('buit').hidden = Boolean(r.files.length);
     };
-    const falla = (e) => { estat2(e && e.message ? e.message.replace(/^Error: /, '') : 'No ha funcionat. Torna-ho a provar.', true); el('desa').disabled = !el('resposta').value.trim(); };
+    const falla = (e) => { estat2(e && e.message ? e.message : 'No ha funcionat. Torna-ho a provar.', true); el('desa').disabled = !el('resposta').value.trim(); };
     const llegeix = () => {
       const meu = ++torn; const text = el('resposta').value; el('desa').disabled = true; if (!text.trim()) { mostra({ files: [] }); estat2(''); return; }
       estat2('Llegint la resposta…');
-      google.script.run.withFailureHandler((e) => { if (meu === torn) falla(e); }).withSuccessHandler((r) => {
+      crida('resposta', { text }).then((r) => {
         if (meu !== torn) return; mostra(r); el('desa').disabled = !r.pendents;
         if (r.avis) { estat2(r.avis, true); return; }
         const que = [r.falten.length ? 'Sense observació: ' + r.falten.join(', ').replace(/\.$/, '') + '.' : '', r.sobren ? plural(r.sobren, 'codi no és', 'codis no són') + ' de la llista.' : ''].filter(Boolean).join(' ');
         estat2((r.pendents ? plural(r.pendents, 'observació a punt.', 'observacions a punt.') : 'No hi ha res de nou per desar.') + (que ? ' ' + que : ''), que);
-      }).reparteixResposta(d.clau, text, false);
+      }).catch((e) => { if (meu === torn) falla(e); });
     };
     let espera; el('resposta').addEventListener('input', () => { clearTimeout(espera); torn++; el('desa').disabled = true; espera = setTimeout(llegeix, 500); });
     el('desa').addEventListener('click', () => {
       el('desa').disabled = true; estat2('Desant…'); const meu = ++torn;
-      google.script.run.withFailureHandler(falla).withSuccessHandler((r) => { if (meu === torn) estat2(plural(r.desats, 'esborrany desat.', 'esborranys desats.') + ' Els trobaràs a l’app, a Seguiment, per revisar-los.'); }).reparteixResposta(d.clau, el('resposta').value, true);
+      crida('resposta', { text: el('resposta').value, desa: true }).then((r) => { if (meu === torn) estat2(plural(r.desats, 'esborrany desat.', 'esborranys desats.') + ' Els trobaràs a l’app, a Seguiment, per revisar-los.'); }).catch(falla);
     });
   </script>
 </body>
