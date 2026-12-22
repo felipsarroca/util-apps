@@ -89,20 +89,24 @@ function avalua() {
   const pestanya = (qui, nom) => html`<button class="${qui === fitxa ? 'triat' : ''} ${fitxaFeta(o, qui) ? 'feta' : ''}" data-f="fitxa" data-q="${qui}" aria-pressed="${qui === fitxa ? 'true' : 'false'}">${fitxaFeta(o, qui) ? icona('check') : ''}<span>${nom}</span></button>`;
   const fila = (a, valor, dades, nom, sota) => html`<div class="oral-fila"><span>${nom}${sota ? html`<small>${sota}</small>` : ''}</span>${nivells(valor, dades)}</div>`;
   const ajuda = (a, p) => (a.grup && o[a.id] && o.alumnes[p.id][a.id] ? `Amb el grup: ${textNivellOral(valorOral(o, p.id, a))}` : a.ajuda);
+  const xifra = (nota, classe = '') => html`<b class="nota-oral ${classe} ${nota ? `t${Math.round(nota)}` : ''}">${nota ? nota.toFixed(1).replace('.', ',') : '–'}</b>`;
+  const parcial = ({ fets, total }) => (fets && fets < total ? html`<small>${fets} de ${total} ítems</small>` : '');
+  // A l'ordinador es veuen totes les fitxes alhora: fins a quatre per fila, i les files es reparteixen l'alçada.
+  const fitxes = membres.length + 1; const columnes = fitxes < 5 ? fitxes : fitxes < 7 ? 3 : 4;
   return html`<div class="pagina avalua" style="--mat:${m?.color}"><header class="cap-pagina"><a class="rodo" href="#/orals" aria-label="Torna">${icona('chevron-left')}</a>
       <div class="creix"><input class="titol-camp" data-escriu="temaOral" value="${o.tema}" placeholder="Tema" aria-label="Tema"><p><b class="codi">${m?.curt}</b> ${dataCurta(o.data)}</p></div>
       <button class="boto suau" data-f="grup" aria-label="${nomGrup(o)}: canvia’n el número o els alumnes">${icona('users')} ${nomGrup(o)}</button>
       <span class="nomes-petit">${indicador()}</span></header>
     <div class="oral-tria nomes-petit ${membres.length > 5 ? 'molts' : ''}">${pestanya('grup', membres.length > 5 ? 'Grup' : 'Tot el grup')}${membres.map((p) => pestanya(p.id, nomPestanya(p)))}</div>
-    <div class="oral-graella">
+    <div class="oral-graella" style="--columnes:${columnes};--files:${Math.ceil(fitxes / columnes)}">
       <section class="carta oral-grup ${fitxa === 'grup' ? 'actiu' : ''}"><h2>${icona('users')} Tot el grup</h2>${ASPECTES_ORAL.filter((a) => a.grup).map((a) => fila(a, o[a.id], html`data-a="${a.id}"`, a.propi ? `${a.nom} del grup` : a.nom))}
-        <label class="camp"><span class="nomes-gran">Nota del grup</span><textarea rows="1" data-escriu="notaOral" placeholder="Nota del grup (opcional)" aria-label="Nota del grup">${o.nota}</textarea></label>
+        <label class="camp"><textarea rows="1" data-escriu="notaOral" placeholder="Nota del grup (opcional)" aria-label="Nota del grup">${o.nota}</textarea></label>
         <ul class="oral-notes nomes-petit" aria-label="Nota de cada integrant">${membres.map((p) => {
-    const { nota, fets, total } = notaOral(o, p.id);
-    return html`<li><button data-f="fitxa" data-q="${p.id}"><span>${nomPestanya(p)}${fets && fets < total ? html`<small>${fets} de ${total} ítems</small>` : ''}</span><b class="${nota ? `t${Math.round(nota)}` : ''}">${nota ? nota.toFixed(1).replace('.', ',') : '–'}</b></button></li>`;
+    const n = notaOral(o, p.id);
+    return html`<li><button data-f="fitxa" data-q="${p.id}"><span>${nomPestanya(p)}${parcial(n)}</span>${xifra(n.nota)}</button></li>`;
   })}</ul></section>
-      ${membres.map((p) => html`<section class="carta ${fitxa === p.id ? 'actiu' : ''}"><h2>${p.nom} <small>${p.cognoms}</small></h2>${ASPECTES_ORAL.filter((a) => a.propi).map((a) => fila(a, o.alumnes[p.id][a.id], html`data-a="${a.id}" data-p="${p.id}"`, a.nom, ajuda(a, p)))}
-        <label class="camp"><textarea rows="1" data-escriu="notaAlumne" data-p="${p.id}" placeholder="Nota (opcional)" aria-label="Nota de ${p.nom}">${o.alumnes[p.id].nota}</textarea></label></section>`)}
+      ${membres.map((p) => { const n = notaOral(o, p.id); return html`<section class="carta ${fitxa === p.id ? 'actiu' : ''}"><h2><span>${p.nom} <small>${p.cognoms}</small></span><span class="oral-mitjana nomes-gran" title="Mitjana dels sis ítems">${parcial(n)}${xifra(n.nota)}</span></h2>${ASPECTES_ORAL.filter((a) => a.propi).map((a) => fila(a, o.alumnes[p.id][a.id], html`data-a="${a.id}" data-p="${p.id}"`, a.nom, ajuda(a, p)))}
+        <label class="camp"><textarea rows="1" data-escriu="notaAlumne" data-p="${p.id}" placeholder="Nota (opcional)" aria-label="Nota de ${p.nom}">${o.alumnes[p.id].nota}</textarea></label></section>`; })}
     </div>
     <div class="fila-botons final"><button class="boto fantasma perill-text" data-f="esborra">${icona('trash-2')} Esborra</button><button class="boto suau" data-f="seguent">Grup següent</button><button class="boto ple" data-f="fet">${icona('check')} Fet</button></div></div>`;
 }
