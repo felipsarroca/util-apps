@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Llibreta: servidor. Va lligat al Google Sheets amb les dades.
+ * LlibretApp: servidor. Va lligat al Google Sheets amb les dades.
  *
  * Dos desplegaments del mateix codi:
  *  - Entrada (doGet): només el propietari, amb el seu compte. Dona un codi d'un sol ús per connectar un dispositiu.
@@ -55,12 +55,12 @@ const CAP_RESUM = ['Matèria', 'Cognoms', 'Nom', 'Sessions', 'Absències'].conca
 // ---------- Portes d'entrada ----------
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Llibreta').addItem('Connecta un dispositiu', 'mostraCodi').addItem('Actualitza els resums', 'actualitzaResums').addToUi();
+  SpreadsheetApp.getUi().createMenu('LlibretApp').addItem('Connecta un dispositiu', 'mostraCodi').addItem('Actualitza els resums', 'actualitzaResums').addToUi();
 }
 
 function mostraCodi() {
   prepara();
-  SpreadsheetApp.getUi().alert('Codi per connectar un dispositiu', `${creaCodi_()}\n\nEscriu-lo a la Llibreta. Serveix una sola vegada i caduca d’aquí a ${MINUTS_CODI} minuts.`, SpreadsheetApp.getUi().ButtonSet.OK);
+  SpreadsheetApp.getUi().alert('Codi per connectar un dispositiu', `${creaCodi_()}\n\nEscriu-lo a la LlibretApp. Serveix una sola vegada i caduca d’aquí a ${MINUTS_CODI} minuts.`, SpreadsheetApp.getUi().ButtonSet.OK);
 }
 
 function doGet() {
@@ -70,7 +70,7 @@ function doGet() {
   plantilla.codi = '';
   plantilla.url = URL_APP;
   if (propietari) { prepara(); plantilla.codi = creaCodi_(); }
-  return plantilla.evaluate().setTitle('Llibreta · Entrada').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  return plantilla.evaluate().setTitle('LlibretApp · Entrada').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
 /** Al desplegament d'entrada el codi s'executa amb el compte de qui visita: cal comprovar que és l'amo del full. */
@@ -456,7 +456,7 @@ function creaResum_(llibre, nom, i) {
 function actualitzaResums() {
   prepara();
   ambPany_(resums_);
-  SpreadsheetApp.getActiveSpreadsheet().toast('Els resums estan al dia.', 'Llibreta');
+  SpreadsheetApp.getActiveSpreadsheet().toast('Els resums estan al dia.', 'LlibretApp');
 }
 
 /** Les observacions ja són desades: un problema amb els resums no ha de fer creure a l'app que s'han perdut. */

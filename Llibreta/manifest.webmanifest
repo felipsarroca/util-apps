@@ -1,6 +1,6 @@
 {
-  "name": "Llibreta",
-  "short_name": "Llibreta",
+  "name": "LlibretApp",
+  "short_name": "LlibretApp",
   "description": "Observació d’aula en segons i esborranys per als butlletins.",
   "lang": "ca",
   "start_url": "./",

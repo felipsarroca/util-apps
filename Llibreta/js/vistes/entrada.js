@@ -6,7 +6,7 @@ import { el, html, icona } from '../ui.js';
 export const pinta = () => html`<section class="entrada">
   <div class="entrada-carta">
     <img src="favicon.svg" alt="" class="entrada-logo">
-    <h1>Llibreta</h1>
+    <h1>LlibretApp</h1>
     <p>Què passa a cada classe, apuntat amb un toc i a punt per als butlletins.</p>
     ${URL_ENTRADA ? html`<a class="boto ple gran" href="${URL_ENTRADA}" target="_blank" rel="noopener">${icona('lock-keyhole')} Entra amb el compte de l’escola</a>`
     : html`<p class="nota-info">El servidor encara no està configurat.</p>`}

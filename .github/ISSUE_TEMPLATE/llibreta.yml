@@ -1,7 +1,7 @@
-name: Llibreta
-description: Comunica un error o proposa una millora per a la Llibreta.
-title: "[Llibreta] "
-labels: ["Llibreta"]
+name: LlibretApp
+description: Comunica un error o proposa una millora per a la LlibretApp.
+title: "[LlibretApp] "
+labels: ["LlibretApp"]
 body:
   - type: dropdown
     id: tipus

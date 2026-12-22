@@ -31,7 +31,7 @@ export function indicador() {
 }
 
 const pintaNav = () => {
-  nav.innerHTML = html`<a class="marca" href="#/avui" aria-label="Llibreta"><img src="favicon.svg" alt=""></a>
+  nav.innerHTML = html`<a class="marca" href="#/avui" aria-label="LlibretApp"><img src="favicon.svg" alt=""></a>
     ${MENU.map(([id, ic, nom]) => html`<a href="#/${id}" class="${id === nomVista || (id === 'orals' && nomVista === 'oral') ? 'actiu' : ''}" ${id === nomVista ? html`aria-current="page"` : ''}>${icona(ic)}<span>${nom}</span></a>`)}
     ${indicador()}`;
 };

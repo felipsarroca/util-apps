@@ -45,7 +45,7 @@ const seccions = {
         <button class="boto suau" data-f="_sincronitza">${icona('refresh-cw')} Actualitza ara</button><button class="boto suau" data-f="copiaSeguretat">${icona('download')} Còpia de seguretat</button></div>
       ${DEMO ? '' : html`<h2>Dispositius connectats</h2><div id="dispositius">${llistaDispositius()}</div>
       <button class="boto fantasma perill-text" data-f="surt">${icona('log-out')} Desconnecta aquest dispositiu</button>`}
-      <p class="petit-text">Llibreta ${VERSIO}</p>`,
+      <p class="petit-text">LlibretApp ${VERSIO}</p>`,
 };
 
 function llistaDispositius() {

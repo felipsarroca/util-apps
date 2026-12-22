@@ -1,6 +1,6 @@
-# Llibreta: guia per continuar
+# LlibretApp: guia per continuar
 
-App personal de Felip per registrar observacions d'aula (mòbil) i redactar comentaris de butlletí (ordinador). Llegeix també el `README.md`.
+App personal de Felip (primer es deia «Llibreta»: la carpeta, la base de dades local i el formulari d'errors conserven aquest nom) per registrar observacions d'aula (mòbil) i redactar comentaris de butlletí (ordinador). Llegeix també el `README.md`.
 
 ## Decisions preses amb Felip
 
@@ -33,5 +33,5 @@ App personal de Felip per registrar observacions d'aula (mòbil) i redactar come
 
 - Fet i provat en local: app, servidor simulat, dos dispositius, feina sense connexió i importació de l'Excel real.
 - Full, script i desplegaments creats al compte de l'escola. El servidor real encara no s'ha provat: falta que Felip accepti els permisos.
-- Publicada a GitHub Pages. No surt al menú de `util-apps` per decisió de Felip: no hi afegeixis cap targeta.
+- Publicada a GitHub Pages; enllaç decidit per Felip: https://ja.cat/llibretApp (el 22-12-2026 encara no creat: ja.cat responia 429). No surt al menú de `util-apps` per decisió de Felip: no hi afegeixis cap targeta.
 - Pendent, a càrrec de Felip: acceptar els permisos, connectar els dispositius, importar l'Excel, posar els articles i revisar les dates d'avaluació.

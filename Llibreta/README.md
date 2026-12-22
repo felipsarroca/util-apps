@@ -1,4 +1,4 @@
-# Llibreta
+# LlibretApp
 
 Registre d'aula en segons des del mòbil i, a l'ordinador, tot ordenat per redactar els comentaris dels butlletins.
 
@@ -28,7 +28,7 @@ Registre d'aula en segons des del mòbil i, a l'ordinador, tot ordenat per redac
 Cal un compte de Google, [Node.js](https://nodejs.org) i [clasp](https://github.com/google/clasp).
 
 1. Fes una còpia del repositori i canvia `URL_APP` a `apps-script/Code.gs`.
-2. Des d'`apps-script/`, crea el full amb `clasp create-script --type sheets --title "Llibreta"` i restaura l'`appsscript.json` original, que l'ordre sobreescriu.
+2. Des d'`apps-script/`, crea el full amb `clasp create-script --type sheets --title "LlibretApp"` i restaura l'`appsscript.json` original, que l'ordre sobreescriu.
 3. Executa `node desplega.mjs default`. Crea els dos desplegaments i en desa els identificadors a `.desplegaments.json`.
 4. Posa les dues adreces a `js/config.js` (`URL_DADES` i `URL_ENTRADA`).
 5. Obre l'app, entra amb el teu compte, accepta els permisos i importa les llistes des d'Ajustos.
