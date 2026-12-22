@@ -30,12 +30,32 @@ const CONFIG_INICIAL = [
   ['av3_inici', '2027-04-12'], ['av3_fi', '2027-06-30'],
   ['calendari_nom', 'Escola - Classes'],
   ['steam_full', ''], ['steam_docent', 'Felip'],
+  // Equivalències de les pestanyes resum (de l'1 al 4).
+  ['nota_sense_incidencia', '4'], ['nota_incidencia', '1'], ['nota_resta_avis', '1'],
+  ['nota_fluix', '1'], ['nota_be', '3'], ['nota_molt_be', '4'],
+  ['nota_NA', '1'], ['nota_AS', '2'], ['nota_AN', '3'], ['nota_AE', '4'],
 ];
+
+/** Pestanyes resum: una per avaluació. Les escriu el servidor cada vegada que es desa. */
+const RESUMS = ['Resum 1a avaluació', 'Resum 2a avaluació', 'Resum 3a avaluació'];
+const ASPECTES = [
+  ['ordinador', 'Ordinador', 'si'], ['material', 'Material', 'si'], ['puntualitat', 'Puntualitat', 'si'], ['inici', 'Inici de la feina', 'si'],
+  ['avisos', 'Avisos', 'compta'], ['treball', 'Treball', 'escala'], ['actitud', 'Actitud', 'escala'],
+  ['disseny', 'Oral: disseny', 'grup'], ['continguts', 'Oral: continguts', 'grup'], ['preparacio', 'Oral: preparació', 'propi'], ['domini', 'Oral: domini', 'propi'],
+];
+const NOTES_ASPECTE = {
+  si: 'Mitjana de les sessions observades, de l’1 al 4: 4 si tot ha anat bé, 1 si hi ha marca.',
+  compta: 'Mitjana de les sessions observades, de l’1 al 4: 4 sense avisos i un punt menys per cada avís (mínim 1).',
+  escala: 'Mitjana de les sessions observades, de l’1 al 4: fluix 1, bé 3, molt bé 4.',
+  grup: 'Mitjana de les exposicions orals (nota de tot el grup): NA 1, AS 2, AN 3, AE 4.',
+  propi: 'Mitjana de les exposicions orals (nota de l’alumne): NA 1, AS 2, AN 3, AE 4.',
+};
+const CAP_RESUM = ['Matèria', 'Cognoms', 'Nom', 'Sessions', 'Absències'].concat(ASPECTES.map((a) => a[1]), ['Orals']);
 
 // ---------- Portes d'entrada ----------
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Llibreta').addItem('Connecta un dispositiu', 'mostraCodi').addToUi();
+  SpreadsheetApp.getUi().createMenu('Llibreta').addItem('Connecta un dispositiu', 'mostraCodi').addItem('Actualitza els resums', 'actualitzaResums').addToUi();
 }
 
 function mostraCodi() {
@@ -158,6 +178,7 @@ function prepara() {
       afegeix_(nom, CONFIG_INICIAL.map(([k, v]) => [k, local[k] || v]));
     }
   }
+  RESUMS.forEach((nom, i) => { if (!llibre.getSheetByName(nom)) creaResum_(llibre, nom, i); });
   for (const nom of ['Full 1', 'Hoja 1', 'Sheet1']) {
     const sobrer = llibre.getSheetByName(nom);
     if (sobrer && sobrer.getLastRow() === 0) llibre.deleteSheet(sobrer);
@@ -382,6 +403,7 @@ function desa_(canvis) {
     const nova = {}; for (const t of c.doc.trimestres) { nova[`av${Number(t.n)}_inici`] = neteja_(t.inici, 10); nova[`av${Number(t.n)}_fi`] = neteja_(t.fi, 10); }
     reescriu_('Config', llegeix_('Config').map((x) => [x.clau, x.clau in nova ? nova[x.clau] : x.valor]));
   }
+  if (['sessio', 'oral', 'alumne', 'materia', 'config'].some((t) => deTipus(t).length)) refesResums_();
   return { ok: true, guanyen };
 }
 
@@ -403,5 +425,102 @@ function importa_(p) {
   reescriu_('Materies', files('Materies', p.materies));
   const m = []; for (const [mat, l] of Object.entries(p.matricules)) for (const a of l) m.push([mat, a, noms[a] || '']);
   reescriu_('Matricules', m);
+  refesResums_();
   return { ok: true };
+}
+
+// ---------- Pestanyes resum ----------
+
+function creaResum_(llibre, nom, i) {
+  const f = llibre.insertSheet(nom, i); const n = CAP_RESUM.length; const files = f.getMaxRows();
+  const primera = 6; const ultima = primera + ASPECTES.length - 1;
+  f.getRange(1, 1, 1, n).setValues([CAP_RESUM]).setNotes([CAP_RESUM.map((_, j) => (j + 1 >= primera && j + 1 <= ultima ? NOTES_ASPECTE[ASPECTES[j + 1 - primera][2]] : ''))])
+    .setFontWeight('bold').setBackground('#1b2540').setFontColor('#ffffff').setWrap(true).setVerticalAlignment('middle');
+  f.getRange(1, 4, files, n - 3).setHorizontalAlignment('center');
+  f.getRange(2, 1, files - 1, 3).setNumberFormat('@');
+  f.getRange(2, primera, files - 1, ASPECTES.length).setNumberFormat('0.0');
+  f.setFrozenRows(1); f.setFrozenColumns(3); f.setTabColor('#27a36f');
+  f.setColumnWidths(1, 1, 120); f.setColumnWidths(2, 1, 170); f.setColumnWidths(3, 1, 110); f.setColumnWidths(4, n - 3, 88);
+  if (f.getMaxColumns() > n) f.deleteColumns(n + 1, f.getMaxColumns() - n);
+  const notes = f.getRange(2, primera, files - 1, ASPECTES.length);
+  const color = (regla, fons) => regla(SpreadsheetApp.newConditionalFormatRule()).setBackground(fons).setRanges([notes]).build();
+  f.setConditionalFormatRules([
+    color((r) => r.whenNumberBetween(0.01, 1.499), '#f8d0c8'), color((r) => r.whenNumberBetween(1.5, 2.499), '#fbe7b8'),
+    color((r) => r.whenNumberBetween(2.5, 3.499), '#dcefd9'), color((r) => r.whenNumberBetween(3.5, 4), '#a9dcbd'),
+  ]);
+  f.getRange(1, 1, files, n).createFilter();
+  f.protect().setDescription('L’app refà aquesta pestanya cada vegada que desa').setWarningOnly(true);
+}
+
+/** Des del menú del full, després de canviar a mà les equivalències o les dates de la pestanya Config. */
+function actualitzaResums() {
+  prepara();
+  ambPany_(resums_);
+  SpreadsheetApp.getActiveSpreadsheet().toast('Els resums estan al dia.', 'Llibreta');
+}
+
+/** Les observacions ja són desades: un problema amb els resums no ha de fer creure a l'app que s'han perdut. */
+function refesResums_() { try { resums_(); } catch (e) { console.error(e && e.stack ? e.stack : e); } }
+
+function resums_() {
+  const taules = calculaResums_(config_(), llegeix_('Alumnat'), llegeix_('Materies'), llegeix_('Matricules'), Object.values(sessions_()), Object.values(orals_()));
+  taules.forEach((files, i) => {
+    const f = full_(RESUMS[i]); const n = CAP_RESUM.length; const abans = f.getLastRow() - 1;
+    const falten = files.length + 1 - f.getMaxRows(); if (falten > 0) f.insertRowsAfter(f.getMaxRows(), falten + 50);
+    if (files.length) f.getRange(2, 1, files.length, n).setValues(files);
+    if (abans > files.length) f.getRange(files.length + 2, 1, abans - files.length, n).clearContent();
+  });
+}
+
+/**
+ * Tres taules (una per avaluació): primer una fila per alumne amb totes les matèries juntes i després una per alumne i matèria.
+ * Mateixes regles que js/domini.js: en una sessió tancada, qui no té marca compta com a bé; en una d'oberta només compten els aspectes marcats.
+ */
+function calculaResums_(cfg, alumnes, materies, matricules, sessions, orals) {
+  const inicial = Object.fromEntries(CONFIG_INICIAL);
+  const punts = (k) => { const v = parseFloat(String(cfg[`nota_${k}`] || '').replace(',', '.')); return isNaN(v) ? Number(inicial[`nota_${k}`]) : v; };
+  const E = { net: punts('sense_incidencia'), incidencia: punts('incidencia'), resta: punts('resta_avis'), escala: [0, punts('fluix'), punts('be'), punts('molt_be')], oral: [0, punts('NA'), punts('AS'), punts('AN'), punts('AE')] };
+  const periodes = [1, 2, 3].map((n) => ({ inici: cfg[`av${n}_inici`], fi: cfg[`av${n}_fi`] }));
+  const avaluacio = (data) => {
+    const dins = periodes.findIndex((p) => data >= p.inici && data <= p.fi); if (dins >= 0) return dins;
+    return Math.max(0, periodes.filter((p) => data >= p.inici).length - 1);
+  };
+  const llistes = {}; for (const m of matricules) (llistes[m.materia] = llistes[m.materia] || new Set()).add(m.alumne);
+  const comptes = {};
+  const compte = (av, materia, alumne) => { const k = `${av}|${materia}|${alumne}`; return (comptes[k] = comptes[k] || { sessions: 0, absencies: 0, orals: 0, valors: {} }); };
+  const apunta = (av, materia, alumne, f) => { f(compte(av, materia, alumne)); f(compte(av, '*', alumne)); };
+  const suma = (c, aspecte, valor) => { (c.valors[aspecte] = c.valors[aspecte] || []).push(valor); };
+
+  for (const s of sessions) {
+    const av = avaluacio(s.data); const marcats = new Set([].concat(...Object.values(s.obs).map((o) => Object.keys(o))));
+    const valids = ASPECTES.filter(([id, , tipus]) => ['si', 'compta', 'escala'].includes(tipus) && s.criteris.includes(id) && (s.tancada || marcats.has(id)));
+    const inscrits = llistes[s.materia] || new Set();
+    for (const a of new Set([...inscrits, ...Object.keys(s.obs), ...s.absents])) {
+      if (s.absents.includes(a)) { apunta(av, s.materia, a, (c) => { c.absencies += 1; }); continue; }
+      if ((s.abast && !s.abast.includes(a)) || !valids.length) continue;
+      const obs = s.obs[a] || {};
+      apunta(av, s.materia, a, (c) => {
+        c.sessions += 1;
+        for (const [id, , tipus] of valids) {
+          const v = Number(obs[id]) || 0;
+          suma(c, id, tipus === 'escala' ? E.escala[v || 2] : tipus === 'compta' ? Math.max(E.incidencia, E.net - v * E.resta) : v ? E.incidencia : E.net);
+        }
+      });
+    }
+  }
+  for (const o of orals) for (const [a, propi] of Object.entries(o.alumnes)) {
+    apunta(avaluacio(o.data), o.materia, a, (c) => {
+      c.orals += 1;
+      for (const [id, , tipus] of ASPECTES) { const v = tipus === 'grup' ? o[id] : tipus === 'propi' ? propi[id] : 0; if (v) suma(c, id, E.oral[v]); }
+    });
+  }
+
+  const ordenats = [...alumnes].sort((a, b) => a.cognoms.localeCompare(b.cognoms, 'ca') || a.nom.localeCompare(b.nom, 'ca'));
+  const mitjana = (l) => (l ? Math.round(l.reduce((x, y) => x + y, 0) / l.length * 100) / 100 : '');
+  const fila = (av, materia, etiqueta, a) => {
+    const c = comptes[`${av}|${materia}|${a.id}`] || { sessions: 0, absencies: 0, orals: 0, valors: {} };
+    return [segur_(etiqueta), segur_(a.cognoms), segur_(a.nom), c.sessions, c.absencies].concat(ASPECTES.map(([id]) => mitjana(c.valors[id])), [c.orals]);
+  };
+  return periodes.map((_, av) => ordenats.map((a) => fila(av, '*', 'Totes', a))
+    .concat(...materies.map((m) => ordenats.filter((a) => (llistes[m.id] && llistes[m.id].has(a.id)) || comptes[`${av}|${m.id}|${a.id}`]).map((a) => fila(av, m.id, m.curt || m.nom, a)))));
 }

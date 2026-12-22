@@ -99,3 +99,41 @@ test('STEAM: tres trimestres en columnes i lletra només a la primera fila', () 
   const t = apunt({ steam, local: { steam_full: 'https://exemple' } }).crida('tot').dades;
   assert.deepEqual(t.steam, { '2026-09-14': 'Èpsilon', '2026-09-15': 'Èpsilon', '2026-09-21': 'Alfa', '2026-12-14': 'Alfa', '2026-12-15': 'Alfa', '2027-01-11': 'Beta' });
 });
+
+test('resums: nota mitjana de cada aspecte, per avaluació i matèria', () => {
+  const g = apunt(); const fila = (av, materia, nom) => g.files(`Resum ${av}a avaluació`).find((x) => x[0] === materia && x[2] === nom);
+  assert.deepEqual(g.llibre.fulls.slice(0, 3).map((f) => f.nom), ['Resum 1a avaluació', 'Resum 2a avaluació', 'Resum 3a avaluació']);
+  assert.equal(g.files('Resum 2a avaluació').length, 4); // dos alumnes: totes les matèries i Socials
+  const s = (id, x) => ({ tipus: 'sessio', id, quan: 1, doc: sessio({ id, absents: [], modificat: 1, criteris: ['ordinador', 'avisos', 'treball'], obs: {}, ...x }) });
+  assert.ok(g.crida('desa', { canvis: [
+    s('s1', { obs: { a1: { ordinador: 1, avisos: 1, treball: 3 } } }), s('s2', { obs: { a1: { treball: 1, avisos: 3 } }, absents: ['a2'] }),
+    s('s3', { tancada: false, obs: { a2: { treball: 1 } } }), s('s4', { abast: ['a1'] }), s('s5', { data: '2026-10-05', obs: { a2: { ordinador: 1 } } }),
+    { tipus: 'oral', id: 'o1', quan: 1, doc: { id: 'o1', data: '2026-12-15', materia: '3soc', tema: '', disseny: 3, continguts: 0, nota: '', modificat: 1, alumnes: { a1: { preparacio: 4, domini: 1, nota: '' } } } },
+    { tipus: 'oral', id: 'o2', quan: 1, doc: { id: 'o2', data: '2026-12-16', materia: '3soc', tema: '', disseny: 4, continguts: 0, nota: '', modificat: 1, alumnes: { a1: { preparacio: 0, domini: 2, nota: '' } } } },
+  ] }).ok);
+  // Sessions, absències, ordinador, (material, puntualitat, inici), avisos, treball, actitud, orals.
+  const esperat = [4, 0, 3, '', '', '', 2.67, 2.75, '', 3.5, '', 4, 1.5, 2];
+  assert.deepEqual(fila(2, 'SOC3', 'Aina').slice(3), esperat); assert.deepEqual(fila(2, 'Totes', 'Aina').slice(3), esperat);
+  assert.deepEqual(fila(2, 'SOC3', 'Pau').slice(3), [2, 1, 4, '', '', '', 4, 2, '', '', '', '', '', 0]);
+  assert.deepEqual(fila(1, 'SOC3', 'Pau').slice(3, 6), [1, 0, 1]);
+  // Esborrar una sessió i canviar una equivalència també hi arriba.
+  g.crida('desa', { canvis: [{ tipus: 'sessio', id: 's5', quan: 2, doc: null }] }); assert.deepEqual(fila(1, 'SOC3', 'Pau').slice(3, 6), [0, 0, '']);
+  g.llibre.getSheetByName('Config').d.find((x) => x[0] === 'nota_fluix')[1] = '1,5'; g.f.actualitzaResums(); assert.equal(fila(2, 'SOC3', 'Pau')[10], 2.25);
+});
+
+test('resums: compten les mateixes sessions que l’app, i una fallada no fa perdre dades', async () => {
+  const { resumAlumne, IDS_CRITERIS } = await import('../js/domini.js');
+  const g = apunt(); const alea = (n) => Math.floor(Math.random() * n); const canvis = [];
+  for (let i = 0; i < 50; i++) {
+    const obs = {}; for (const a of ['a1', 'a2']) if (alea(2)) obs[a] = { [IDS_CRITERIS[alea(7)]]: 1, treball: alea(2) ? 1 : 3 };
+    canvis.push({ tipus: 'sessio', id: `s${i}`, quan: 1, doc: sessio({ id: `s${i}`, data: `2026-${10 + alea(3)}-1${alea(9)}`, criteris: IDS_CRITERIS.filter(() => alea(3)).concat('treball').filter((x, j, l) => l.indexOf(x) === j), abast: [null, null, ['a1']][alea(3)], absents: alea(4) ? [] : ['a2'], obs, tancada: !!alea(3) }) });
+  }
+  assert.ok(g.crida('desa', { canvis }).ok); const estat = g.crida('tot').dades;
+  for (const t of [1, 2]) for (const [id, nom] of [['a1', 'Aina'], ['a2', 'Pau']]) {
+    const r = resumAlumne(estat, id, { trimestre: t }); const f = g.files(`Resum ${t}a avaluació`).find((x) => x[0] === 'Totes' && x[2] === nom);
+    assert.deepEqual([f[3], f[4]], [r.sessions, r.absencies]);
+    const x = r.criteris.material; assert.equal(f[6], x.sessions ? Math.round((x.sessions * 4 - x.cops * 3) / x.sessions * 100) / 100 : '');
+  }
+  g.f.calculaResums_ = () => { throw new Error('x'); };
+  assert.ok(g.crida('desa', canvi('sessio', sessio({ id: 'nova' }))).ok); assert.ok(g.crida('tot').dades.sessions.nova);
+});

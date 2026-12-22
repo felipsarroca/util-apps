@@ -11,6 +11,10 @@ class Full {
   getMaxColumns() { return this.cols; }
   getLastRow() { for (let i = this.d.length; i > 0; i--) if (this.d[i - 1]?.some((x) => x !== '' && x !== undefined)) return i; return 0; }
   setFrozenRows(n) { this.fixes = n; }
+  setFrozenColumns() {} setTabColor() {} setConditionalFormatRules(r) { this.regles = r; }
+  setColumnWidths(c, n) { if (c + n - 1 > this.cols) throw new Error('Columnes fora del full'); }
+  deleteColumns(c, n) { if (c + n - 1 > this.cols) throw new Error('Columnes fora del full'); this.cols -= n; }
+  protect() { const p = { setDescription: () => p, setWarningOnly: () => p }; return p; }
   insertRowsAfter(_, n) { this.max += n; }
   insertRowAfter() { this.max += 1; }
   deleteRows(f, n) {
@@ -23,7 +27,9 @@ class Full {
     if (f < 1 || nf < 1 || nc < 1 || f + nf - 1 > this.max || c + nc - 1 > this.cols) throw new Error(`Interval fora del full ${this.nom}: ${f},${c},${nf},${nc}`);
     const full = this;
     const r = {
-      setNumberFormat: () => r, setFontWeight: () => r, setBackground: () => r,
+      setNumberFormat: () => r, setFontWeight: () => r, setBackground: () => r, setFontColor: () => r, setWrap: () => r, setVerticalAlignment: () => r, setHorizontalAlignment: () => r,
+      setNotes(v) { if (v.length !== nf || v.some((x) => x.length !== nc)) throw new Error('Mides que no quadren'); return r; },
+      createFilter() { if (full.filtre) throw new Error('Ja hi ha un filtre'); full.filtre = true; },
       setValues(v) {
         if (v.length !== nf || v.some((x) => x.length !== nc)) throw new Error('Mides que no quadren');
         v.forEach((fila, i) => {
@@ -46,7 +52,8 @@ class Full {
 class Llibre {
   constructor(fulls) { this.fulls = fulls; }
   getSheetByName(n) { return this.fulls.find((f) => f.nom === n) || null; }
-  insertSheet(n) { const f = new Full(n); this.fulls.push(f); return f; }
+  insertSheet(n, i = this.fulls.length) { const f = new Full(n); this.fulls.splice(i, 0, f); return f; }
+  toast() {}
   deleteSheet(f) { this.fulls = this.fulls.filter((x) => x !== f); }
   getUrl() { return 'https://docs.google.com/spreadsheets/d/exemple/edit'; }
   getSpreadsheetTimeZone() { return this.zona || 'America/New_York'; }
@@ -67,7 +74,8 @@ export function creaGas({ esdeveniments = [], steam = null, local = {} } = {}) {
   };
   const context = {
     console: { error() {} }, Date, JSON, Math, String, Number, Object, Array, Boolean, Set, Error, LOCAL: local,
-    SpreadsheetApp: { getActiveSpreadsheet: () => llibre, flush() {}, openByUrl: () => { if (!steam) throw new Error('Sense accés'); return new Llibre([fullAmb('Distribució', steam.distribucio), fullAmb('Sessions', steam.sessions)]); }, getUi() { throw new Error('Sense interfície'); } },
+    SpreadsheetApp: { getActiveSpreadsheet: () => llibre, flush() {}, openByUrl: () => { if (!steam) throw new Error('Sense accés'); return new Llibre([fullAmb('Distribució', steam.distribucio), fullAmb('Sessions', steam.sessions)]); }, getUi() { throw new Error('Sense interfície'); },
+      newConditionalFormatRule: () => { const x = { whenNumberBetween: (a, b) => { x.de = a; x.fins = b; return x; }, setBackground: () => x, setRanges: () => x, build: () => x }; return x; } },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => propietats.get(k) ?? null, setProperty: (k, v) => propietats.set(k, String(v)), deleteProperty: (k) => propietats.delete(k), getProperties: () => Object.fromEntries(propietats) }) },
     CacheService: { getScriptCache: () => ({ get: (k) => memoria.get(k) ?? null, put: (k, v) => memoria.set(k, v) }) },
     LockService: { getScriptLock: () => ({ tryLock: () => !g.panyOcupat, releaseLock() {} }) },

@@ -7,7 +7,7 @@ App personal de Felip per registrar observacions d'aula (mòbil) i redactar come
 - Dades en un Google Sheets propi de l'app, privat, al compte de l'escola. Cap dada d'alumnat al repositori, a les captures ni als exemples: només la demostració.
 - Set criteris: ordinador, material, puntualitat, inici de la feina, avisos (comptador), treball i actitud (escala de tres). A més, destaca, absent i nota lliure.
 - Orals: disseny i riquesa de continguts són de tot el grup; preparació i domini del tema, de cada alumne. NA/AS/AN/AE.
-- L'app no posa qualificacions. Els esborranys surten d'un banc de frases, sense IA.
+- L'app no posa qualificacions finals. Les pestanyes `Resum` del full donen la mitjana de cada aspecte per avaluació, de l'1 al 4 (NA 1, AS 2, AN 3, AE 4; incidència 1, sense 4; cada avís resta 1; fluix 1, bé 3, molt bé 4). Les equivalències són a `Config`. Les calcula `calculaResums_` a `Code.gs` amb les mateixes regles que `js/domini.js`: si en canvies una, canvia l'altra. Els esborranys surten d'un banc de frases, sense IA.
 - La columna «Adaptació» de l'Excel no s'importa.
 - Fora: reforços (MAT1, MAT3, FiQ2).
 

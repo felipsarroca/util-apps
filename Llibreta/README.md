@@ -12,7 +12,8 @@ Registre d'aula en segons des del mòbil i, a l'ordinador, tot ordenat per redac
 
 - **Aula.** Obre directament la classe que toca segons el calendari. Tries què mires (ordinador, material, puntualitat, inici de la feina, avisos, treball, actitud) i toques només qui se'n surt de la norma. En tancar la sessió, la resta queda com a «bé».
 - **Exposicions orals.** Disseny i riquesa de continguts per a tot el grup; preparació i domini del tema per a cada alumne (NA, AS, AN, AE).
-- **Seguiment.** Per matèria i avaluació, què ha passat amb cada alumne, amb les notes i les dates. Proposa un esborrany de comentari a partir de les dades, que s'edita i es dona per bo. No posa cap qualificació.
+- **Seguiment.** Per matèria i avaluació, què ha passat amb cada alumne, amb les notes i les dates. Proposa un esborrany de comentari a partir de les dades, que s'edita i es dona per bo. No posa cap qualificació final.
+- **Resums al Google Sheets.** Una pestanya per avaluació amb la nota mitjana (de l'1 al 4) de cada alumne en cada aspecte, amb totes les matèries juntes i per separat. Les equivalències es canvien a la pestanya `Config`.
 - **Sense connexió.** Tot es desa primer al dispositiu i s'envia quan torna la xarxa.
 
 ## Com està feta
