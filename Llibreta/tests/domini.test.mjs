@@ -96,3 +96,9 @@ test('orals: els continguts fan mitjana entre la nota del grup i la de l’alumn
   assert.deepEqual([a.disseny, a.continguts, a.didactica, a.preparacio], [4, 2.5, 3, null]); assert.deepEqual([b.continguts, b.didactica, b.domini], [4, null, 2]);
   assert.deepEqual([1, 2.5, 4].map(d.textNivellOral), ['NA', 'AS-AN', 'AE']);
 });
+
+test('orals: la nota de cada integrant és la mitjana dels sis ítems', () => {
+  const o = { disseny: 4, continguts: 3, alumnes: { a: { preparacio: 3, continguts: 1, domini: 2, didactica: 4, nota: '' }, b: { ...d.ORAL_BUIT, domini: 2 }, c: { nota: '' } } };
+  assert.deepEqual(d.notaOral(o, 'a'), { nota: 17 / 6, fets: 6, total: 6 }); assert.deepEqual(d.notaOral(o, 'b'), { nota: 3, fets: 3, total: 6 });
+  assert.deepEqual(d.notaOral({ ...o, disseny: 0, continguts: 0 }, 'c'), { nota: 0, fets: 0, total: 6 });
+});

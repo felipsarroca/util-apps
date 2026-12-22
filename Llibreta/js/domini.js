@@ -28,6 +28,12 @@ export function valorOral(o, alumneId, a) {
   const v = [a.grup && o[a.id], a.propi && o.alumnes[alumneId]?.[a.id]].filter(Boolean);
   return v.length ? v.reduce((x, y) => x + y, 0) / v.length : 0;
 }
+/** Nota d'un alumne en una exposició: mitjana aritmètica dels sis ítems (dos del grup i quatre de seus). Si en falten, dels que ja hi ha. */
+export function notaOral(o, alumneId) {
+  const tots = ASPECTES_ORAL.flatMap((a) => [a.grup && [o[a.id]], a.propi && [o.alumnes[alumneId]?.[a.id]]].filter(Boolean).flat());
+  const fets = tots.filter(Boolean);
+  return { nota: fets.length ? fets.reduce((x, y) => x + y, 0) / fets.length : 0, fets: fets.length, total: tots.length };
+}
 export const NIVELLS_ORAL = ['NA', 'AS', 'AN', 'AE'];
 /** Una mitjana entremig es diu amb els dos nivells: «AS-AN». */
 export const textNivellOral = (v) => [...new Set([Math.floor(v), Math.ceil(v)])].map((n) => NIVELLS_ORAL[n - 1]).join('-');

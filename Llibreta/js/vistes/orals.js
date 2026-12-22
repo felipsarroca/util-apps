@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Exposicions orals: criteris de grup un sol cop i criteris individuals per alumne.
 import { ara, desa, estat, meu } from '../magatzem.js';
-import { alumnesDe, ASPECTES_ORAL, classeActual, dataCurta, dataISO, dataLlarga, NIVELLS_ORAL, ORAL_BUIT, textNivellOral, trimestreDe, valorOral } from '../domini.js';
+import { alumnesDe, ASPECTES_ORAL, classeActual, dataCurta, dataISO, dataLlarga, NIVELLS_ORAL, notaOral, ORAL_BUIT, textNivellOral, trimestreDe, valorOral } from '../domini.js';
 import { indicador, pinta as repinta, ves } from '../app.js';
 import { avisa, confirma, html, icona, obreFull } from '../ui.js';
 
@@ -85,6 +85,7 @@ const nivells = (valor, dades) => html`<div class="nivells">${NIVELLS_ORAL.map((
 function avalua() {
   const o = estat.orals[id]; const m = materiaDe(o.materia); const membres = Object.keys(o.alumnes).map(persona);
   if (fitxa !== 'grup' && !o.alumnes[fitxa]) fitxa = 'grup';
+  const nomPestanya = (p) => (membres.some((x) => x !== p && x.nom === p.nom) ? `${p.nom} ${p.cognoms.slice(0, 1)}.` : p.nom);
   const pestanya = (qui, nom) => html`<button class="${qui === fitxa ? 'triat' : ''} ${fitxaFeta(o, qui) ? 'feta' : ''}" data-f="fitxa" data-q="${qui}" aria-pressed="${qui === fitxa ? 'true' : 'false'}">${fitxaFeta(o, qui) ? icona('check') : ''}<span>${nom}</span></button>`;
   const fila = (a, valor, dades, nom, sota) => html`<div class="oral-fila"><span>${nom}${sota ? html`<small>${sota}</small>` : ''}</span>${nivells(valor, dades)}</div>`;
   const ajuda = (a, p) => (a.grup && o[a.id] && o.alumnes[p.id][a.id] ? `Amb el grup: ${textNivellOral(valorOral(o, p.id, a))}` : a.ajuda);
@@ -92,10 +93,14 @@ function avalua() {
       <div class="creix"><input class="titol-camp" data-escriu="temaOral" value="${o.tema}" placeholder="Tema" aria-label="Tema"><p><b class="codi">${m?.curt}</b> ${dataCurta(o.data)}</p></div>
       <button class="boto suau" data-f="grup" aria-label="${nomGrup(o)}: canvia’n el número o els alumnes">${icona('users')} ${nomGrup(o)}</button>
       <span class="nomes-petit">${indicador()}</span></header>
-    <div class="oral-tria nomes-petit">${pestanya('grup', 'Tot el grup')}${membres.map((p) => pestanya(p.id, membres.some((x) => x !== p && x.nom === p.nom) ? `${p.nom} ${p.cognoms.slice(0, 1)}.` : p.nom))}</div>
+    <div class="oral-tria nomes-petit ${membres.length > 5 ? 'molts' : ''}">${pestanya('grup', membres.length > 5 ? 'Grup' : 'Tot el grup')}${membres.map((p) => pestanya(p.id, nomPestanya(p)))}</div>
     <div class="oral-graella">
       <section class="carta oral-grup ${fitxa === 'grup' ? 'actiu' : ''}"><h2>${icona('users')} Tot el grup</h2>${ASPECTES_ORAL.filter((a) => a.grup).map((a) => fila(a, o[a.id], html`data-a="${a.id}"`, a.propi ? `${a.nom} del grup` : a.nom))}
-        <label class="camp">Nota del grup<textarea rows="1" data-escriu="notaOral">${o.nota}</textarea></label></section>
+        <label class="camp"><span class="nomes-gran">Nota del grup</span><textarea rows="1" data-escriu="notaOral" placeholder="Nota del grup (opcional)" aria-label="Nota del grup">${o.nota}</textarea></label>
+        <ul class="oral-notes nomes-petit" aria-label="Nota de cada integrant">${membres.map((p) => {
+    const { nota, fets, total } = notaOral(o, p.id);
+    return html`<li><button data-f="fitxa" data-q="${p.id}"><span>${nomPestanya(p)}${fets && fets < total ? html`<small>${fets} de ${total} ítems</small>` : ''}</span><b class="${nota ? `t${Math.round(nota)}` : ''}">${nota ? nota.toFixed(1).replace('.', ',') : '–'}</b></button></li>`;
+  })}</ul></section>
       ${membres.map((p) => html`<section class="carta ${fitxa === p.id ? 'actiu' : ''}"><h2>${p.nom} <small>${p.cognoms}</small></h2>${ASPECTES_ORAL.filter((a) => a.propi).map((a) => fila(a, o.alumnes[p.id][a.id], html`data-a="${a.id}" data-p="${p.id}"`, a.nom, ajuda(a, p)))}
         <label class="camp"><textarea rows="1" data-escriu="notaAlumne" data-p="${p.id}" placeholder="Nota (opcional)" aria-label="Nota de ${p.nom}">${o.alumnes[p.id].nota}</textarea></label></section>`)}
     </div>
