@@ -21,7 +21,6 @@ export const pinta = () => html`<section class="entrada">
         <i class="lligam-fil" aria-hidden="true">${icona('link')}</i>
         <div><span class="lligam-ic full-ic">${icona('file-spreadsheet')}<i>${icona('lock-keyhole')}</i></span><b>El teu full</b><small>Google Sheets privat</small></div>
       </div>
-      <p>Tot el que apuntes es desa en aquest full. No el comparteixis: hi ha dades de l’alumnat.</p>
     </section>
   </div>
   <nav class="entrada-altres" aria-label="Si encara no la tens">
