@@ -8,14 +8,17 @@ export const pinta = () => html`<section class="entrada">
     <img src="favicon.svg" alt="" class="entrada-logo">
     <h1>LlibretApp</h1>
     <p>Què passa a cada classe, apuntat amb un toc i a punt per als butlletins.</p>
-    ${URL_ENTRADA ? html`<a class="boto ple gran" href="${URL_ENTRADA}" target="_blank" rel="noopener">${icona('lock-keyhole')} Entra amb el compte de l’escola</a>`
+    <a class="boto ple gran" href="?demo">${icona('sparkles')} Prova la demo</a>
+    <a class="boto suau gran" href="#/adapta">${icona('copy')} Fes-te la teva</a>
+    <div class="entrada-propia">
+      <h2>Ja la tens?</h2>
+      ${URL_ENTRADA ? html`<a class="boto fantasma vora" href="${URL_ENTRADA}" target="_blank" rel="noopener">${icona('lock-keyhole')} Entra amb el compte de l’escola</a>`
     : html`<p class="nota-info">El servidor encara no està configurat.</p>`}
-    <form class="entrada-codi">
-      <label for="codi">Ja tens un codi?</label>
-      <div><input id="codi" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" maxlength="12" placeholder="ABCD-2345">
-      <button class="boto suau">Connecta</button></div>
-    </form>
-    <a class="enllac" href="?demo">Prova la demostració amb alumnat fictici ${icona('arrow-right')}</a>
+      <form class="entrada-codi">
+        <input id="codi" aria-label="Codi per connectar el dispositiu" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" maxlength="12" placeholder="Codi: ABCD-2345">
+        <button class="boto suau">Connecta</button>
+      </form>
+    </div>
   </div>
 </section>`;
 

@@ -2,15 +2,16 @@
 // Arrencada, navegació i pintat de les vistes.
 import { ara, carrega, connecta, connectat, DEMO, engega, ErrorServidor, estat, observa, pendents, sincronitza, xarxa } from './magatzem.js';
 import { classeActual } from './domini.js';
-import { avisa, el, escolta, html, icona } from './ui.js';
+import { avisa, el, escolta, html, icona, obreFull } from './ui.js';
 import * as avui from './vistes/avui.js';
 import * as aula from './vistes/aula.js';
 import * as orals from './vistes/orals.js';
 import * as seguiment from './vistes/seguiment.js';
 import * as configuracio from './vistes/configuracio.js';
 import * as entrada from './vistes/entrada.js';
+import * as adapta from './vistes/adapta.js';
 
-const VISTES = { avui, aula, orals, oral: orals, seguiment, configuracio, entrada };
+const VISTES = { avui, aula, orals, oral: orals, seguiment, configuracio, entrada, adapta };
 const MENU = [['avui', 'calendar-days', 'Avui'], ['orals', 'presentation', 'Orals'], ['seguiment', 'users', 'Seguiment'], ['configuracio', 'settings', 'Ajustos']];
 const app = el('#app'); const nav = el('#nav');
 let nomVista = ''; let vista = avui;
@@ -48,11 +49,11 @@ function canvia() {
   const codi = location.hash.match(/^#codi=([\w-]+)/)?.[1];
   if (codi) { history.replaceState(null, '', `${location.pathname}${location.search}#/entrada`); entra(codi); }
   let [nom, ...parts] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-  if (!connectat()) nom = 'entrada'; else if (!VISTES[nom] || nom === 'entrada') nom = 'avui';
+  if (!connectat()) { if (nom !== 'adapta') nom = 'entrada'; } else if (!VISTES[nom] || nom === 'entrada') nom = 'avui';
   document.querySelectorAll('dialog[open]').forEach((d) => d.close());
   const mateixa = nom === nomVista;
   nomVista = nom; vista = VISTES[nom];
-  document.body.dataset.vista = nom;
+  document.body.dataset.vista = nom; document.body.classList.toggle('sense-menu', !connectat());
   if (vista.obre?.(parts, nom) === false) return;
   pintaNav(); pinta();
   if (!mateixa) { scrollTo(0, 0); app.scrollTop = 0; app.focus({ preventScroll: true }); }
@@ -67,9 +68,18 @@ export async function entra(codi) {
   } catch (e) { avisa(e instanceof ErrorServidor ? e.message : 'No puc arribar al servidor. Comprova la connexió i torna-ho a provar.', { error: true, temps: 6000 }); }
 }
 
+function explicaDemo() {
+  const f = obreFull({
+    titol: 'Això és una demo', classe: 'petit',
+    cos: () => html`<p class="full-text">L’alumnat és inventat i res no es desa: toca-ho tot sense por. En tornar a carregar la pàgina, comença de nou.</p>
+      <div class="fila-botons fila-demo"><a class="boto suau" href="${location.pathname}">${icona('log-out')} Surt de la demo</a><button class="boto ple" data-f="teva">${icona('copy')} Fes-te la teva</button></div>`,
+    accions: { teva: () => { f.tanca(); ves('adapta'); } },
+  });
+}
+
 const accionsComunes = {
   _sincronitza: async () => {
-    if (DEMO) { avisa('És una demostració: res no es desa.'); return; }
+    if (DEMO) { explicaDemo(); return; }
     if (await sincronitza({ llegeix: true })) avisa('Tot està desat al Google Sheets');
     else avisa(xarxa.error || 'Ara no hi ha connexió. S’enviarà tot sol quan torni.', { error: xarxa.fase === 'error' });
   },

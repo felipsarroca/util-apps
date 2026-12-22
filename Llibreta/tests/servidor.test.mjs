@@ -145,6 +145,13 @@ test('pestanyes de notes: una pestanya amb les columnes d’abans es posa al dia
   assert.deepEqual(g.llibre.getSheetByName('Orals').d[0].slice(-3), ['grup', 'continguts_propi', 'didactica']);
 });
 
+test('la plantilla desa l’horari i la configuració; sense calendari no hi ha avisos', () => {
+  const g = apunt(); const dades = { alumnes: ALUMNES, materies: MATERIES.slice(0, 1), matricules: { '3soc': ['a1'] }, horari: [{ dia: 1, inici: '08:00', fi: '10:00', titol: 'Socials 3r.ESO' }], config: { curs: '2027-2028', calendari_nom: '', trimestres: [{ n: 1, inici: '2027-09-06', fi: '2027-11-30' }], steam_full: 'x' } };
+  assert.ok(g.crida('importa', dades).ok); const t = g.crida('tot').dades; assert.deepEqual(t.horari, dades.horari); assert.equal(t.calendari, null); assert.deepEqual(t.avisos, []);
+  assert.equal(t.config.curs, '2027-2028'); assert.deepEqual(t.config.trimestres.slice(0, 2), [{ n: 1, inici: '2027-09-06', fi: '2027-11-30' }, { n: 2, inici: '2026-12-01', fi: '2027-04-11' }]); assert.ok(!g.files('Config').some((x) => x[1] === 'x'));
+  g.crida('importa', { alumnes: ALUMNES, materies: MATERIES, matricules: {} }); assert.equal(g.crida('tot').dades.horari.length, 1);
+});
+
 test('noms abreujats: els homònims es distingeixen', () => {
   const g = creaGas(); const a = (id, nom, cognoms) => ({ id, nom, cognoms });
   assert.deepEqual({ ...g.f.nomsAbreujats_([a('1', 'Aya', 'Benali'), a('2', 'Aya', 'Bouzid'), a('3', 'Aya', 'Camps'), a('4', 'Pol', 'Riu'), a('5', 'Pol', 'Riu'), a('6', 'Zoe', ''), a('7', 'Marc A.', 'Soler'), a('8', 'Maria José', 'Pla')]) },

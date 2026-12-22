@@ -294,7 +294,7 @@ function llegeixTot_(fresc) {
     config: { curs: cfg.curs || '', trimestres: [1, 2, 3].map((n) => ({ n, inici: cfg[`av${n}_inici`], fi: cfg[`av${n}_fi`] })) },
     materies, alumnes: llegeix_('Alumnat').map(sensefila_), matricules, frases,
     horari: llegeix_('Horari').map((h) => ({ dia: Number(h.dia), inici: hora_(h.inici), fi: hora_(h.fi), titol: h.titol })),
-    calendari: enMemoria_('calendari', fresc, () => calendari_(cfg), avisos),
+    calendari: cfg.calendari_nom ? enMemoria_('calendari', fresc, () => calendari_(cfg), avisos) : null,
     steam: materies.some((m) => m.grup) ? enMemoria_('steam', fresc, () => steam_(cfg), avisos) || {} : {},
     sessions: sessions_(), orals: orals_(), comentaris: comentaris_(), avisos,
     full: SpreadsheetApp.getActiveSpreadsheet().getUrl(),
@@ -459,6 +459,13 @@ function importa_(p) {
   reescriu_('Materies', files('Materies', p.materies));
   const m = []; for (const [mat, l] of Object.entries(p.matricules)) for (const a of l) m.push([mat, a, noms[a] || '']);
   reescriu_('Matricules', m);
+  // La plantilla porta també l'horari setmanal i la configuració del curs.
+  if (Array.isArray(p.horari)) reescriu_('Horari', p.horari.slice(0, 200).map((h) => [Number(h.dia) || '', neteja_(h.inici, 5), neteja_(h.fi, 5), neteja_(h.titol, 200)]));
+  if (p.config) {
+    const nova = {}; if (typeof p.config.calendari_nom === 'string') nova.calendari_nom = neteja_(p.config.calendari_nom, 200); if (p.config.curs) nova.curs = neteja_(p.config.curs, 40);
+    for (const t of p.config.trimestres || []) { nova[`av${Number(t.n)}_inici`] = neteja_(t.inici, 10); nova[`av${Number(t.n)}_fi`] = neteja_(t.fi, 10); }
+    reescriu_('Config', llegeix_('Config').map((x) => [x.clau, x.clau in nova ? nova[x.clau] : x.valor])); CacheService.getScriptCache().remove('calendari');
+  }
   refesResums_();
   return { ok: true };
 }

@@ -26,15 +26,17 @@ Registre d'aula en segons des del mòbil i, a l'ordinador, tot ordenat per redac
 
 ## Fer-la servir amb les teves dades
 
-Cal un compte de Google, [Node.js](https://nodejs.org) i [clasp](https://github.com/google/clasp).
+La manera més fàcil és demanar-ho a una IA que treballi amb fitxers, com Claude Code o Codex. A la pantalla inicial, **[Fes-te la teva](https://felipsarroca.github.io/util-apps/Llibreta/#/adapta)** explica què cal, dona la plantilla de dades i té les instruccions per copiar ([`ADAPTA.md`](ADAPTA.md)): idioma, graella, escala de notes i passos.
 
-1. Fes una còpia del repositori i canvia `URL_APP` a `apps-script/Code.gs`.
+A mà, cal un compte de Google, un de GitHub, [Node.js](https://nodejs.org) i [clasp](https://github.com/google/clasp):
+
+1. Fes una còpia d'aquesta carpeta, posa la teva adreça a `URL_APP` (`apps-script/Code.gs`) i buida `URL_DADES` i `URL_ENTRADA` (`js/config.js` i `Code.gs`).
 2. Des d'`apps-script/`, crea el full amb `clasp create-script --type sheets --title "LlibretApp"` i restaura l'`appsscript.json` original, que l'ordre sobreescriu.
-3. Executa `node desplega.mjs default`. Crea els dos desplegaments i en desa els identificadors a `.desplegaments.json`.
-4. Posa les dues adreces a `js/config.js` (`URL_DADES` i `URL_ENTRADA`).
-5. Obre l'app, entra amb el teu compte, accepta els permisos i importa les llistes des d'Ajustos.
+3. Executa `node desplega.mjs default`. Crea els dos desplegaments i n'escriu les adreces on calen.
+4. Publica l'app, entra-hi amb el teu compte i accepta els permisos.
+5. Omple la [plantilla](assets/plantilla-llibretapp.xlsx) (dates, matèries, alumnat i horari) i importa-la a *Ajustos › Alumnat i matèries*.
 
-L'importador llegeix un full per matèria: nom a `B9` i, des de la fila 10, cognoms a `B` i nom a `C`. A la pestanya `Config` s'hi canvien el nom del calendari i les dates d'avaluació.
+La plantilla omplerta conté noms: no s'ha de pujar al repositori ni donar a cap IA. L'app la llegeix al navegador.
 
 ## Proves
 
