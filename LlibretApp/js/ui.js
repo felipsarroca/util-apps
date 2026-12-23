@@ -77,8 +77,9 @@ export function avisa(text, { accio, enAccio, error = false, temps = 3200 } = {}
 
 export const amagaAvis = () => { el('#avis').className = ''; };
 
+/** Amb el missatge buit no surt cap avís. Diu si s'ha pogut copiar. */
 export async function copia(text, missatge = 'Copiat', opcions = {}) {
-  try { await navigator.clipboard.writeText(text); avisa(missatge, opcions); } catch { avisa('No s’ha pogut copiar. Selecciona el text i copia’l a mà.', { error: true }); }
+  try { await navigator.clipboard.writeText(text); if (missatge) avisa(missatge, opcions); return true; } catch { avisa('No s’ha pogut copiar. Selecciona el text i copia’l a mà.', { error: true }); return false; }
 }
 
 export function baixa(nom, contingut, tipus) {

@@ -101,6 +101,10 @@ Per fer els comentaris:
 
 Sense cap alumne triat, a l'ordinador hi surten les notes de grup.
 
+**Per passar-los al programa del centre** (Clickedu, Esfer@…), tria **Tota la classe**: hi surten tots els alumnes, l'un sota l'altre, amb el seu comentari al costat. Posa l'app a mitja pantalla i el programa a l'altra meitat, i ves clicant **Copia** i enganxant. Els que ja has copiat queden marcats en verd fins que tornes a carregar la pàgina.
+
+![Tots els comentaris de la classe a mitja pantalla, amb els tres primers ja copiats](assets/captures/ordinador-classe.png)
+
 ### 5. Les notes, al Google Sheets
 
 El full té una pestanya per matèria i avaluació («1a Soc3», «2a Soc4»…). Cada alumne hi surt amb el nom abreujat («Aya B.») i la mitjana, de l'1 al 4, de cada aspecte. S'actualitza sol: no cal que hi escriguis res.
@@ -284,6 +288,7 @@ Si hi ha canvis durant el curs, corregeix l'Excel i torna'l a importar: les obse
 | No surten les classes del dia | Revisa que el títol al calendari de cada matèria coincideixi amb el del Google Calendar, a *Ajustos › Alumnat i matèries* |
 | L'app avisa que les notes no estan al dia | Al full, tria **LlibretApp › Actualitza les notes** |
 | El centre no deixa publicar per a «Qualsevol persona» | Parla-ho amb qui administra els comptes. Sense això, l'app no es pot connectar al full |
+| No saps quina versió tens | És al peu de l'app, a «Avui», «Orals» i «Ajustos» |
 | Has canviat el codi i no es veu | Puja la versió a `js/config.js` i a `sw.js`, la mateixa a tots dos llocs |
 
 ## Per a qui vulgui tocar el codi

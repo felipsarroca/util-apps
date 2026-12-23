@@ -9,14 +9,17 @@ import { avisa, confirma, copia, el, html, icona } from '../ui.js';
 let materia; let materiaVista = ''; let alumneId = ''; let trimestre = 0; let cerca = ''; const versions = {};
 /** Al mòbil: quants alumnes caben a la pantalla, quina pàgina es mira i quina part de la fitxa. */
 const petit = matchMedia('(max-width: 899.98px)'); let hiCaben = 12; let pagina = 0; let part = 'resum'; let full = 0;
+/** «Tota la classe»: tots els comentaris l'un sota l'altre, per anar-los passant al butlletí. `darrer` és l'alumne on es torna. */
+let tots = false; let darrer = ''; const copiats = new Set();
 const PARTS = [['resum', 'Resum'], ['comentari', 'Comentari'], ['passat', 'Què ha passat']];
 
 export function obre([m, a]) {
   if (!trimestre) trimestre = trimestreDe(estat, dataISO(ara()));
   materia = estat.materies.find((x) => x.id === m) || materia && estat.materies.find((x) => x.id === materia.id) || estat.materies[0];
   if (materia?.id !== materiaVista) { pagina = 0; materiaVista = materia?.id; }
-  if (alumneId !== (a || '')) full = 0;
-  alumneId = a || '';
+  tots = a === 'tots'; const nou = tots ? '' : a || '';
+  if (alumneId !== nou) full = 0;
+  alumneId = nou; if (nou) darrer = nou;
   return true;
 }
 
@@ -63,6 +66,7 @@ function filaAlumne(a) {
 const filtrats = (alumnes) => { const q = normalitza(cerca); return q ? alumnes.filter((a) => normalitza(`${a.nom} ${a.cognoms}`).includes(q)) : alumnes; };
 
 function pagines(alumnes) {
+  if (tots) return html`<div class="pagines nomes-petit"></div>`;
   const n = filtrats(alumnes).length; const darrera = Math.max(0, Math.ceil(n / hiCaben) - 1); pagina = Math.min(pagina, darrera);
   return html`<div class="pagines nomes-petit">${darrera ? html`<button class="rodo" data-f="pagina" data-d="-1" aria-label="Alumnes anteriors" ${pagina ? '' : html`disabled`}>${icona('chevron-left')}</button><span>${pagina * hiCaben + 1}–${Math.min(n, (pagina + 1) * hiCaben)} de ${n}</span><button class="rodo" data-f="pagina" data-d="1" aria-label="Alumnes següents" ${pagina < darrera ? '' : html`disabled`}>${icona('chevron-right')}</button>` : ''}</div>`;
 }
@@ -147,21 +151,47 @@ function panell(a, alumnes) {
     <div class="passat"><h3>Què ha passat</h3>${historial(r, c?.text || '')}<div class="passat-peu nomes-petit"></div></div></section>`;
 }
 
+/** Els botons d'una fila de «Tota la classe»: es refan sols, sense tocar el text que s'està escrivint. */
+function botonsObs(a) {
+  const c = comentari(a.id); const fet = copiats.has(clauComentari(a.id)); const sense = c?.text ? '' : html`disabled`;
+  return html`<button class="boto xic ${fet ? 'be' : 'suau'}" data-f="copiaObs" data-id="${a.id}" aria-label="${fet ? 'Copiat. Torna a copiar' : 'Copia'} el comentari: ${a.nom} ${a.cognoms}" ${sense}>${icona(fet ? 'check' : 'copy')} ${fet ? 'Copiat' : 'Copia'}</button>
+    <button class="obs-revisat" data-f="revisaObs" data-id="${a.id}" aria-pressed="${c?.revisat ? 'true' : 'false'}" ${sense}>${c?.revisat ? html`<i class="fet-comentari">${icona('check')}</i> Revisat` : html`<i class="mig-comentari"></i> Dona’l per bo`}</button>`;
+}
+const filaObs = (a) => html`<li class="obs ${copiats.has(clauComentari(a.id)) ? 'copiada' : ''}" data-obs="${a.id}"><div class="obs-qui"><a href="#/seguiment/${materia.id}/${a.id}" title="Obre’n la fitxa"><b>${a.nom}</b> ${a.cognoms}</a><div class="obs-botons">${botonsObs(a)}</div></div>
+  <textarea data-escriu="escriuObs" data-id="${a.id}" rows="4" aria-label="Comentari de ${a.nom} ${a.cognoms}" placeholder="Encara sense comentari">${comentari(a.id)?.text || ''}</textarea></li>`;
+const llistaObs = (alumnes) => { const l = filtrats(alumnes); return l.length ? l.map(filaObs) : html`<li class="petit-text">No hi ha ningú amb aquest nom.</li>`; };
+const recompteObs = (alumnes) => `${alumnes.filter((a) => copiats.has(clauComentari(a.id))).length} de ${alumnes.length} copiats`;
+const recompteRevisats = (alumnes) => `${alumnes.filter((a) => comentari(a.id)?.revisat).length} de ${alumnes.length} revisats`;
+
+const panellClasse = (alumnes) => html`<section class="panell carta classe-sencera" data-rodola="classe" aria-label="Comentaris de tota la classe"><div class="comentari-cap"><h3>Comentaris per al butlletí</h3><span class="petit-text" id="recompte-obs" role="status">${recompteObs(alumnes)}</span></div>
+  <ol class="obs-llista">${llistaObs(alumnes)}</ol></section>`;
+
+/** Després de copiar, revisar o escriure a la llista: posa al dia la fila i els recomptes sense repintar-ho tot. */
+function refrescaObs(id) {
+  const alumnes = grup(); const a = alumnes.find((x) => x.id === id); const fila = el(`[data-obs="${CSS.escape(id)}"]`); if (!a || !fila) return;
+  const focus = fila.contains(document.activeElement) && document.activeElement.dataset.f; fila.classList.toggle('copiada', copiats.has(clauComentari(id)));
+  el('.obs-botons', fila).innerHTML = botonsObs(a); if (focus) el(`[data-f=${focus}]`, fila).focus({ preventScroll: true });
+  const tr = el(`.taula tr[data-id="${CSS.escape(id)}"]`); if (tr) tr.outerHTML = filaAlumne(a);
+  el('#recompte-obs').textContent = recompteObs(alumnes); el('#recompte-revisats').textContent = recompteRevisats(alumnes);
+  el('[data-f=copiaRevisats]').disabled = !alumnes.some((x) => comentari(x.id)?.text);
+}
+
 export function pinta() {
   if (!materia) return html`<div class="pagina"><div class="buit"><h2>Falta l’alumnat</h2><p>Importa primer l’Excel des dels ajustos.</p><a class="boto ple" href="#/configuracio/alumnat">Ves als ajustos</a></div></div>`;
   const alumnes = grup(); const a = alumnes.find((x) => x.id === alumneId) || (alumneId && estat.alumnes.find((x) => x.id === alumneId));
-  const revisats = alumnes.filter((x) => comentari(x.id)?.revisat).length; const fets = alumnes.filter((x) => comentari(x.id)?.text).length;
-  return html`<div class="seguiment ${a ? 'amb-panell' : ''}" style="--mat:${materia.color}">
+  const fets = alumnes.filter((x) => comentari(x.id)?.text).length;
+  return html`<div class="seguiment ${tots ? 'tota-classe' : a ? 'amb-panell' : ''}" style="--mat:${materia.color}">
     <section class="seg-grup"><header class="seg-cap">
       <div class="seg-tria"><select class="gran" data-canvi="materia" aria-label="Matèria">${estat.materies.map((m) => html`<option value="${m.id}" ${m.id === materia.id ? html`selected` : ''}>${m.nom}</option>`)}</select>
         <div class="segments">${estat.config.trimestres.map((t) => html`<button class="${t.n === trimestre ? 'neutre' : ''}" data-f="trimestre" data-n="${t.n}" aria-pressed="${t.n === trimestre ? 'true' : 'false'}">${t.n}a<span class="nomes-gran"> av.</span></button>`)}</div>
         <label class="casella"><input type="checkbox" data-canvi="abast" ${totes() ? html`checked` : ''}> Totes<span class="nomes-gran"> les meves matèries</span></label></div>
       <div class="seg-eines"><label class="cerca">${icona('search')}<input data-escriu="cerca" value="${cerca}" placeholder="Cerca" aria-label="Cerca un alumne"></label>
         <button class="boto suau" data-f="proposaTots">${icona('sparkles')} Proposa’ls tots</button><button class="boto suau" data-f="copiaRevisats" ${fets ? '' : html`disabled`}>${icona('copy')} Copia els revisats</button>
-        <span class="petit-text">${revisats} de ${alumnes.length} revisats</span>${pagines(alumnes)}<span class="nomes-petit">${indicador()}</span></div></header>
+        <span class="petit-text" id="recompte-revisats">${recompteRevisats(alumnes)}</span>${pagines(alumnes)}<span class="nomes-petit">${indicador()}</span></div></header>
       <div class="taula-marc" data-rodola="taula">${taula(alumnes)}</div>
       <p class="llegenda"><span class="t4">Molt bé</span><span class="t3">Bé</span><span class="t2">Irregular</span><span class="t1">Cal millorar</span><span>Sense color: menys de 3 sessions</span></p></section>
-    ${a ? panell(a, alumnes) : html`<section class="panell carta buit nomes-gran"><div class="tria-alumne">${icona('users')}<h2>Tria un alumne</h2><p>Hi veuràs què ha passat a cada sessió i hi podràs redactar el comentari.</p></div>${notesDelGrup()}</section>`}
+    <div class="seg-dreta"><div class="segments ample mode">${[['', 'Alumne per alumne'], ['1', 'Tota la classe']].map(([v, t]) => html`<button class="${Boolean(v) === tots ? 'neutre' : ''}" data-f="mode" data-v="${v}" aria-pressed="${Boolean(v) === tots ? 'true' : 'false'}">${t}</button>`)}</div>
+    ${tots ? panellClasse(alumnes) : a ? panell(a, alumnes) : html`<section class="panell carta buit nomes-gran"><div class="tria-alumne">${icona('users')}<h2>Tria un alumne</h2><p>Hi veuràs què ha passat a cada sessió i hi podràs redactar el comentari.</p></div>${notesDelGrup()}</section>`}</div>
   </div>`;
 }
 
@@ -169,15 +199,19 @@ const alumneActual = () => estat.alumnes.find((x) => x.id === alumneId);
 const proposta = (a) => redacta(a, resum(a.id), { versio: versions[a.id] || 0, banc: bancDeFrases(estat.frases) });
 
 export const accions = {
-  materia: (_, t) => { alumneId = ''; ves(`seguiment/${t.value}`); },
+  materia: (_, t) => { alumneId = ''; darrer = ''; ves(`seguiment/${t.value}${tots ? '/tots' : ''}`); },
+  mode: ({ v }) => ves(`seguiment/${materia.id}${v ? '/tots' : grup().some((a) => a.id === darrer) ? `/${darrer}` : ''}`),
   trimestre: ({ n }) => { trimestre = Number(n); repinta(); },
   abast: (_, t) => { prefereix('abast', { ...meu.preferencies.abast, [materia.id]: t.checked }); repinta(); },
-  cerca: (_, t) => { cerca = t.value; pagina = 0; el('.taula-marc').innerHTML = taula(grup()); el('.pagines').outerHTML = pagines(grup()); },
+  cerca: (_, t) => { cerca = t.value; pagina = 0; el('.taula-marc').innerHTML = taula(grup()); el('.pagines').outerHTML = pagines(grup()); if (tots) el('.obs-llista').innerHTML = html`${llistaObs(grup())}`; },
   pagina: ({ d }) => { pagina += Number(d); repinta(); },
   full: ({ d }) => { full += Number(d); parteixHistorial(document); },
   part: ({ k }) => { part = k; repinta(); },
-  tria: ({ id }, t, e) => { e.stopPropagation(); ves(`seguiment/${materia.id}/${id}`); },
-  escriu: (_, t) => { desaComentari(alumneId, { text: t.value, revisat: false }); el('#llarg').textContent = t.value ? `${t.value.length} caràcters` : ''; el('[data-f=copia]').disabled = !t.value; el('[data-f=revisat]').disabled = !t.value; },
+  tria: ({ id }, t, e) => { e.stopPropagation();
+    // Amb tota la classe a la vista, la taula serveix per anar fins a l'alumne.
+    if (tots) { document.querySelectorAll('.obs.triat').forEach((x) => x.classList.remove('triat')); const f = el(`[data-obs="${CSS.escape(id)}"]`); f?.classList.add('triat'); f?.scrollIntoView({ block: 'center' }); darrer = id; return; }
+    ves(`seguiment/${materia.id}/${id}`); },
+  escriu: (_, t) => { desaComentari(alumneId, { text: t.value, revisat: false }); copiats.delete(clauComentari(alumneId)); el('#llarg').textContent = t.value ? `${t.value.length} caràcters` : ''; el('[data-f=copia]').disabled = !t.value; el('[data-f=revisat]').disabled = !t.value; },
   proposa: async () => {
     const a = alumneActual(); const c = comentari(a.id);
     if (c?.text) {
@@ -191,6 +225,9 @@ export const accions = {
     if (p.avis) avisa(p.avis, { temps: 4500 });
   },
   copia: () => copia(comentari(alumneId).text, 'Comentari copiat'),
+  copiaObs: async ({ id }) => { const clau = clauComentari(id); if (await copia(comentari(id).text.trim(), '')) { copiats.add(clau); refrescaObs(id); } },
+  revisaObs: ({ id }) => { desaComentari(id, { revisat: !comentari(id).revisat }); refrescaObs(id); },
+  escriuObs: ({ id }, t) => { desaComentari(id, { text: t.value, revisat: false }); copiats.delete(clauComentari(id)); refrescaObs(id); },
   revisat: () => { desaComentari(alumneId, { revisat: !comentari(alumneId).revisat }); repinta(); },
   insereix: ({ t }) => { const text = comentari(alumneId)?.text || ''; desaComentari(alumneId, { text: `${text}${text ? ' ' : ''}${t.trim()}${/[.!?…]$/.test(t.trim()) ? '' : '.'}`, revisat: false }); repinta(); avisa('Nota afegida al final del comentari'); },
   proposaTots: () => {

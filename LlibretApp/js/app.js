@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Arrencada, navegació i pintat de les vistes.
 import { ara, carrega, connecta, connectat, DEMO, engega, ErrorServidor, estat, observa, pendents, sincronitza, xarxa } from './magatzem.js';
+import { VERSIO } from './config.js';
 import { classeActual } from './domini.js';
 import { avisa, el, escolta, html, icona, obreFull } from './ui.js';
 import * as avui from './vistes/avui.js';
@@ -104,6 +105,7 @@ addEventListener('resize', () => vista.despres?.(app));
 const miraHora = () => { if (document.visibilityState === 'visible') vista.rellotge?.(); };
 document.addEventListener('visibilitychange', miraHora); setInterval(miraHora, 30000);
 
+el('#versio').textContent = ` · Versió: ${VERSIO}`;
 await carrega();
 if (connectat() && /^#?\/?$/.test(location.hash)) {
   // Si ara mateix hi ha classe, s'obre directament.

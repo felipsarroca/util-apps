@@ -327,5 +327,18 @@ body[data-vista=aula] #avis { bottom: 10.5rem; } body[data-vista=oral] #avis { b
   .pagina { padding-block: .5rem; gap: .5rem; } .classe { min-height: 3rem; } .alumnat.molts { grid-template-columns: repeat(4, minmax(0, 1fr)); } .alumnat.molts .xip { font-size: .76rem; padding-inline: .15rem; }
   .fitxa .full-cos { gap: .5rem; } .fitxa .interruptor { min-height: 2.5rem; } .fitxa textarea { height: 4rem; } .full-cap { padding-top: .6rem; }
 }
+/* Seguiment, «Tota la classe»: a mitja pantalla la llista ocupa tota l'amplada i la taula s'amaga. */
+.seg-dreta { display: flex; flex-direction: column; gap: .6rem; min-width: 0; min-height: 0; } .seg-dreta > .panell { flex: 1; min-height: 0; } .mode { flex: none; }
+.obs-llista { display: grid; list-style: none; margin: 0; padding: 0; } .obs { display: grid; grid-template-columns: 8.6rem minmax(0, 1fr); gap: .8rem; padding: .6rem .5rem; border-top: 1px solid var(--ratlla2); border-left: .3rem solid transparent; }
+.obs-qui { display: grid; gap: .4rem; align-content: start; justify-items: start; line-height: 1.25; font-size: .92rem; } .obs-qui a { color: inherit; text-decoration: none; overflow-wrap: anywhere; } .obs-qui a:hover { text-decoration: underline; } .obs-botons { display: grid; gap: .25rem; justify-items: start; }
+.obs-revisat { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.8rem; font-size: .78rem; font-weight: 600; color: var(--tinta2); } .obs-revisat:disabled { visibility: hidden; } .obs textarea { font-size: .92rem; min-height: 5.2rem; resize: none; }
+.obs.copiada { border-left-color: var(--amunt); background: #f3faf6; } .obs.triat { background: var(--blau-suau); }
+@media (max-width: 1199.98px) {
+  .seguiment.tota-classe { display: flex; flex-direction: column; } .tota-classe .seg-grup { flex: none; } .tota-classe :is(.taula-marc, .llegenda) { display: none; } .tota-classe .seg-dreta { display: contents; } .tota-classe .mode { order: -1; } .tota-classe .obs { grid-template-columns: 11rem minmax(0, 1fr); }
+}
+@media (max-width: 899.98px) {
+  .seg-dreta { display: contents; } .mode { order: -1; } .classe-sencera { overflow-y: auto; } .obs textarea { background: #fff; }
+}
+@media (max-width: 559.98px) { .segments.mode { display: none; } .tota-classe .obs { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 @media print { #nav, #peu, .seg-cap, .fila-botons { display: none !important; } body { padding: 0; } }
