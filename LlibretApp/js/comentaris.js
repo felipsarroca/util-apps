@@ -9,6 +9,8 @@ export const GRUPS_FRASES = [
   { id: 'actitud', nom: 'Actitud', nivells: [4, 3, 2, 1] },
   { id: 'avisos', nom: 'Avisos per parlar', nivells: [4, 3, 2, 1] },
   { id: 'oral', nom: 'Exposicions orals', nivells: [4, 3, 2, 1] },
+  { id: 'puja', nom: 'Si millora', nivells: IDS_CRITERIS },
+  { id: 'baixa', nom: 'Si empitjora', nivells: IDS_CRITERIS },
   { id: 'consell', nom: 'Consells («Li convé…»)', nivells: [...IDS_CRITERIS, 'oral'] },
   { id: 'final', nom: 'Tancament quan tot va bé', nivells: [4] },
 ];
@@ -16,19 +18,19 @@ export const GRUPS_FRASES = [
 /** Cada frase continua després del nom («La Irene…») o comença l'oració: verb en tercera persona i sense adjectius amb gènere. */
 export const FRASES = {
   treball: {
-    4: ['treballa molt bé a l’aula', 'manté un ritme de treball excel·lent a classe', 'mostra molta implicació en la feina de classe'],
+    4: ['treballa molt bé a l’aula', 'manté un ritme de treball excel·lent a classe', 's’implica molt en la feina de classe'],
     3: ['treballa bé a l’aula', 'fa una bona feina a classe', 'segueix bé el ritme de treball de l’aula'],
     2: ['treballa de manera irregular a l’aula', 'alterna sessions de bona feina amb d’altres en què li costa treballar', 'té un ritme de treball desigual'],
-    1: ['treballa menys del que caldria a l’aula', 'aprofita poc les sessions de treball', 'mostra poca implicació en la feina de classe'],
+    1: ['treballa menys del que caldria a l’aula', 'sovint no aprofita prou les sessions de treball', 'sovint li costa mantenir el ritme de treball'],
   },
   actitud: {
     4: ['té una actitud excel·lent', 'mostra una actitud molt positiva'],
     3: ['té una bona actitud', 'manté una actitud correcta'],
     2: ['té una actitud irregular', 'mostra una actitud desigual segons el dia'],
-    1: ['ha de millorar l’actitud', 'sovint no manté l’actitud que cal'],
+    1: ['ha de millorar l’actitud', 'sovint li costa mantenir l’actitud que cal'],
   },
   avisos: {
-    4: ['segueix les classes sense distreure’s parlant', 'manté l’atenció sense que calgui cap avís'],
+    4: ['no necessita avisos per parlar', 'no cal cridar-li l’atenció per parlar'],
     3: ['rarament necessita un avís per parlar'],
     2: ['de vegades necessita que li cridi l’atenció perquè parla amb altres', 'es distreu algunes vegades parlant amb altres'],
     1: ['necessita sovint que li cridi l’atenció perquè parla amb altres', 'es distreu sovint parlant amb altres'],
@@ -39,6 +41,24 @@ export const FRASES = {
     2: ['fa exposicions orals correctes'],
     1: ['ha de millorar les exposicions orals'],
   },
+  puja: {
+    ordinador: ['cada vegada porta l’ordinador més sovint'],
+    material: ['cada vegada porta el material més sovint'],
+    puntualitat: ['cada vegada arriba amb més puntualitat'],
+    inici: ['cada vegada comença la feina amb més rapidesa'],
+    avisos: ['cada vegada necessita menys avisos per parlar'],
+    treball: ['ha anat millorant el ritme de treball', 'darrerament treballa amb més constància que al principi'],
+    actitud: ['ha anat millorant l’actitud', 'darrerament mostra més bona actitud que al principi'],
+  },
+  baixa: {
+    ordinador: ['darrerament ve més sovint sense l’ordinador'],
+    material: ['darrerament ve més sovint sense el material'],
+    puntualitat: ['darrerament arriba tard més sovint'],
+    inici: ['darrerament li costa més començar la feina'],
+    avisos: ['darrerament necessita més avisos per parlar'],
+    treball: ['darrerament treballa amb menys constància que al principi'],
+    actitud: ['darrerament li costa més mantenir la bona actitud del principi'],
+  },
   consell: {
     ordinador: ['portar l’ordinador cada dia'],
     material: ['preparar el material abans de venir a classe'],
@@ -46,7 +66,7 @@ export const FRASES = {
     inici: ['començar la feina des del primer moment'],
     avisos: ['evitar les converses durant la feina'],
     treball: ['aprofitar millor el temps de classe', 'treballar amb més constància'],
-    actitud: ['cuidar més l’actitud'],
+    actitud: ['mantenir una bona actitud durant tota la classe'],
     oral: ['preparar millor les exposicions orals'],
   },
   final: { 4: ['Enhorabona per la feina feta!', 'Val la pena continuar en aquesta línia.'] },
@@ -126,6 +146,11 @@ export function redacta(alumne, resum, { versio = 0, banc = FRASES } = {}) {
     if (mal.length) oracions.push(`algunes vegades ${rutines(mal, false)}`);
     if (n.avisos === 2) oracions.push(tria('avisos', 2));
   }
+
+  // Només el canvi més important: primer el treball i l'actitud, i després els hàbits.
+  const canvis = resum.evolucio || {}; const canvi = ['treball', 'actitud', 'avisos', ...habits].find((c) => canvis[c]); const baixa = canvis[canvi] < 0;
+  if (canvi) oracions.splice(['treball', 'actitud'].includes(canvi) ? 1 : oracions.length, 0, tria(baixa ? 'baixa' : 'puja', canvi));
+  if (baixa && !febles.includes(canvi) && febles.length < 2) febles.push(canvi);
 
   if (!oracions.length) return { text: '', avis: 'Encara no hi ha prou sessions observades per proposar un comentari.' };
 

@@ -225,17 +225,39 @@ export function nivellOral(valors) {
   return m >= 3.5 ? 4 : m >= 2.5 ? 3 : m >= 1.75 ? 2 : 1;
 }
 
+/** Amb menys sessions que aquestes no es diu si un aspecte millora o empitjora. */
+export const MINIM_EVOLUCIO = 8;
+/**
+ * Compara la primera meitat de les sessions amb la segona: 1 millora, -1 empitjora, 0 sense un canvi clar.
+ * `punts`: per ordre de data, 1 si va ser molt bé, 0 bé i -1 si hi va haver una incidència. Demana una diferència de tres marques
+ * o més, d'una quarta part de les sessions i clarament més gran que la variació d'un dia a l'altre: amb marques posades a l'atzar, només
+ * hi veu una tendència en un 2 % dels casos, aproximadament.
+ */
+export function evolucio(punts) {
+  const m = Math.floor(punts.length / 2); if (punts.length < MINIM_EVOLUCIO) return 0;
+  const suma = (l) => l.reduce((x, y) => x + y, 0); const canvi = suma(punts.slice(-m)) - suma(punts.slice(0, m));
+  const mitjana = suma(punts) / punts.length; const variacio = Math.sqrt(suma(punts.map((x) => (x - mitjana) ** 2)));
+  return Math.abs(canvi) >= Math.max(3, m * 0.25, variacio * 2.4) ? Math.sign(canvi) : 0;
+}
+
+/** Notes escrites sobre tot el grup: les de les sessions i les de les exposicions, de la més recent a la més antiga. */
+export function notesGrup(estat, { materies = null, trimestre = 0 } = {}) {
+  const dins = (d) => d.nota && (!materies || materies.has(d.materia)) && (!trimestre || trimestreDe(estat, d.data) === trimestre);
+  return [...Object.values(estat.sessions).filter(dins).map((s) => ({ sessio: s, text: s.nota })), ...Object.values(estat.orals).filter(dins).map((o) => ({ oral: o, text: o.nota }))]
+    .sort((a, b) => quan(b).localeCompare(quan(a)));
+}
+const quan = (h) => { const d = h.sessio || h.oral; return d.data + (d.inici || ''); };
+
 /**
  * Resum d'un alumne. `materies`: conjunt d'ids de matèria (o null per a totes); `trimestre`: 1-3 o 0 per a tot el curs.
  */
 export function resumAlumne(estat, alumneId, { materies = null, trimestre = 0 } = {}) {
   const dins = (d) => (!materies || materies.has(d.materia)) && (!trimestre || trimestreDe(estat, d.data) === trimestre);
-  const criteris = Object.fromEntries(IDS_CRITERIS.map((c) => [c, { sessions: 0, cops: 0, suma: 0, amunt: 0, avall: 0 }]));
+  const criteris = Object.fromEntries(IDS_CRITERIS.map((c) => [c, { sessions: 0, cops: 0, suma: 0, amunt: 0, avall: 0, punts: [] }]));
   const r = { sessions: 0, absencies: 0, destaca: 0, criteris, notes: [], historial: [], orals: [] };
-  for (const s of Object.values(estat.sessions)) {
-    if (!dins(s)) continue;
+  for (const s of Object.values(estat.sessions).filter(dins).sort((a, b) => quan({ sessio: a }).localeCompare(quan({ sessio: b })))) {
     const obs = s.obs[alumneId];
-    if (obs?.nota) r.notes.push({ data: s.data, materia: s.materia, text: obs.nota });
+    if (obs?.nota) r.notes.push({ sessio: s, text: obs.nota });
     if (s.absents.includes(alumneId)) { r.absencies++; r.historial.push({ tipus: 'absent', sessio: s, obs }); continue; }
     if (!esObservat(s, alumneId) || (!hiEra(estat, s, alumneId) && !obs)) continue;
     const valids = criterisValids(s);
@@ -246,6 +268,7 @@ export function resumAlumne(estat, alumneId, { materies = null, trimestre = 0 } 
       x.sessions++;
       if (CRITERI[c].tipus === 'escala') { x.suma += v || 2; if (v === 3) x.amunt++; if (v === 1) x.avall++; } else x.suma += v || 0;
       if (v) x.cops++;
+      x.punts.push(CRITERI[c].tipus === 'escala' ? (v || 2) - 2 : v ? -1 : 0);
     }
     if (obs?.destaca) r.destaca++;
     if (obs) r.historial.push({ tipus: 'sessio', sessio: s, obs });
@@ -256,12 +279,12 @@ export function resumAlumne(estat, alumneId, { materies = null, trimestre = 0 } 
     const valors = haExposat(o, alumneId) ? Object.fromEntries(ASPECTES_ORAL.map((a) => [a.id, valorOral(o, alumneId, a)])) : {};
     if (Object.values(valors).some(Boolean)) r.orals.push({ oral: o, valors, nota: propi.nota || '' });
     r.historial.push({ tipus: 'oral', oral: o, valors, nota: propi.nota || '' });
-    if (propi.nota) r.notes.push({ data: o.data, materia: o.materia, text: propi.nota });
+    if (propi.nota) r.notes.push({ oral: o, text: propi.nota });
   }
-  const quan = (h) => { const d = h.sessio || h.oral; return d.data + (d.inici || ''); };
   r.historial.sort((a, b) => quan(b).localeCompare(quan(a)));
-  r.notes.sort((a, b) => b.data.localeCompare(a.data));
+  r.notes.sort((a, b) => quan(b).localeCompare(quan(a)));
   r.nivells = Object.fromEntries(IDS_CRITERIS.map((c) => [c, nivellCriteri(c, criteris[c])]));
+  r.evolucio = Object.fromEntries(IDS_CRITERIS.map((c) => [c, evolucio(criteris[c].punts)]));
   r.oral = {};
   for (const a of ASPECTES_ORAL) {
     const v = r.orals.map((o) => o.valors[a.id]).filter(Boolean);

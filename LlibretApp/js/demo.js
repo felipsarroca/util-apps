@@ -46,6 +46,9 @@ export function creaDemo(ara) {
   };
   // Cada alumne té un perfil estable: així els recomptes surten versemblants.
   const perfil = Object.fromEntries(alumnes.map((a) => [a.id, { desc: r() ** 4 * 0.4, xerra: r() ** 4 * 0.6, feina: r() }]));
+  // Uns quants canvien durant l'avaluació: així la demostració també ensenya millores i davallades.
+  const TENDENCIA = { d41: 1, d43: -1, d32: 1, d35: -1 }; const inici = deISO(sumaDies(avui, -70)); const tram = deISO(avui) - inici;
+  const perfilA = (id, d) => { const s = TENDENCIA[id]; const t = Math.max(0, Math.min(1, (deISO(d) - inici) / tram)); return s ? { ...perfil[id], feina: s > 0 ? t : 1 - t } : perfil[id]; };
   const NOTES = ['Ajuda la companya de taula', 'Pregunta amb molt bon criteri', 'Avui li ha costat concentrar-se', 'Ha acabat abans i ha ampliat la feina', 'Ha refet l’exercici sense que li ho demanés'];
   for (const [d, llista] of Object.entries(dies)) {
     if (d >= avui) continue;
@@ -54,7 +57,7 @@ export function creaDemo(ara) {
       if (!m || r() < 0.18) continue;
       const s = { id: idSessio(d, c.inici, m.id), data: d, inici: c.inici, fi: c.fi, materia: m.id, criteris: [...IDS_CRITERIS], abast: null, absents: [], obs: {}, nota: '', tancada: true, modificat: 1 };
       for (const id of matricules[m.id]) {
-        const p = perfil[id]; const o = {};
+        const p = perfilA(id, d); const o = {};
         if (r() < 0.04) { s.absents.push(id); continue; }
         if (r() < p.desc) o.ordinador = 1;
         if (r() < p.desc * 0.7) o.material = 1;
@@ -70,6 +73,8 @@ export function creaDemo(ara) {
       estat.sessions[s.id] = s;
     }
   }
+  const socials = Object.values(estat.sessions).filter((s) => s.materia === '4soc').sort((a, b) => b.id.localeCompare(a.id));
+  [[2, 'Bon debat sobre les causes de la guerra'], [6, 'Grup inquiet després del pati: ha costat començar'], [11, 'Han treballat molt bé amb els mapes']].forEach(([i, t]) => { if (socials[i]) socials[i].nota = t; });
   const ahir = Object.values(estat.sessions).sort((a, b) => a.id.localeCompare(b.id)).at(-1); if (ahir) ahir.tancada = false;
   const temes = ['La Revolució Industrial', 'La Primera Guerra Mundial', 'El crac del 29'];
   temes.forEach((tema, t) => {

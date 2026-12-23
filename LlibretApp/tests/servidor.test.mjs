@@ -225,8 +225,10 @@ test('pestanyes de notes: compten les mateixes sessions que l’app, i una falla
     assert.deepEqual([f[1] || 0, f[2] || 0], [r.sessions, r.absencies]);
     const x = r.criteris.material; assert.equal(f[4], x.sessions ? Math.round((x.sessions * 4 - x.cops * 3) / x.sessions * 100) / 100 : '');
   }
-  g.f.calculaNotes_ = () => { throw new Error('x'); };
-  assert.ok(g.crida('desa', canvi('sessio', sessio({ id: 'nova' }))).ok); assert.ok(g.crida('tot').dades.sessions.nova);
+  const calcula = g.f.calculaNotes_; assert.doesNotMatch(estat.avisos.join(), /al dia/); g.f.calculaNotes_ = () => { throw new Error('x'); };
+  assert.ok(g.crida('desa', canvi('sessio', sessio({ id: 'nova' }))).ok); let t = g.crida('tot').dades; assert.ok(t.sessions.nova); assert.match(t.avisos.join(), /no estan al dia/);
+  // Quan es recupera, l'avís se'n va sol.
+  g.f.calculaNotes_ = calcula; g.crida('desa', canvi('sessio', sessio({ id: 'nova', modificat: 2000 }))); t = g.crida('tot').dades; assert.doesNotMatch(t.avisos.join(), /al dia/);
 });
 
 test('alumnat nou: entra al grup el dia que s’importa i no hereta les sessions d’abans', () => {
@@ -254,4 +256,13 @@ test('orals al full: qui no ha exposat no rep la nota del grup', () => {
   const g = apunt(); const b = { preparacio: 0, continguts: 0, domini: 0, didactica: 0, nota: '' };
   g.crida('desa', { canvis: [oral('o1', { disseny: 4, continguts: 4, alumnes: { a1: { ...b, domini: 3 }, a2: b } })] });
   const f = (nom) => notes(g, '2a SOC3').find((x) => x[0] === nom); assert.equal(f('Aina Z.')[10], 4); assert.deepEqual(f('Pau V.').slice(10), ['', '', '', '', '', '']);
+});
+
+test('text per a la IA: l’evolució és la mateixa que a l’app', async () => {
+  const { resumAlumne, evolucio } = await import('../js/domini.js'); const g = apunt();
+  const canvis = Array.from({ length: 12 }, (_, i) => ({ tipus: 'sessio', id: `s${i}`, quan: 1, doc: sessio({ id: `s${i}`, data: `2026-12-${21 - i}`, absents: [], obs: { a1: { treball: i < 6 ? 3 : 1 }, ...(i < 6 ? { a2: { ordinador: 1 } } : {}) }, modificat: 1 }) }));
+  g.crida('desa', { canvis }); const estat = g.crida('tot').dades; assert.equal(resumAlumne(estat, 'a1', { trimestre: 2 }).evolucio.treball, 1); assert.equal(resumAlumne(estat, 'a2', { trimestre: 2 }).evolucio.ordinador, -1);
+  const q = obre(g, '2a SOC3'); assert.match(q.mig, /\| Treball \| Evolució \|/); assert.match(q.mig, /2aSOC3-02 .*\| millora: Treball \|/); assert.match(q.mig, /2aSOC3-01 .*\| empitjora: Ordinador \|/); assert.match(q.mig, /- Evolució: què ha canviat/);
+  for (let i = 0; i < 400; i++) { const p = Array.from({ length: 6 + i % 30 }, (_, j) => Math.round(Math.random() * 2 - 1 + (i % 3 - 1) * j / 20)); assert.equal(g.f.evolucio_(p), evolucio(p)); }
+  const h = apunt(); h.crida('desa', tresDies(sessio({ absents: [], obs: {} }))); assert.doesNotMatch(obre(h, '2a SOC3').mig, /Evolució/);
 });

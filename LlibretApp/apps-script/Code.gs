@@ -49,7 +49,7 @@ const COLORS_GRUP = { assistencia: ['#56617c', '#dde2ec'], aula: ['#2c4fc7', '#d
 const ESTIL = '5';
 const FILES_NOTES = 60;
 /** El mateix que a js/domini.js: amb menys sessions observades, l'aspecte no es passa a la IA. */
-const MINIM_SESSIONS = 3;
+const MINIM_SESSIONS = 3; const MINIM_EVOLUCIO = 8;
 const ASPECTES = [
   ['ordinador', 'Ordinador', 'si', 'porta l’ordinador'], ['material', 'Material', 'si', 'porta el material'], ['puntualitat', 'Puntualitat', 'si', 'arriba a l’hora'],
   ['inici', 'Inici de la feina', 'si', 'es posa a treballar de seguida'], ['avisos', 'Avisos', 'compta', '4 vol dir que no cal cridar-li l’atenció per parlar'],
@@ -289,6 +289,7 @@ function config_() { return Object.fromEntries(llegeix_('Config').map((x) => [x.
 
 function llegeixTot_(fresc) {
   const cfg = config_(); const avisos = [];
+  if (PropertiesService.getScriptProperties().getProperty('notes_endarrerides')) avisos.push('Les observacions són desades, però les pestanyes de notes del full no estan al dia. Al menú LlibretApp del full, tria «Actualitza les notes».');
   const matricules = {}; const altes = {};
   for (const m of llegeix_('Matricules')) {
     (matricules[m.materia] = matricules[m.materia] || []).push(m.alumne);
@@ -499,7 +500,7 @@ function altes_(noves) {
 /** Des del menú del full: refà totes les pestanyes, també després de canviar a mà la pestanya Config. */
 function actualitzaResums() {
   prepara();
-  const falten = ambPany_(() => { completaCapcaleres_(); criteris_(); return resums_(true); });
+  const falten = ambPany_(() => { completaCapcaleres_(); criteris_(); const n = resums_(true); marcaResums_(!n); return n; });
   SpreadsheetApp.getActiveSpreadsheet().toast(falten ? `Falten ${falten} pestanyes: torna-ho a executar.` : 'Les notes estan al dia.', 'LlibretApp');
 }
 
@@ -512,7 +513,12 @@ function completaCapcaleres_() {
 }
 
 /** Les observacions ja són desades: un problema amb les pestanyes no ha de fer creure a l'app que s'han perdut. */
-function refesResums_() { try { resums_(false); } catch (e) { console.error(e && e.stack ? e.stack : e); } }
+function refesResums_() { let be = false; try { be = !resums_(false); } catch (e) { console.error(e && e.stack ? e.stack : e); } marcaResums_(be); }
+/** Si les pestanyes de notes no s'han pogut refer, l'app ho diu a «Avui» fins que tornin a estar al dia. */
+function marcaResums_(be) {
+  const p = PropertiesService.getScriptProperties(); const hiEra = Boolean(p.getProperty('notes_endarrerides'));
+  if (be && hiEra) p.deleteProperty('notes_endarrerides'); else if (!be && !hiEra) p.setProperty('notes_endarrerides', '1');
+}
 
 const taulesNotes_ = () => calculaNotes_(config_(), llegeix_('Alumnat'), llegeix_('Materies'), llegeix_('Matricules'), Object.values(sessions_()), Object.values(orals_()));
 
@@ -605,8 +611,9 @@ function nomsAbreujats_(alumnes) {
 }
 
 /**
- * Una taula per avaluació i matèria: [{ clau, av, pestanya, titol, materia, ids, files, escrites, poques }].
- * `escrites` són les notes de text de cada alumne i `poques`, els aspectes d'aula amb massa poques sessions per treure'n res.
+ * Una taula per avaluació i matèria: [{ clau, av, pestanya, titol, materia, ids, files, escrites, poques, evolucio }].
+ * `escrites` són les notes de text de cada alumne,
+ * `poques`, els aspectes d'aula amb massa poques sessions per treure'n res, i `evolucio`, els que milloren (1) o empitjoren (-1).
  * Mateixes regles que js/domini.js: en una sessió tancada, qui no té marca compta com a bé; en una d'oberta només compten els aspectes marcats.
  */
 function calculaNotes_(cfg, alumnes, materies, matricules, sessions, orals) {
@@ -620,10 +627,10 @@ function calculaNotes_(cfg, alumnes, materies, matricules, sessions, orals) {
   };
   const llistes = {}; for (const m of matricules) (llistes[m.materia] = llistes[m.materia] || new Map()).set(m.alumne, alta_(m));
   const comptes = {};
-  const compte = (av, materia, alumne) => { const k = `${av}|${materia}|${alumne}`; return (comptes[k] = comptes[k] || { sessions: 0, absencies: 0, orals: 0, valors: {}, escrites: [] }); };
+  const compte = (av, materia, alumne) => { const k = `${av}|${materia}|${alumne}`; return (comptes[k] = comptes[k] || { sessions: 0, absencies: 0, orals: 0, valors: {}, escrites: [], punts: {} }); };
   const suma = (c, aspecte, valor) => { (c.valors[aspecte] = c.valors[aspecte] || []).push(valor); };
 
-  for (const s of sessions) {
+  for (const s of [...sessions].sort((x, y) => (x.data + x.inici).localeCompare(y.data + y.inici))) {
     for (const [a, o] of Object.entries(s.obs)) if (o.nota) compte(avaluacio(s.data), s.materia, a).escrites.push([s.data, o.nota]);
     const av = avaluacio(s.data); const marcats = new Set([].concat(...Object.values(s.obs).map((o) => Object.keys(o))));
     const valids = ASPECTES.filter(([id, , tipus]) => ['si', 'compta', 'escala'].includes(tipus) && s.criteris.includes(id) && (s.tancada || marcats.has(id)));
@@ -635,7 +642,7 @@ function calculaNotes_(cfg, alumnes, materies, matricules, sessions, orals) {
       const obs = s.obs[a] || {}; const c = compte(av, s.materia, a);
       c.sessions += 1;
       for (const [id, , tipus] of valids) {
-        const v = Number(obs[id]) || 0;
+        const v = Number(obs[id]) || 0; (c.punts[id] = c.punts[id] || []).push(tipus === 'escala' ? (v || 2) - 2 : v ? -1 : 0);
         suma(c, id, tipus === 'escala' ? E.escala[v || 2] : tipus === 'compta' ? Math.max(E.incidencia, E.net - v * E.resta) : v ? E.incidencia : E.net);
       }
     }
@@ -661,6 +668,7 @@ function calculaNotes_(cfg, alumnes, materies, matricules, sessions, orals) {
     return {
       clau: `${av}|${m.id}`, av, pestanya, materia: m, titol: `${m.nom} · ${av + 1}a avaluació`, ids: grup.map((a) => a.id),
       escrites: grup.map((a) => { const c = comptes[`${av}|${m.id}|${a.id}`]; return c ? c.escrites.sort((x, y) => x[0].localeCompare(y[0])).map((x) => x[1]) : []; }),
+      evolucio: grup.map((a) => { const c = comptes[`${av}|${m.id}|${a.id}`]; return c ? Object.keys(c.punts).map((id) => [id, evolucio_(c.punts[id])]).filter((x) => x[1]) : []; }),
       poques: grup.map((a) => { const c = comptes[`${av}|${m.id}|${a.id}`]; return ASPECTES.slice(0, AULA).map((x) => x[0]).filter((id) => !c || (c.valors[id] || []).length < MINIM_SESSIONS); }),
       files: grup.map((a) => {
         const c = comptes[`${av}|${m.id}|${a.id}`] || { sessions: 0, absencies: 0, orals: 0, valors: {} };
@@ -735,6 +743,15 @@ function codis_(t) {
   return Object.fromEntries(ids.map((id, i) => [id, `${prefixCodi_(t)}-${String(i + 1).padStart(2, '0')}`]));
 }
 
+/** La mateixa regla que `evolucio` a js/domini.js: compara la primera meitat de les sessions amb la segona. */
+function evolucio_(punts) {
+  const m = Math.floor(punts.length / 2); if (punts.length < MINIM_EVOLUCIO) return 0;
+  const suma = (l) => l.reduce((x, y) => x + y, 0); const canvi = suma(punts.slice(-m)) - suma(punts.slice(0, m));
+  const mitjana = suma(punts) / punts.length; const variacio = Math.sqrt(suma(punts.map((x) => (x - mitjana) ** 2)));
+  return Math.abs(canvi) >= Math.max(3, m * 0.25, variacio * 2.4) ? Math.sign(canvi) : 0;
+}
+const textEvolucio_ = (l) => [[1, 'millora'], [-1, 'empitjora']].map(([signe, verb]) => [verb, l.filter((x) => x[1] === signe).map(([id]) => ASPECTES.find((a) => a[0] === id)[1])]).filter((x) => x[1].length).map(([verb, noms]) => `${verb}: ${noms.join(', ')}`).join('; ');
+
 /** Les notes d'un alumne que es poden passar a la IA, en l'ordre d'ASPECTES: sense les d'aula que surten de massa poques sessions. */
 const notesIA_ = (t, i) => ASPECTES.map(([id], j) => (t.poques[i].includes(id) ? '' : t.files[i][j + 3]));
 const prouDades_ = (t, i) => notesIA_(t, i).some((v) => v !== '');
@@ -743,17 +760,18 @@ const prouDades_ = (t, i) => notesIA_(t, i).some((v) => v !== '');
 function textIA_(t, criteris, alumnat) {
   const num = (v) => (v === '' ? '–' : typeof v === 'number' && v % 1 ? v.toFixed(1).replace('.', ',') : String(v));
   const per = Object.fromEntries(alumnat.map((a) => [a.id, a])); const codis = codis_(t); const article = (id) => (per[id] && ['el', 'la'].includes(per[id].article) ? per[id].article : '');
-  const tots = t.files.map((f, i) => ({ f: notesIA_(t, i), id: t.ids[i], nom: f[0].trim(), escrites: t.escrites[i], prou: prouDades_(t, i) })); const amb = tots.filter((x) => x.prou);
+  const tots = t.files.map((f, i) => ({ f: notesIA_(t, i), id: t.ids[i], nom: f[0].trim(), escrites: t.escrites[i], evolucio: textEvolucio_(t.evolucio[i]), prou: prouDades_(t, i) })); const amb = tots.filter((x) => x.prou);
   // Les columnes sense cap dada en tot el grup només farien nosa.
   const columnes = ASPECTES.map((a, j) => ({ a, j })).filter(({ j }) => amb.some(({ f }) => f[j] !== ''));
-  const ratlla = (l) => `| ${l.join(' | ')} |`; const cap = ['Codi', 'Article'].concat(columnes.map(({ a }) => a[1])); const fila = criteris.de(t.materia.id);
-  const taula = [ratlla(cap), ratlla(cap.map(() => '---'))].concat(amb.map(({ f, id }) => ratlla([codis[id], article(id) || '–'].concat(columnes.map(({ j }) => num(f[j]))))));
+  const evoluciona = amb.some((x) => x.evolucio);
+  const ratlla = (l) => `| ${l.join(' | ')} |`; const cap = ['Codi', 'Article'].concat(columnes.map(({ a }) => a[1]), evoluciona ? ['Evolució'] : []); const fila = criteris.de(t.materia.id);
+  const taula = [ratlla(cap), ratlla(cap.map(() => '---'))].concat(amb.map(({ f, id, evolucio }) => ratlla([codis[id], article(id) || '–'].concat(columnes.map(({ j }) => num(f[j])), evoluciona ? [evolucio || '–'] : []))));
   const escrites = amb.filter((x) => x.escrites.length).map((x) => `- ${codis[x.id]}: ${x.escrites.map((e) => amagaNoms_(e, alumnat, x.id)).join(' / ')}`); const exemple = amb.length ? codis[amb[0].id] : '';
   return {
     clau: t.clau, materia: t.materia.nom, av: t.av + 1, alumnes: amb.length, sense: tots.filter((x) => !amb.includes(x)).map((x) => x.nom), senseArticle: amb.filter((x) => !article(x.id)).length,
     valoro: Boolean(fila[2]), treballat: fila[3 + t.av], escrites: escrites.length ? `NOTES DEL DOCENT\nObservacions preses a classe. Aprofita-les per personalitzar, sense copiar-les.\n${escrites.join('\n')}\n\n` : '',
     abans: `Escriu l’observació del butlletí de cada alumne de ${t.titol.replace(' · ', ' (')}).\n\nNORMES\n${criteris.normes}\n\n${fila[2] ? `QUÈ ES VALORA EN AQUESTA MATÈRIA\n${fila[2]}\n\n` : ''}`,
-    mig: `COM ES LLEGEIXEN LES NOTES\nVan de l’1 al 4: 1 és no assolit, 2 assolit satisfactori, 3 assolit notable i 4 assolit excel·lent. Cada nota és la mitjana de l’avaluació. Un guió vol dir que no hi ha prou dades: no en parlis.\n${columnes.map(({ a }) => `- ${a[1]}: ${a[3]}.`).join('\n')}\n\nNOTES\n${taula.join('\n')}\n\n`,
+    mig: `COM ES LLEGEIXEN LES NOTES\nVan de l’1 al 4: 1 és no assolit, 2 assolit satisfactori, 3 assolit notable i 4 assolit excel·lent. Cada nota és la mitjana de l’avaluació. Un guió vol dir que no hi ha prou dades: no en parlis.\n${columnes.map(({ a }) => `- ${a[1]}: ${a[3]}.`).join('\n')}${evoluciona ? '\n- Evolució: què ha canviat clarament entre la primera meitat de l’avaluació i la segona. Digues-ho: reconeix la millora o, si empitjora, anima a recuperar la constància del principi. Amb un guió, no parlis d’evolució.' : ''}\n\nNOTES\n${taula.join('\n')}\n\n`,
     resposta: `RESPOSTA\n- Una línia per alumne, en el mateix ordre: el codi tal com surt a la taula, dos punts i l’observació.\n- No saps com es diuen. Quan hagis d’anomenar l’alumne, escriu {nom}, sense article: el nom s’hi posarà després. Per exemple: «${exemple}: {nom} treballa amb constància. A {nom} li convé…».\n- L’article (el, la) t’indica el gènere. Si hi ha un guió, evita les paraules que en marquin.\n- No hi afegeixis res més: ni títols, ni comentaris, ni format.`,
   };
 }

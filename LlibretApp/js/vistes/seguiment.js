@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Seguiment i comentaris: taula del grup, fitxa de l'alumne i esborrany per al butlletí.
 import { ara, desa, estat, meu, prefereix } from '../magatzem.js';
-import { alumnesDe, ASPECTES_ORAL, CRITERI, CRITERIS, dataCurta, dataISO, normalitza, resumAlumne, textMarca, textNivellOral, trimestreDe } from '../domini.js';
+import { alumnesDe, ASPECTES_ORAL, CRITERI, CRITERIS, dataCurta, dataISO, normalitza, notesGrup, resumAlumne, textMarca, textNivellOral, trimestreDe } from '../domini.js';
 import { bancDeFrases, NIVELLS, redacta } from '../comentaris.js';
 import { indicador, pinta as repinta, ves } from '../app.js';
 import { avisa, confirma, copia, el, html, icona } from '../ui.js';
@@ -98,22 +98,35 @@ function xifres(r) {
   return html`<div class="xifres">${CRITERIS.map((c) => {
     const n = r.nivells[c.id]; const x = r.criteris[c.id];
     const dada = !x.sessions ? 'sense dades' : c.tipus === 'escala' ? (x.avall || x.amunt ? [x.avall && `−${x.avall}`, x.amunt && `+${x.amunt}`].filter(Boolean).join(' · ') : 'sempre bé') : c.tipus === 'compta' ? plural(x.suma, 'avís', 'avisos') : `${x.cops} de ${x.sessions}`;
-    return html`<div class="xifra ${n ? `t${n}` : ''}" title="${explica(c.id, x)}">${icona(c.icona)}<b>${c.nom}</b><span>${dada}</span><em>${n ? NIVELLS[n] : 'Poques dades'}</em></div>`;
+    const e = r.evolucio[c.id]; const tendencia = e ? html`<i class="tendencia ${e > 0 ? 'puja' : 'baixa'}" role="img" aria-label="${e > 0 ? 'Millora' : 'Empitjora'}">${icona(e > 0 ? 'trending-up' : 'trending-down')}</i>` : '';
+    return html`<div class="xifra ${n ? `t${n}` : ''}" title="${explica(c.id, x)}${e ? ` · ${e > 0 ? 'millora' : 'empitjora'} a la segona meitat de l’avaluació` : ''}">${icona(c.icona)}<b>${c.nom}${tendencia}</b><span>${dada}</span><em>${n ? NIVELLS[n] : 'Poques dades'}</em></div>`;
   })}
   <div class="xifra ${tonOral(r)}">${icona('presentation')}<b>Orals</b><span>${r.orals.length ? plural(r.orals.length, 'exposició', 'exposicions') : 'cap'}</span><em>${nivellOralText(r)}</em></div></div>`;
 }
 
 const codi = (id) => estat.materies.find((m) => m.id === id)?.curt || id;
 
-function historial(r) {
+const rutaDe = (h) => (h.oral ? `oral/${h.oral.id}` : `aula/${h.sessio.data}/${h.sessio.inici}/${h.sessio.materia}`);
+const quanVa = (h) => { const d = h.sessio || h.oral; return html`<a href="#/${rutaDe(h)}"><time>${dataCurta(d.data)}</time><small>${codi(d.materia)}</small></a>`; };
+
+/** Les notes escrites, a dalt de tot: són el que més personalitza el comentari. */
+const notesEscrites = (notes, text) => notes.map((n) => html`<li class="escrita">${quanVa(n)}<div><q>${n.text}</q>${text.includes(n.text.trim()) ? html`<small class="ja-hi-es">${icona('check')} Al comentari</small>` : html`<button class="boto suau xic" data-f="insereix" data-t="${n.text}">Afegeix al comentari</button>`}</div></li>`);
+
+/** El que s'ha escrit de tot el grup, mentre no hi ha cap alumne triat. */
+function notesDelGrup() {
+  const l = notesGrup(estat, { materies: totes() ? null : new Set([materia.id]), trimestre });
+  return l.length ? html`<div class="notes-grup"><h3>Notes del grup</h3><ol class="historial">${l.map((n) => html`<li>${quanVa(n)}<div>${n.oral?.grup ? html`<b>Oral, grup ${n.oral.grup}</b>` : ''}<q>${n.text}</q></div></li>`)}</ol></div>` : '';
+}
+
+function historial(r, text) {
   if (!r.historial.length) return html`<p class="petit-text">Encara no hi ha cap marca en aquesta avaluació.</p>`;
-  return html`<ol class="historial">${r.historial.map((h) => {
-    const d = h.sessio || h.oral;
+  // Una sessió on només hi ha una nota ja surt a dalt.
+  const passat = r.historial.filter((h) => h.tipus !== 'sessio' || Object.keys(h.obs).some((k) => k !== 'nota'));
+  return html`<ol class="historial">${notesEscrites(r.notes, text)}${passat.map((h) => {
     const cos = h.tipus === 'absent' ? 'Absent' : h.tipus === 'oral'
       ? html`<b>Oral${h.oral.grup ? ` (grup ${h.oral.grup})` : ''}${h.oral.tema ? `: ${h.oral.tema}` : ''}</b> · ${ASPECTES_ORAL.filter((a) => h.valors[a.id]).map((a) => `${a.nom} ${textNivellOral(h.valors[a.id])}`).join(' · ') || 'Per avaluar'}`
       : Object.entries(h.obs).filter(([k]) => k !== 'nota').map(([k, v]) => textMarca(k, v)).join(' · ');
-    const nota = h.obs?.nota || h.nota;
-    return html`<li><a href="#/${h.oral ? `oral/${h.oral.id}` : `aula/${d.data}/${d.inici}/${d.materia}`}"><time>${dataCurta(d.data)}</time><small>${codi(d.materia)}</small></a><div>${cos}${nota ? html`<q>${nota}</q><button class="boto suau xic" data-f="insereix" data-t="${nota}">Afegeix al comentari</button>` : ''}</div></li>`;
+    return html`<li>${quanVa(h)}<div>${cos}</div></li>`;
   })}</ol>`;
 }
 
@@ -131,7 +144,7 @@ function panell(a, alumnes) {
       <div class="fila-botons esquerra"><button class="boto suau" data-f="proposa">${icona('sparkles')} ${c?.text ? 'Una altra versió' : 'Proposa un esborrany'}</button>
         <button class="boto suau" data-f="copia" ${c?.text ? '' : html`disabled`}>${icona('copy')} Copia</button>
         <button class="boto ${c?.revisat ? 'be' : 'ple'}" data-f="revisat" aria-pressed="${c?.revisat ? 'true' : 'false'}" ${c?.text ? '' : html`disabled`}>${icona('check')} ${c?.revisat ? 'Revisat' : 'Dona’l per bo'}</button></div></div>
-    <div class="passat"><h3>Què ha passat</h3>${historial(r)}<div class="passat-peu nomes-petit"></div></div></section>`;
+    <div class="passat"><h3>Què ha passat</h3>${historial(r, c?.text || '')}<div class="passat-peu nomes-petit"></div></div></section>`;
 }
 
 export function pinta() {
@@ -148,7 +161,7 @@ export function pinta() {
         <span class="petit-text">${revisats} de ${alumnes.length} revisats</span>${pagines(alumnes)}<span class="nomes-petit">${indicador()}</span></div></header>
       <div class="taula-marc" data-rodola="taula">${taula(alumnes)}</div>
       <p class="llegenda"><span class="t4">Molt bé</span><span class="t3">Bé</span><span class="t2">Irregular</span><span class="t1">Cal millorar</span><span>Sense color: menys de 3 sessions</span></p></section>
-    ${a ? panell(a, alumnes) : html`<section class="panell carta buit nomes-gran">${icona('users')}<h2>Tria un alumne</h2><p>Hi veuràs què ha passat a cada sessió i hi podràs redactar el comentari.</p></section>`}
+    ${a ? panell(a, alumnes) : html`<section class="panell carta buit nomes-gran"><div class="tria-alumne">${icona('users')}<h2>Tria un alumne</h2><p>Hi veuràs què ha passat a cada sessió i hi podràs redactar el comentari.</p></div>${notesDelGrup()}</section>`}
   </div>`;
 }
 
@@ -179,7 +192,7 @@ export const accions = {
   },
   copia: () => copia(comentari(alumneId).text, 'Comentari copiat'),
   revisat: () => { desaComentari(alumneId, { revisat: !comentari(alumneId).revisat }); repinta(); },
-  insereix: ({ t }) => { const text = comentari(alumneId)?.text || ''; desaComentari(alumneId, { text: `${text}${text ? ' ' : ''}${t}${/[.!?…]$/.test(t) ? '' : '.'}`, revisat: false }); repinta(); avisa('Nota afegida al final del comentari'); },
+  insereix: ({ t }) => { const text = comentari(alumneId)?.text || ''; desaComentari(alumneId, { text: `${text}${text ? ' ' : ''}${t.trim()}${/[.!?…]$/.test(t.trim()) ? '' : '.'}`, revisat: false }); repinta(); avisa('Nota afegida al final del comentari'); },
   proposaTots: () => {
     let n = 0; let sense = 0;
     for (const a of grup()) { if (comentari(a.id)?.text) continue; const p = proposta(a); if (p.text) { desaComentari(a.id, { text: p.text }); n++; } else sense++; }

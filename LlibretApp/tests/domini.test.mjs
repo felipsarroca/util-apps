@@ -151,3 +151,24 @@ test('orals: qui no ha exposat no rep la nota del grup, tret que encara no s’h
   assert.equal(d.resumAlumne(estat({ orals: { o } }), 'b').orals.length, 1);
   r = d.resumAlumne(estat({ orals: { o: { ...o, alumnes: { a: { ...d.ORAL_BUIT }, b: { ...d.ORAL_BUIT } } } } }), 'a'); assert.equal(r.notaOral, 4);
 });
+
+test('evolució: només quan el canvi és clar i hi ha prou sessions', () => {
+  const l = (...x) => x.flatMap(([v, n]) => Array(n).fill(v));
+  assert.equal(d.evolucio(l([-1, 4], [0, 4])), 1); assert.equal(d.evolucio(l([1, 6], [-1, 6])), -1); assert.equal(d.evolucio(l([-1, 5], [0, 1], [0, 5])), 1);
+  assert.equal(d.evolucio(l([-1, 3], [1, 4])), 0); // poques sessions
+  assert.equal(d.evolucio(l([-1, 2], [0, 10])), 0); assert.equal(d.evolucio([-1, 1, -1, 1, 1, -1, 1, 1, -1, 1]), 0); assert.equal(d.evolucio(l([0, 30])), 0); assert.equal(d.evolucio([]), 0);
+});
+
+test('evolució: surt al resum en ordre de data i al comentari, amb un consell si empitjora', () => {
+  const dies = Array.from({ length: 10 }, (_, i) => `2026-12-${String(i + 7).padStart(2, '0')}`);
+  const fes = (f) => amb(...dies.map((x, i) => ({ ...d.novaSessio(classe(x), '3soc'), tancada: true, obs: f(i) ? { b: { treball: f(i) } } : {} })).reverse());
+  let r = d.resumAlumne(fes((i) => (i < 5 ? 1 : 3)), 'b'); assert.equal(r.evolucio.treball, 1); assert.equal(r.evolucio.material, 0); assert.match(redacta(estat().alumnes[1], r).text, /ritme de treball|més constància/);
+  r = d.resumAlumne(fes((i) => (i < 5 ? 3 : 0)), 'b'); assert.equal(r.evolucio.treball, -1); const t = redacta(estat().alumnes[1], r).text;
+  assert.match(t, /Darrerament treballa amb menys constància/); assert.match(t, /Li convé/); assert.doesNotMatch(t, /Enhorabona|Val la pena/);
+});
+
+test('notes del grup: de sessions i d’orals, per matèria i avaluació', () => {
+  const s = (data, x) => ({ ...d.novaSessio(classe(data), '3soc'), ...x }); const e = amb(s('2026-12-14', { nota: 'A' }), s('2026-12-15'), s('2026-11-10', { nota: 'B' }), { ...s('2026-12-16', { nota: 'C' }), id: 'x', materia: 'alfa' });
+  e.orals = { o: { id: 'o', data: '2026-12-17', materia: '3soc', nota: 'D', alumnes: {} } };
+  assert.deepEqual(d.notesGrup(e, { materies: new Set(['3soc']), trimestre: 2 }).map((n) => n.text), ['D', 'A']); assert.equal(d.notesGrup(e).length, 4);
+});
