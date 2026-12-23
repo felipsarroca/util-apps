@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Registre ràpid: es tria una eina (a baix) i es toquen els alumnes.
 import { ara, desa, estat, meu, prefereix } from '../magatzem.js';
-import { alumnesDe, classesDelDia, CRITERI, CRITERIS, dataISO, dataLlarga, esObservat, idSessio, IDS_CRITERIS, nombreMarques, normalitza, novaSessio, posaMarca, seguentValor, textMarca } from '../domini.js';
+import { alumnesDe, altraClasseAra, classesDelDia, CRITERI, CRITERIS, dataISO, dataLlarga, esObservat, idSessio, IDS_CRITERIS, nombreMarques, nomsCurts, novaSessio, posaMarca, seguentValor, textMarca } from '../domini.js';
 import { indicador, pinta as repinta, ves } from '../app.js';
-import { avisa, confirma, el, html, icona, obreFull } from '../ui.js';
+import { amagaAvis, avisa, confirma, el, html, icona, obreFull } from '../ui.js';
 
 const EINES = [...CRITERIS,
   { id: 'destaca', curt: 'Destaca', icona: 'star', pista: 'Toca qui destaca avui' },
@@ -34,12 +34,6 @@ export function arriba() {
   alumnes = alumnesDe(estat, materia.id, meu.preferencies.ordre);
 }
 
-/** Nom curt: amb inicial del cognom només si a la classe n'hi ha dos d'iguals. */
-function nomsCurts() {
-  const cops = {}; for (const a of alumnes) { const n = normalitza(a.nom); cops[n] = (cops[n] || 0) + 1; }
-  return (a) => (cops[normalitza(a.nom)] > 1 ? `${a.nom} ${a.cognoms[0]}.` : a.nom);
-}
-
 function signes(o) {
   return [...CRITERIS, EINA.destaca].filter((c) => o[c.id]).map((c) => {
     const v = o[c.id];
@@ -48,14 +42,14 @@ function signes(o) {
   });
 }
 
-function targeta(a, nom) {
+function targeta(a, noms) {
   const o = sessio.obs[a.id] || {}; const absent = sessio.absents.includes(a.id); const fora = !esObservat(sessio, a.id) && !absent;
   const v = eina === 'absent' ? absent : o[eina];
   const marcat = eina !== 'nota' && v ? (eina === 'destaca' ? 'or' : CRITERI[eina]?.tipus === 'escala' ? (v === 3 ? 'amunt' : 'avall') : eina === 'absent' ? '' : 'toc') : '';
   const s = signes(o);
   const lectura = [absent && 'absent', fora && 'no observat', ...Object.entries(o).map(([k, x]) => textMarca(k, x))].filter(Boolean).join(', ');
   return html`<button class="alumne ${marcat} ${absent ? 'absent' : ''} ${fora ? 'fora' : ''}" data-f="toca" data-id="${a.id}" aria-label="${a.nom} ${a.cognoms}${lectura ? `: ${lectura}` : ''}">
-    <span class="alumne-nom">${nom(a)}${o.nota ? html`<i class="punt-nota"></i>` : ''}</span>
+    <span class="alumne-nom">${noms[a.id]}${o.nota ? html`<i class="punt-nota"></i>` : ''}</span>
     <span class="alumne-sota">${absent ? 'Absent' : s.length ? s : a.cognoms}</span></button>`;
 }
 
@@ -65,11 +59,18 @@ function resumObservacio() {
   const n = sessio.criteris.length;
   if (n === IDS_CRITERIS.length && !sessio.abast) return 'Tots els criteris';
   const que = n === IDS_CRITERIS.length ? 'Tot' : n === 1 ? CRITERI[sessio.criteris[0]].nom : `${n} criteris`;
-  return `${que} · ${sessio.abast ? `${sessio.abast.length} alumnes` : 'tot el grup'}`;
+  return `${que} · ${sessio.abast ? (sessio.abast.length === 1 ? '1 alumne' : `${sessio.abast.length} alumnes`) : 'tot el grup'}`;
 }
 
+/** Si l'hora d'aquesta sessió ja ha passat i ara toca una altra classe, ho diu al lloc de la pista. */
+function filaPista() {
+  const c = altraClasseAra(estat, ara(), sessio);
+  return html`${c ? html`<a class="ara-tens" href="#/${c.materia ? `aula/${c.data}/${c.inici}/${c.materia.id}` : 'avui'}">${icona('clock')}<span>Ara tens <b>${c.materia?.curt || c.titol}</b></span>${icona('chevron-right')}</a>` : html`<span>${pista()}</span>`}${eina === 'nota' ? '' : html`<button data-f="tothom">Tothom</button>`}`;
+}
+export function rellotge() { const p = el('.aula .pista'); if (p && sessio) p.innerHTML = filaPista(); }
+
 export function pinta() {
-  const nom = nomsCurts(); const avui = sessio.data === dataISO(ara());
+  const noms = nomsCurts(alumnes); const avui = sessio.data === dataISO(ara());
   return html`<div class="aula" style="--mat:${materia.color}">
     <header class="aula-cap">
       <a class="rodo clar" href="#/avui/${avui ? '' : sessio.data}" aria-label="Torna a les classes del dia">${icona('chevron-left')}</a>
@@ -83,22 +84,23 @@ export function pinta() {
       <button class="observo ${sessio.nota ? 'plena' : ''}" data-f="notaGrup">${icona('notebook-pen')}<span>${sessio.nota ? 'Nota del grup' : 'Nota de grup'}</span></button>
       <a class="observo" href="#/oral/nou/${materia.id}/${sessio.data}" aria-label="Exposicions orals: marca un grup">${icona('presentation')}<span>Orals</span></a>
     </div>
-    <div class="alumnes ${alumnes.length > 27 ? 'molts' : ''}" data-rodola="alumnes" data-n="${alumnes.length}">${alumnes.map((a) => targeta(a, nom))}
+    <div class="alumnes ${alumnes.length > 27 ? 'molts' : ''}" data-rodola="alumnes" data-n="${alumnes.length}">${alumnes.map((a) => targeta(a, noms))}
       ${alumnes.length ? '' : html`<p class="buit">Aquesta matèria encara no té alumnat.</p>`}</div>
-    <div class="eines-zona"><p class="pista"><span>${pista()}</span>${eina === 'nota' ? '' : html`<button data-f="tothom">Tothom</button>`}</p>
+    <div class="eines-zona"><p class="pista">${filaPista()}</p>
       <div class="eines" role="toolbar" aria-label="Què vols marcar">${EINES.map((e) => html`<button class="eina ${e.id === eina ? 'triada' : ''} ${CRITERI[e.id] && !sessio.criteris.includes(e.id) ? 'apagada' : ''}" data-f="eina" data-id="${e.id}" aria-pressed="${e.id === eina ? 'true' : 'false'}">${icona(e.icona)}<span>${e.curt}</span></button>`)}</div></div>
   </div>`;
 }
 
 function guarda(nova, { recorda = true } = {}) {
-  if (recorda) { passat.push(sessio); if (passat.length > 60) passat.shift(); }
+  // Un «Desfés» que encara es veiés a l'avís ja no seria el de l'última acció.
+  if (recorda) { passat.push(sessio); if (passat.length > 60) passat.shift(); amagaAvis(); }
   sessio = nova;
   desa('sessio', sessio.id, sessio); sessio = estat.sessions[sessio.id];
 }
 
 function refrescaAlumne(id) {
   const vell = el(`.alumne[data-id="${CSS.escape(id)}"]`); if (!vell) return;
-  vell.outerHTML = targeta(alumnes.find((a) => a.id === id), nomsCurts());
+  vell.outerHTML = targeta(alumnes.find((a) => a.id === id), nomsCurts(alumnes));
   el('[data-f=desfes]').disabled = !passat.length;
 }
 
@@ -107,16 +109,19 @@ const ambCriteri = (s, clau) => (CRITERI[clau] && !s.criteris.includes(clau) ? {
 
 function alternaAbsent(s, id) {
   if (s.absents.includes(id)) return { ...s, absents: s.absents.filter((x) => x !== id) };
-  const obs = { ...s.obs }; delete obs[id];
+  // Les marques d'un absent no tenen sentit; la nota escrita, sí.
+  const obs = { ...s.obs }; const nota = obs[id]?.nota; if (nota) obs[id] = { nota }; else delete obs[id];
   return { ...s, absents: [...s.absents, id], obs };
 }
 
+/** Amb «Només alguns», qui rep una marca o una nota passa a ser dels observats. */
+const incorpora = (s, id) => (s.abast && !s.abast.includes(id) ? { ...s, abast: [...s.abast, id] } : s);
+/** Qui rep una marca és a classe, i el criteri s'observa. */
+const aPunt = (s, id, clau) => ambCriteri(incorpora(s.absents.includes(id) ? alternaAbsent(s, id) : s, id), clau);
+
 function aplica(s, id, clau) {
   if (clau === 'absent') return alternaAbsent(s, id);
-  let n = s;
-  if (n.absents.includes(id)) n = alternaAbsent(n, id);
-  if (n.abast && !n.abast.includes(id)) n = { ...n, abast: [...n.abast, id] };
-  n = ambCriteri(n, clau);
+  const n = aPunt(s, id, clau);
   return posaMarca(n, id, clau, seguentValor(clau, n.obs[id]?.[clau]));
 }
 
@@ -134,24 +139,28 @@ function fitxa(id) {
       <div class="fila-botons"><a class="boto suau" href="#/seguiment/${materia.id}/${id}">Veure’n el seguiment</a><button class="boto ple" data-f="_tanca">Fet</button></div>`,
     accions: {
       si: ({ c }) => { canvia(aplica(sessio, id, c)); f.pinta(); },
-      avis: ({ d }) => { const n = Math.max(0, (o().avisos || 0) + Number(d)); canvia(posaMarca(ambCriteri(sessio, 'avisos'), id, 'avisos', n)); f.pinta(); },
-      escala: ({ c, v }) => { canvia(posaMarca(ambCriteri(sessio, c), id, c, Number(v))); f.pinta(); },
+      avis: ({ d }) => { const n = Math.max(0, (o().avisos || 0) + Number(d)); canvia(posaMarca(aPunt(sessio, id, 'avisos'), id, 'avisos', n)); f.pinta(); },
+      escala: ({ c, v }) => { canvia(posaMarca(aPunt(sessio, id, c), id, c, Number(v))); f.pinta(); },
       absent: () => { canvia(alternaAbsent(sessio, id)); f.pinta(); },
-      nota: (_, t) => canvia(posaMarca(sessio, id, 'nota', t.value.trimStart())),
+      nota: (_, t) => { const text = t.value.trimStart(); canvia(posaMarca(text && !sessio.absents.includes(id) ? incorpora(sessio, id) : sessio, id, 'nota', text)); },
     },
     enTancar: () => { if (el('.aula')) repinta(); },
   });
 }
 
+/** Què i qui s'observa. Fins que no hi ha cap marca, la sessió no es desa. */
+function canviaObservacio(canvis) { const nova = { ...sessio, ...canvis }; if (estat.sessions[sessio.id]) guarda(nova); else sessio = nova; }
+
 export const accions = {
   eina: ({ id }) => { eina = id; repinta(); },
   toca: ({ id }) => {
     if (eina === 'nota') { fitxa(id); return; }
-    const abans = sessio.criteris.length;
+    const abans = resumObservacio();
     guarda(aplica(sessio, id, eina)); navigator.vibrate?.(12);
-    if (sessio.criteris.length !== abans) repinta(); else refrescaAlumne(id);
+    if (resumObservacio() !== abans) repinta(); else refrescaAlumne(id);
   },
-  desfes: () => { const s = passat.pop(); if (!s) return; guarda(s, { recorda: false }); repinta(); },
+  // La nota del grup i el tancament no són marques: es queden com estan.
+  desfes: () => { const s = passat.pop(); if (!s) return; guarda({ ...s, abast: s.abast?.length ? s.abast : null, nota: sessio.nota, tancada: sessio.tancada }, { recorda: false }); repinta(); },
   tothom: () => {
     const llista = alumnes.filter((a) => (eina === 'absent' ? true : esObservat(sessio, a.id)));
     const te = (a) => (eina === 'absent' ? sessio.absents.includes(a.id) : sessio.obs[a.id]?.[eina]);
@@ -162,12 +171,12 @@ export const accions = {
     avisa(tots ? 'Marques tretes a tothom' : `${EINA[eina].curt}: marcat a tothom`, { accio: 'Desfés', enAccio: () => accions.desfes() });
   },
   observo: () => {
-    const nom = nomsCurts();
+    const noms = nomsCurts(alumnes);
     const f = obreFull({
       titol: 'Què observes avui?', sub: 'El que no marquis d’aquests criteris quedarà com a «bé» quan tanquis la sessió.',
       cos: () => html`<div class="xips">${CRITERIS.map((c) => html`<button class="xip ${sessio.criteris.includes(c.id) ? 'triat' : ''}" data-f="criteri" data-id="${c.id}" aria-pressed="${sessio.criteris.includes(c.id) ? 'true' : 'false'}">${icona(c.icona)}${c.nom}</button>`)}</div>
         <h3>Qui observes?</h3><div class="segments ample"><button class="${sessio.abast ? '' : 'neutre'}" data-f="tots">Tot el grup</button><button class="${sessio.abast ? 'neutre' : ''}" data-f="alguns">Només alguns</button></div>
-        ${sessio.abast ? html`<p class="petit-text">Tria’ls: la resta no comptarà ni a favor ni en contra.</p><div class="xips noms">${alumnes.map((a) => html`<button class="xip ${sessio.abast.includes(a.id) ? 'triat' : ''}" data-f="alumne" data-id="${a.id}">${nom(a)}</button>`)}</div>` : ''}
+        ${sessio.abast ? html`<p class="petit-text">Tria’ls: la resta no comptarà ni a favor ni en contra.</p><div class="xips noms">${alumnes.map((a) => html`<button class="xip ${sessio.abast.includes(a.id) ? 'triat' : ''}" data-f="alumne" data-id="${a.id}">${noms[a.id]}</button>`)}</div>` : ''}
         ${estat.sessions[sessio.id] ? html`<button class="boto fantasma perill-text" data-f="esborra">${icona('trash-2')} Esborra aquesta sessió</button>` : ''}`,
       accions: {
         criteri: ({ id }) => {
@@ -175,18 +184,16 @@ export const accions = {
           if (te && sessio.criteris.length === 1) { avisa('Cal observar almenys un criteri'); return; }
           if (te && Object.values(sessio.obs).some((x) => x[id])) { avisa('Ja hi ha marques d’aquest criteri: treu-les abans'); return; }
           const criteris = IDS_CRITERIS.filter((c) => (c === id ? !te : sessio.criteris.includes(c)));
-          sessio = { ...sessio, criteris };
+          canviaObservacio({ criteris });
           prefereix('criteris', { ...meu.preferencies.criteris, [materia.id]: criteris });
-          if (estat.sessions[sessio.id]) guarda(sessio, { recorda: false });
           f.pinta();
         },
-        tots: () => { sessio = { ...sessio, abast: null }; if (estat.sessions[sessio.id]) guarda(sessio, { recorda: false }); f.pinta(); },
-        alguns: () => { if (!sessio.abast) sessio = { ...sessio, abast: Object.keys(sessio.obs) }; f.pinta(); },
+        tots: () => { canviaObservacio({ abast: null }); f.pinta(); },
+        alguns: () => { if (!sessio.abast) sessio = { ...sessio, abast: Object.keys(sessio.obs).filter((id) => !sessio.absents.includes(id)) }; f.pinta(); },
         alumne: ({ id }) => {
           const te = sessio.abast.includes(id);
           if (te && sessio.obs[id]) { avisa('Ja té marques en aquesta sessió'); return; }
-          sessio = { ...sessio, abast: te ? sessio.abast.filter((x) => x !== id) : [...sessio.abast, id] };
-          if (estat.sessions[sessio.id]) guarda(sessio, { recorda: false }); f.pinta();
+          canviaObservacio({ abast: te ? sessio.abast.filter((x) => x !== id) : [...sessio.abast, id] }); f.pinta();
         },
         esborra: async () => {
           f.tanca();

@@ -13,6 +13,8 @@ function apunt(op) {
 }
 const sessio = (x = {}) => ({ id: '2026-12-14_0800_3soc', data: '2026-12-14', inici: '08:00', fi: '09:00', materia: '3soc', criteris: ['ordinador', 'treball'], abast: null, absents: ['a2'], obs: { a1: { ordinador: 1, treball: 3, nota: 'Ha ajudat' } }, nota: '', tancada: true, modificat: 1000, ...x });
 const canvi = (tipus, doc, id = doc.id) => ({ canvis: [{ tipus, id, quan: doc?.modificat, doc }] });
+/** La mateixa sessió tres dies: el mínim perquè la IA en rebi les notes. */
+const tresDies = (doc) => ({ canvis: [14, 15, 16].map((dia, i) => ({ tipus: 'sessio', id: `${doc.id}_${i}`, quan: doc.modificat, doc: { ...doc, id: `${doc.id}_${i}`, data: `2026-12-${dia}` } })) });
 
 test('sense clau no surt cap dada', () => {
   const g = apunt();
@@ -162,7 +164,7 @@ const obre = (g, p) => { g.obert = g.llibre.getSheetByName(p); g.f.mostraTextIA(
 
 test('text per a la IA: criteris de la matèria i cap nom, només amb qui té dades', () => {
   const g = apunt(); obre(g, 'Config'); assert.match(g.alerta, /pestanya de notes/); assert.equal(g.quadre, undefined);
-  const s = sessio(); s.obs.a1.nota = 'L’Aina ha ajudat en Pau Vila i la feina de l’Aina Zurita i del Pau'; g.crida('desa', canvi('sessio', s)); let q = obre(g, '2a SOC3');
+  const s = sessio(); s.obs.a1.nota = 'L’Aina ha ajudat en Pau Vila i la feina de l’Aina Zurita i del Pau'; g.crida('desa', canvi('sessio', s)); assert.equal(obre(g, '2a SOC3').alumnes, 0); g.crida('desa', tresDies(s)); let q = obre(g, '2a SOC3');
   const tot = () => q.abans + q.mig + q.escrites + q.resposta;
   assert.equal(q.alumnes, 1); assert.deepEqual(q.sense, ['Pau V.']); assert.equal(q.senseArticle, 0); assert.equal(q.valoro, false);
   assert.match(tot(), /Socials 3r \(2a avaluació\)/); assert.match(tot(), /\| 2aSOC3-02 \| la \| 1 \| 4 \|/); assert.match(tot(), /1 és no assolit, 2 assolit satisfactori, 3 assolit notable i 4 assolit excel·lent/);
@@ -176,7 +178,7 @@ test('text per a la IA: criteris de la matèria i cap nom, només amb qui té da
 });
 
 test('resposta de la IA: cada observació va al seu alumne i els revisats no es toquen', () => {
-  const g = apunt(); g.crida('desa', canvi('sessio', sessio({ absents: [], obs: {} }))); obre(g, '2a SOC3');
+  const g = apunt(); g.crida('desa', tresDies(sessio({ absents: [], obs: {} }))); obre(g, '2a SOC3');
   const r = (t, desa) => JSON.parse(JSON.stringify(g.f.reparteixResposta_('1|3soc', t, desa))); const text = 'Aquí ho tens:\n\n**2aSOC3-02**: {nom} treballa bé. A la {nom} li convé parlar més.\n2aSOC3-01: Cal que {nom} porti el material.\n\nVols que en faci una versió més curta?';
   let x = r(text); assert.deepEqual(x.files.map((f) => [f.nom, f.text, f.estat]), [['Pau V.', 'Cal que Pau porti el material.', 'nou'], ['Aina Z.', 'L’Aina treballa bé. A l’Aina li convé parlar més.', 'nou']]);
   assert.equal(x.pendents, 2); assert.equal(x.desats, 0); assert.equal(g.files('Comentaris').length, 0);
@@ -225,4 +227,31 @@ test('pestanyes de notes: compten les mateixes sessions que l’app, i una falla
   }
   g.f.calculaNotes_ = () => { throw new Error('x'); };
   assert.ok(g.crida('desa', canvi('sessio', sessio({ id: 'nova' }))).ok); assert.ok(g.crida('tot').dades.sessions.nova);
+});
+
+test('alumnat nou: entra al grup el dia que s’importa i no hereta les sessions d’abans', () => {
+  const g = apunt(); const avui = g.f.Utilities.formatDate(new Date(), '', 'yyyy-MM-dd'); const nou = { id: 'a3', cognoms: 'Nou', nom: 'Roc', curs: '3', article: 'el' };
+  const importa = (l, m = MATERIES) => assert.ok(g.crida('importa', { alumnes: [...ALUMNES, nou], materies: m, matricules: { '3soc': l } }).ok); const altes = () => g.crida('tot').dades.altes;
+  assert.deepEqual(altes(), {}); importa(['a1', 'a2']); assert.deepEqual(altes(), {});
+  g.crida('desa', tresDies(sessio({ absents: [] }))); importa(['a1', 'a2', 'a3']); assert.deepEqual(altes(), { '3soc': { a3: avui } });
+  // Un full d'abans, sense el títol de la columna, també es completa.
+  assert.equal(g.llibre.getSheetByName('Matricules').d[0][3], 'des_de');
+  const files = (p) => notes(g, p).find((x) => x[0] === 'Roc N.');
+  g.llibre.getSheetByName('Matricules').d.find((x) => x[1] === 'a3')[3] = '16/12/2026'; assert.deepEqual(altes(), { '3soc': { a3: '2026-12-16' } });
+  g.f.actualitzaResums(); assert.equal(files('2a SOC3')[1], 1);
+  // Treure'l i tornar-lo a posar conserva la data; qui hi era des del principi, també.
+  importa(['a1']); importa(['a1', 'a2', 'a3']); assert.deepEqual(altes(), { '3soc': { a3: '2026-12-16' } });
+});
+
+test('text per a la IA: un aspecte amb menys de tres sessions no hi surt', () => {
+  const g = apunt(); g.crida('desa', tresDies(sessio({ absents: [], obs: {} }))); g.crida('desa', canvi('sessio', sessio({ absents: [], criteris: ['material'], obs: {} })));
+  let q = obre(g, '2a SOC3'); assert.match(q.mig, /\| Codi \| Article \| Ordinador \| Treball \|/); assert.equal(q.alumnes, 2);
+  g.crida('desa', canvi('sessio', sessio({ absents: ['a2'], criteris: ['material'], obs: {}, modificat: 2000 }))); for (const i of [1, 2]) g.crida('desa', canvi('sessio', sessio({ id: `m${i}`, absents: [], criteris: ['material'], obs: {} })));
+  q = obre(g, '2a SOC3'); assert.match(q.mig, /2aSOC3-01 \| – \| 4 \| – \| 3 \|/); assert.match(q.mig, /2aSOC3-02 \| la \| 4 \| 4 \| 3 \|/);
+});
+
+test('orals al full: qui no ha exposat no rep la nota del grup', () => {
+  const g = apunt(); const b = { preparacio: 0, continguts: 0, domini: 0, didactica: 0, nota: '' };
+  g.crida('desa', { canvis: [oral('o1', { disseny: 4, continguts: 4, alumnes: { a1: { ...b, domini: 3 }, a2: b } })] });
+  const f = (nom) => notes(g, '2a SOC3').find((x) => x[0] === nom); assert.equal(f('Aina Z.')[10], 4); assert.deepEqual(f('Pau V.').slice(10), ['', '', '', '', '', '']);
 });

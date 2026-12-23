@@ -34,6 +34,11 @@ export function notaOral(o, alumneId) {
   const fets = tots.filter(Boolean);
   return { nota: fets.length ? fets.reduce((x, y) => x + y, 0) / fets.length : 0, fets: fets.length, total: tots.length };
 }
+/** Qui no té cap nivell propi mentre que algun company sí que en té no va exposar: la nota del grup no li compta. */
+export function haExposat(o, alumneId) {
+  const te = (x) => ASPECTES_ORAL.some((a) => a.propi && x?.[a.id]);
+  return te(o.alumnes[alumneId]) || !Object.values(o.alumnes).some(te);
+}
 /** Els orals es posen de l'1 al 4 (NA, AS, AN, AE). */
 export const NIVELLS_ORAL = ['no assolit', 'satisfactori', 'notable', 'excel·lent'];
 /** Els enters, sense decimals; una mitjana, amb un: «3», «2,5». */
@@ -73,6 +78,19 @@ export const ordenaAlumnes = (llista, per = 'cognoms') => [...llista].sort((a, b
 export function alumnesDe(estat, materiaId, per) {
   const perId = new Map(estat.alumnes.map((a) => [a.id, a]));
   return ordenaAlumnes((estat.matricules[materiaId] || []).map((id) => perId.get(id)).filter(Boolean), per);
+}
+
+/**
+ * Nom de pila de cada alumne, { id: nom }. Si n'hi ha dos d'iguals, amb les lletres del cognom que calguin per distingir-los
+ * («Pau Bl.», «Pau Bo.»). Amb `sempre`, tots porten almenys la inicial.
+ */
+export function nomsCurts(alumnes, { sempre = false } = {}) {
+  const amb = (a, k) => (k && a.cognoms ? `${a.nom} ${a.cognoms.slice(0, k).trim()}${k < a.cognoms.length ? '.' : ''}` : a.nom);
+  return Object.fromEntries(alumnes.map((a) => {
+    const iguals = alumnes.filter((b) => b.id !== a.id && normalitza(b.nom) === normalitza(a.nom)); let k = sempre || iguals.length ? 1 : 0;
+    while (k && k < a.cognoms.length && iguals.some((b) => normalitza(amb(b, k)) === normalitza(amb(a, k)))) k++;
+    return [a.id, amb(a, k)];
+  }));
 }
 
 /** «el Pau», «la Irene», «l’Aya». Sense article conegut, només el nom. */
@@ -119,6 +137,16 @@ export function classeActual(estat, ara) {
   return possibles.at(-1) || null;
 }
 
+/** La classe que toca ara, si no és la d'aquesta sessió. Mentre la sessió no s'ha acabat, o si la mateixa matèria continua l'hora següent, null. */
+export function altraClasseAra(estat, ara, sessio) {
+  const c = classeActual(estat, ara); if (!c || (!c.materia && !c.dubte.length)) return null;
+  if (sessio.data === c.data) {
+    if (horaHM(ara) < sessio.fi && horaHM(ara) >= sessio.inici) return null;
+    if (c.materia?.id === sessio.materia && (c.inici === sessio.inici || c.inici === sessio.fi)) return null;
+  }
+  return c;
+}
+
 export function classeSeguent(estat, ara, dies = 20) {
   const avui = dataISO(ara); const hm = horaHM(ara);
   for (let i = 0; i <= dies; i++) {
@@ -157,7 +185,11 @@ export function seguentValor(clau, actual) {
   return actual ? 0 : 1;
 }
 
-export const esObservat = (s, alumneId) => !s.absents.includes(alumneId) && (!s.abast || s.abast.includes(alumneId));
+/** Amb «Només alguns», compten els triats i qualsevol que tingui una marca o una nota. */
+export const esObservat = (s, alumneId) => !s.absents.includes(alumneId) && (!s.abast || s.abast.includes(alumneId) || Boolean(s.obs[alumneId]));
+
+/** Qui es va incorporar al grup més tard (`altes`: { matèria: { alumne: data } }) no hi era a les sessions d'abans. */
+export const hiEra = (estat, s, alumneId) => (estat.matricules[s.materia] || []).includes(alumneId) && s.data >= (estat.altes?.[s.materia]?.[alumneId] || '');
 
 export const nombreMarques = (s) => Object.values(s.obs).reduce((n, o) => n + Object.keys(o).length, 0) + s.absents.length;
 
@@ -202,11 +234,10 @@ export function resumAlumne(estat, alumneId, { materies = null, trimestre = 0 } 
   const r = { sessions: 0, absencies: 0, destaca: 0, criteris, notes: [], historial: [], orals: [] };
   for (const s of Object.values(estat.sessions)) {
     if (!dins(s)) continue;
-    if (s.absents.includes(alumneId)) { r.absencies++; r.historial.push({ tipus: 'absent', sessio: s }); continue; }
-    if (!esObservat(s, alumneId)) continue;
-    const inscrit = (estat.matricules[s.materia] || []).includes(alumneId);
     const obs = s.obs[alumneId];
-    if (!inscrit && !obs) continue;
+    if (obs?.nota) r.notes.push({ data: s.data, materia: s.materia, text: obs.nota });
+    if (s.absents.includes(alumneId)) { r.absencies++; r.historial.push({ tipus: 'absent', sessio: s, obs }); continue; }
+    if (!esObservat(s, alumneId) || (!hiEra(estat, s, alumneId) && !obs)) continue;
     const valids = criterisValids(s);
     if (valids.length) r.sessions++;
     for (const c of valids) {
@@ -217,14 +248,13 @@ export function resumAlumne(estat, alumneId, { materies = null, trimestre = 0 } 
       if (v) x.cops++;
     }
     if (obs?.destaca) r.destaca++;
-    if (obs?.nota) r.notes.push({ data: s.data, materia: s.materia, text: obs.nota });
     if (obs) r.historial.push({ tipus: 'sessio', sessio: s, obs });
   }
   for (const o of Object.values(estat.orals)) {
     const propi = o.alumnes[alumneId];
     if (!propi || !dins(o)) continue;
-    const valors = Object.fromEntries(ASPECTES_ORAL.map((a) => [a.id, valorOral(o, alumneId, a)]));
-    r.orals.push({ oral: o, valors, nota: propi.nota || '' });
+    const valors = haExposat(o, alumneId) ? Object.fromEntries(ASPECTES_ORAL.map((a) => [a.id, valorOral(o, alumneId, a)])) : {};
+    if (Object.values(valors).some(Boolean)) r.orals.push({ oral: o, valors, nota: propi.nota || '' });
     r.historial.push({ tipus: 'oral', oral: o, valors, nota: propi.nota || '' });
     if (propi.nota) r.notes.push({ data: o.data, materia: o.materia, text: propi.nota });
   }

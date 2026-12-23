@@ -75,8 +75,10 @@ export function avisa(text, { accio, enAccio, error = false, temps = 3200 } = {}
   rellotge = setTimeout(() => { c.className = ''; }, accio ? temps + 2500 : temps);
 }
 
-export async function copia(text, missatge = 'Copiat') {
-  try { await navigator.clipboard.writeText(text); avisa(missatge); } catch { avisa('No s’ha pogut copiar. Selecciona el text i copia’l a mà.', { error: true }); }
+export const amagaAvis = () => { el('#avis').className = ''; };
+
+export async function copia(text, missatge = 'Copiat', opcions = {}) {
+  try { await navigator.clipboard.writeText(text); avisa(missatge, opcions); } catch { avisa('No s’ha pogut copiar. Selecciona el text i copia’l a mà.', { error: true }); }
 }
 
 export function baixa(nom, contingut, tipus) {

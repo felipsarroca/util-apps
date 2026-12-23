@@ -120,6 +120,13 @@ export function redacta(alumne, resum, { versio = 0, banc = FRASES } = {}) {
   }
   if (resum.destaca) oracions.push(resum.destaca >= 3 ? 'ha destacat positivament en diverses sessions' : 'ha destacat positivament en alguna sessió');
 
+  // Si l'única cosa que se sap és un aspecte irregular, el consell sol no s'entendria: abans se'n diu el fet.
+  if (!oracions.length) {
+    const mal = habits.filter((c) => n[c] === 2);
+    if (mal.length) oracions.push(`algunes vegades ${rutines(mal, false)}`);
+    if (n.avisos === 2) oracions.push(tria('avisos', 2));
+  }
+
   if (!oracions.length) return { text: '', avis: 'Encara no hi ha prou sessions observades per proposar un comentari.' };
 
   const qui = nomAmbArticle(alumne);

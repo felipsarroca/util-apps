@@ -103,3 +103,51 @@ test('orals: la nota de cada integrant és la mitjana dels sis ítems', () => {
   assert.deepEqual(d.notaOral(o, 'a'), { nota: 17 / 6, fets: 6, total: 6 }); assert.deepEqual(d.notaOral(o, 'b'), { nota: 3, fets: 3, total: 6 });
   assert.deepEqual(d.notaOral({ ...o, disseny: 0, continguts: 0 }, 'c'), { nota: 0, fets: 0, total: 6 });
 });
+
+test('qui s’incorpora més tard no hereta les sessions d’abans', () => {
+  const ss = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17'].map((x) => ({ ...d.novaSessio(classe(x), '3soc'), tancada: true }));
+  const e = { ...amb(...ss), altes: { '3soc': { a: '2026-12-17' } } };
+  assert.equal(d.resumAlumne(e, 'a').sessions, 1); assert.equal(d.resumAlumne(e, 'a').nivells.material, null); assert.equal(d.resumAlumne(e, 'b').sessions, 4);
+  // Si hi ha una marca d'abans de l'alta, és que hi era.
+  ss[0].obs = { a: { material: 1 } }; assert.equal(d.resumAlumne(e, 'a').sessions, 2);
+});
+
+test('«Només alguns»: una marca o una nota sempre compten, i la nota d’un absent no es perd', () => {
+  const s = { ...d.novaSessio(classe('2026-12-14'), '3soc'), tancada: true, abast: ['b'], obs: { a: { avisos: 2, nota: 'x' } } };
+  let r = d.resumAlumne(amb(s), 'a'); assert.equal(r.criteris.avisos.suma, 2); assert.equal(r.notes.length, 1);
+  r = d.resumAlumne(amb({ ...s, abast: null, absents: ['a'], obs: { a: { nota: 'metge' } } }), 'a');
+  assert.deepEqual([r.sessions, r.absencies, r.notes[0].text, r.historial[0].obs.nota], [0, 1, 'metge', 'metge']);
+});
+
+test('noms curts: només les lletres que calen', () => {
+  const a = (id, nom, cognoms) => ({ id, nom, cognoms }); const l = [a('1', 'Pau', 'Blanc'), a('2', 'Pau', 'Bosc'), a('3', 'Aya', 'El Idrissi'), a('4', 'aya', 'El Haddad'), a('5', 'Pol', 'Riu'), a('6', 'Pol', 'Riu'), a('7', 'Zoe', '')];
+  assert.deepEqual(d.nomsCurts(l), { 1: 'Pau Bl.', 2: 'Pau Bo.', 3: 'Aya El I.', 4: 'aya El H.', 5: 'Pol Riu', 6: 'Pol Riu', 7: 'Zoe' });
+  assert.deepEqual(d.nomsCurts([a('1', 'Pau', 'Blanc'), a('2', 'Pol', 'Riu')], { sempre: true }), { 1: 'Pau B.', 2: 'Pol R.' });
+});
+
+test('avisa que ara toca una altra classe, però no mentre dura la que és oberta', () => {
+  const horari = [['08:00', '09:00', 'Socials 3r.ESO'], ['09:00', '10:00', 'Mates'], ['10:00', '11:00', 'Mates'], ['11:00', '12:00', 'STEAM'], ['12:00', '13:00', 'Reunió']].map(([inici, fi, titol]) => ({ dia: 1, inici, fi, titol }));
+  const e = estat({ horari }); e.materies.push({ id: 'mat', calendari: 'Mates' }); const a = (h, m) => new Date(2026, 11, 14, h, m);
+  const soc = d.novaSessio(horari[0] && { data: '2026-12-14', ...horari[0] }, '3soc'); const mat = d.novaSessio({ data: '2026-12-14', ...horari[1] }, 'mat');
+  assert.equal(d.altraClasseAra(e, a(8, 57), soc), null); assert.equal(d.altraClasseAra(e, a(9, 1), soc).materia.id, 'mat');
+  assert.equal(d.altraClasseAra(e, a(10, 5), mat), null); // la mateixa matèria continua
+  assert.equal(d.altraClasseAra(e, a(11, 5), mat).dubte.length, 2); assert.equal(d.altraClasseAra(e, a(12, 5), mat), null);
+  assert.equal(d.altraClasseAra(e, a(9, 1), { ...mat, data: '2026-12-07' }).inici, '09:00');
+});
+
+test('sempre que hi ha un aspecte amb prou dades surt un comentari', () => {
+  const buit = { oral: {}, destaca: 0 }; const n = d.IDS_CRITERIS.length;
+  for (let i = 1; i < 5 ** n; i++) {
+    const nivells = {}; let x = i; for (const c of d.IDS_CRITERIS) { nivells[c] = x % 5 || null; x = Math.floor(x / 5); }
+    const { text } = redacta(estat().alumnes[1], { ...buit, nivells });
+    if (!/^El Pau \S/.test(text) || /undefined|\s{2}|\.\.| ,| \./.test(text)) assert.fail(`${JSON.stringify(nivells)}: ${text}`);
+  }
+  assert.equal(redacta(estat().alumnes[1], { ...buit, nivells: { material: 2 } }).text, 'El Pau algunes vegades ve sense el material. Li convé preparar el material abans de venir a classe.');
+});
+
+test('orals: qui no ha exposat no rep la nota del grup, tret que encara no s’hagi avaluat ningú', () => {
+  const o = { id: 'o', data: '2026-12-15', materia: '3soc', disseny: 4, continguts: 4, nota: '', alumnes: { a: { ...d.ORAL_BUIT, nota: 'Era absent' }, b: { ...d.ORAL_BUIT, domini: 3 } } };
+  let r = d.resumAlumne(estat({ orals: { o } }), 'a'); assert.deepEqual([r.notaOral, r.orals.length, r.nivells.oral, r.notes.length, r.historial.length], [0, 0, null, 1, 1]);
+  assert.equal(d.resumAlumne(estat({ orals: { o } }), 'b').orals.length, 1);
+  r = d.resumAlumne(estat({ orals: { o: { ...o, alumnes: { a: { ...d.ORAL_BUIT }, b: { ...d.ORAL_BUIT } } } } }), 'a'); assert.equal(r.notaOral, 4);
+});

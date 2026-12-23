@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Exposicions orals: criteris de grup un sol cop i criteris individuals per alumne.
 import { ara, desa, estat, meu } from '../magatzem.js';
-import { alumnesDe, ASPECTES_ORAL, classeActual, dataCurta, dataISO, dataLlarga, NIVELLS_ORAL, notaOral, ORAL_BUIT, textNivellOral, trimestreDe, valorOral } from '../domini.js';
+import { alumnesDe, ASPECTES_ORAL, classeActual, dataCurta, dataISO, dataLlarga, NIVELLS_ORAL, nomsCurts, notaOral, ORAL_BUIT, textNivellOral, trimestreDe, valorOral } from '../domini.js';
 import { indicador, pinta as repinta, ves } from '../app.js';
 import { avisa, confirma, html, icona, obreFull } from '../ui.js';
 
@@ -61,10 +61,10 @@ function llista() {
 const enOrdre = (materia, ids) => { const l = alumnesDe(estat, materia, meu.preferencies.ordre).map((a) => a.id); return [...l.filter((a) => ids.includes(a)), ...ids.filter((a) => !l.includes(a))]; };
 const comptador = (n) => html`<div class="comptador"><button data-f="num" data-d="-1" aria-label="Un número menys" ${n > 1 ? '' : html`disabled`}>−</button><b>${n || '–'}</b><button data-f="num" data-d="1" aria-label="Un número més">+</button></div>`;
 const quants = (materia) => { const n = (estat.matricules[materia] || []).length; return n > 24 ? 'molts' : ''; };
-const xipsAlumnes = (materia, membres, fets) => alumnesDe(estat, materia, meu.preferencies.ordre).map((a) => {
+const xipsAlumnes = (materia, membres, fets) => { const alumnes = alumnesDe(estat, materia, meu.preferencies.ordre); const noms = nomsCurts(alumnes, { sempre: true }); return alumnes.map((a) => {
   const si = membres.includes(a.id); const fet = a.id in fets;
-  return html`<button class="xip ${si ? 'triat' : ''} ${fet ? 'fet' : ''}" data-f="membre" data-id="${a.id}" aria-pressed="${si ? 'true' : 'false'}"><span>${a.nom} ${a.cognoms.slice(0, 1)}.</span>${fet ? html`<small>${fets[a.id] ? `G${fets[a.id]}` : icona('check')}</small>` : ''}</button>`;
-});
+  return html`<button class="xip ${si ? 'triat' : ''} ${fet ? 'fet' : ''}" data-f="membre" data-id="${a.id}" aria-pressed="${si ? 'true' : 'false'}"><span>${noms[a.id]}</span>${fet ? html`<small>${fets[a.id] ? `G${fets[a.id]}` : icona('check')}</small>` : ''}</button>`;
+}); };
 
 function nou() {
   const e = esborrany; const fets = grupsFets(e.materia, e.data); const n = e.membres.length;
@@ -85,7 +85,7 @@ const nivells = (valor, dades) => html`<div class="nivells ${valor ? 'posat' : '
 function avalua() {
   const o = estat.orals[id]; const m = materiaDe(o.materia); const membres = Object.keys(o.alumnes).map(persona);
   if (fitxa !== 'grup' && !o.alumnes[fitxa]) fitxa = 'grup';
-  const nomPestanya = (p) => (membres.some((x) => x !== p && x.nom === p.nom) ? `${p.nom} ${p.cognoms.slice(0, 1)}.` : p.nom);
+  const noms = nomsCurts(membres); const nomPestanya = (p) => noms[p.id];
   const pestanya = (qui, nom) => html`<button class="${qui === fitxa ? 'triat' : ''} ${fitxaFeta(o, qui) ? 'feta' : ''}" data-f="fitxa" data-q="${qui}" aria-pressed="${qui === fitxa ? 'true' : 'false'}">${fitxaFeta(o, qui) ? icona('check') : ''}<span>${nom}</span></button>`;
   const fila = (a, valor, dades, nom, sota) => html`<div class="oral-fila"><span>${nom}${sota ? html`<small>${sota}</small>` : ''}</span>${nivells(valor, dades)}</div>`;
   const ajuda = (a, p) => (a.grup && o[a.id] && o.alumnes[p.id][a.id] ? `Amb el grup: ${textNivellOral(valorOral(o, p.id, a))}` : a.ajuda);

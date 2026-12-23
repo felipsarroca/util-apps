@@ -110,7 +110,7 @@ function historial(r) {
   return html`<ol class="historial">${r.historial.map((h) => {
     const d = h.sessio || h.oral;
     const cos = h.tipus === 'absent' ? 'Absent' : h.tipus === 'oral'
-      ? html`<b>Oral${h.oral.grup ? ` (grup ${h.oral.grup})` : ''}${h.oral.tema ? `: ${h.oral.tema}` : ''}</b> · ${ASPECTES_ORAL.filter((a) => h.valors[a.id]).map((a) => `${a.nom} ${textNivellOral(h.valors[a.id])}`).join(' · ')}`
+      ? html`<b>Oral${h.oral.grup ? ` (grup ${h.oral.grup})` : ''}${h.oral.tema ? `: ${h.oral.tema}` : ''}</b> · ${ASPECTES_ORAL.filter((a) => h.valors[a.id]).map((a) => `${a.nom} ${textNivellOral(h.valors[a.id])}`).join(' · ') || 'Per avaluar'}`
       : Object.entries(h.obs).filter(([k]) => k !== 'nota').map(([k, v]) => textMarca(k, v)).join(' · ');
     const nota = h.obs?.nota || h.nota;
     return html`<li><a href="#/${h.oral ? `oral/${h.oral.id}` : `aula/${d.data}/${d.inici}/${d.materia}`}"><time>${dataCurta(d.data)}</time><small>${codi(d.materia)}</small></a><div>${cos}${nota ? html`<q>${nota}</q><button class="boto suau xic" data-f="insereix" data-t="${nota}">Afegeix al comentari</button>` : ''}</div></li>`;
@@ -144,7 +144,7 @@ export function pinta() {
         <div class="segments">${estat.config.trimestres.map((t) => html`<button class="${t.n === trimestre ? 'neutre' : ''}" data-f="trimestre" data-n="${t.n}" aria-pressed="${t.n === trimestre ? 'true' : 'false'}">${t.n}a<span class="nomes-gran"> av.</span></button>`)}</div>
         <label class="casella"><input type="checkbox" data-canvi="abast" ${totes() ? html`checked` : ''}> Totes<span class="nomes-gran"> les meves matèries</span></label></div>
       <div class="seg-eines"><label class="cerca">${icona('search')}<input data-escriu="cerca" value="${cerca}" placeholder="Cerca" aria-label="Cerca un alumne"></label>
-        <button class="boto suau" data-f="proposaTots">${icona('sparkles')} Proposa’ls tots</button><button class="boto suau" data-f="copiaTots" ${fets ? '' : html`disabled`}>${icona('copy')} Copia’ls tots</button>
+        <button class="boto suau" data-f="proposaTots">${icona('sparkles')} Proposa’ls tots</button><button class="boto suau" data-f="copiaRevisats" ${fets ? '' : html`disabled`}>${icona('copy')} Copia els revisats</button>
         <span class="petit-text">${revisats} de ${alumnes.length} revisats</span>${pagines(alumnes)}<span class="nomes-petit">${indicador()}</span></div></header>
       <div class="taula-marc" data-rodola="taula">${taula(alumnes)}</div>
       <p class="llegenda"><span class="t4">Molt bé</span><span class="t3">Bé</span><span class="t2">Irregular</span><span class="t1">Cal millorar</span><span>Sense color: menys de 3 sessions</span></p></section>
@@ -185,5 +185,12 @@ export const accions = {
     for (const a of grup()) { if (comentari(a.id)?.text) continue; const p = proposta(a); if (p.text) { desaComentari(a.id, { text: p.text }); n++; } else sense++; }
     repinta(); avisa(n ? `${plural(n, 'esborrany fet', 'esborranys fets')}${sense ? ` · ${sense} sense prou dades` : ''}. Els que ja tenies no s’han tocat.` : sense ? 'Encara no hi ha prou sessions observades.' : 'Tothom ja té comentari.', { temps: 5000 });
   },
-  copiaTots: () => copia(grup().filter((a) => comentari(a.id)?.text).map((a) => [a.cognoms, a.nom, comentari(a.id).text.replace(/\s+/g, ' ')].join('\t')).join('\n'), 'Copiats en tres columnes: cognoms, nom i comentari'),
+  copiaRevisats: () => {
+    const amb = grup().filter((a) => comentari(a.id)?.text); const revisats = amb.filter((a) => comentari(a.id).revisat); const falten = amb.length - revisats.length;
+    const copiaDe = (l, missatge, opcions) => copia(l.map((a) => [a.cognoms, a.nom, comentari(a.id).text.replace(/\s+/g, ' ')].join('\t')).join('\n'), missatge, opcions);
+    const tots = { accio: revisats.length ? `Copia també ${falten === 1 ? 'l’esborrany' : `els ${falten} esborranys`}` : `Copia ${falten === 1 ? 'l’esborrany' : `els ${falten} esborranys`}`, temps: 6000,
+      enAccio: () => copiaDe(amb, `${plural(amb.length, 'comentari copiat', 'comentaris copiats')}, ${falten === 1 ? '1 sense revisar' : `${falten} sense revisar`}`) };
+    if (!revisats.length) { avisa('Encara no n’hi ha cap de revisat.', tots); return; }
+    copiaDe(revisats, `${plural(revisats.length, 'revisat copiat', 'revisats copiats')}: cognoms, nom i comentari`, falten ? tots : {});
+  },
 };

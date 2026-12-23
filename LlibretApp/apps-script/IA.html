@@ -57,11 +57,11 @@
       crida('treballat', { text: t }).then(() => { desat = t; }, () => estat('No he pogut desar què s’ha treballat, però al text que copies sí que hi és.', true));
     };
     el('etiqueta').textContent = 'Què s’ha treballat a ' + d.materia + ' (' + d.av + 'a avaluació)'; el('treballat').value = d.treballat; el('opcio').hidden = !d.escrites; pinta();
-    if (!d.alumnes) estat('Encara no hi ha cap nota en aquesta pestanya.');
+    if (!d.alumnes) estat('Encara no hi ha prou dades: calen tres sessions d’un aspecte o una exposició oral.');
     else {
       const avisos = [d.valoro ? '' : 'A «Criteris» falta què valores en aquesta matèria.', d.senseArticle ? (d.senseArticle === 1 ? 'A 1 alumne li falta' : 'A ' + d.senseArticle + ' alumnes els falta') + ' l’article (el/la): posa’l a l’app, a Ajustos.' : ''].filter(Boolean);
-      estat(plural(d.alumnes, 'alumne', 'alumnes') + ' amb notes.' + (d.sense.length ? ' Sense dades: ' + d.sense.length + '.' : '') + (avisos.length ? ' ' + avisos.join(' ') : ''), avisos.length);
-      el('estat').title = d.sense.length ? 'Sense dades: ' + d.sense.join(', ') : '';
+      estat(plural(d.alumnes, 'alumne', 'alumnes') + ' amb notes.' + (d.sense.length ? ' Sense prou dades: ' + d.sense.length + '.' : '') + (avisos.length ? ' ' + avisos.join(' ') : ''), avisos.length);
+      el('estat').title = d.sense.length ? 'Sense prou dades: ' + d.sense.join(', ') : '';
     }
     el('copia').disabled = !d.alumnes;
     el('treballat').addEventListener('input', pinta); el('treballat').addEventListener('change', desaTreballat);

@@ -19,7 +19,7 @@ const buit = () => ({
       { n: 3, inici: '2027-04-12', fi: '2027-06-30' },
     ],
   },
-  materies: [], alumnes: [], matricules: {}, horari: [], calendari: null, steam: {}, frases: {},
+  materies: [], alumnes: [], matricules: {}, altes: {}, horari: [], calendari: null, steam: {}, frases: {},
   sessions: {}, orals: {}, comentaris: {}, avisos: [], full: '',
 });
 
@@ -140,7 +140,7 @@ function aplica(dades) {
     estat[col] = nou;
   }
   const bloquejat = new Set(cua.map((c) => c.tipus));
-  for (const k of ['materies', 'alumnes', 'matricules', 'horari', 'calendari', 'steam', 'avisos', 'full']) {
+  for (const k of ['materies', 'alumnes', 'matricules', 'altes', 'horari', 'calendari', 'steam', 'avisos', 'full']) {
     if ((k === 'alumnes' && bloquejat.has('alumne')) || (k === 'materies' && bloquejat.has('materia'))) continue;
     if (dades[k] !== undefined) estat[k] = dades[k];
   }

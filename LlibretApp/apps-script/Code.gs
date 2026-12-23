@@ -16,7 +16,7 @@ const ERRORS_CODI = 20;
 const TAULES = {
   Alumnat: ['id', 'cognoms', 'nom', 'curs', 'article'],
   Materies: ['id', 'curt', 'nom', 'calendari', 'color', 'grup'],
-  Matricules: ['materia', 'alumne', 'nom'],
+  Matricules: ['materia', 'alumne', 'nom', 'des_de'],
   Sessions: ['id', 'data', 'inici', 'fi', 'materia', 'criteris', 'abast', 'absents', 'nota', 'tancada', 'modificat'],
   Observacions: ['sessio', 'data', 'materia', 'alumne', 'nom', 'criteri', 'valor'],
   Orals: ['id', 'data', 'materia', 'tema', 'disseny', 'continguts', 'nota_grup', 'alumne', 'nom', 'preparacio', 'domini', 'nota', 'modificat', 'grup', 'continguts_propi', 'didactica'],
@@ -48,6 +48,8 @@ const COLORS_GRUP = { assistencia: ['#56617c', '#dde2ec'], aula: ['#2c4fc7', '#d
 /** Cal canviar-lo quan es toca l'aspecte de les pestanyes: «Actualitza les notes» les torna a maquetar un sol cop. */
 const ESTIL = '5';
 const FILES_NOTES = 60;
+/** El mateix que a js/domini.js: amb menys sessions observades, l'aspecte no es passa a la IA. */
+const MINIM_SESSIONS = 3;
 const ASPECTES = [
   ['ordinador', 'Ordinador', 'si', 'porta l’ordinador'], ['material', 'Material', 'si', 'porta el material'], ['puntualitat', 'Puntualitat', 'si', 'arriba a l’hora'],
   ['inici', 'Inici de la feina', 'si', 'es posa a treballar de seguida'], ['avisos', 'Avisos', 'compta', '4 vol dir que no cal cridar-li l’atenció per parlar'],
@@ -287,12 +289,16 @@ function config_() { return Object.fromEntries(llegeix_('Config').map((x) => [x.
 
 function llegeixTot_(fresc) {
   const cfg = config_(); const avisos = [];
-  const matricules = {}; for (const m of llegeix_('Matricules')) (matricules[m.materia] = matricules[m.materia] || []).push(m.alumne);
+  const matricules = {}; const altes = {};
+  for (const m of llegeix_('Matricules')) {
+    (matricules[m.materia] = matricules[m.materia] || []).push(m.alumne);
+    if (alta_(m)) (altes[m.materia] = altes[m.materia] || {})[m.alumne] = alta_(m);
+  }
   const frases = {}; for (const f of llegeix_('Frases')) (frases[f.clau] = frases[f.clau] || []).push(f.frase);
   const materies = llegeix_('Materies').map(sensefila_);
   return {
     config: { curs: cfg.curs || '', trimestres: [1, 2, 3].map((n) => ({ n, inici: cfg[`av${n}_inici`], fi: cfg[`av${n}_fi`] })) },
-    materies, alumnes: llegeix_('Alumnat').map(sensefila_), matricules, frases,
+    materies, alumnes: llegeix_('Alumnat').map(sensefila_), matricules, altes, frases,
     horari: llegeix_('Horari').map((h) => ({ dia: Number(h.dia), inici: hora_(h.inici), fi: hora_(h.fi), titol: h.titol })),
     calendari: cfg.calendari_nom ? enMemoria_('calendari', fresc, () => calendari_(cfg), avisos) : null,
     steam: materies.some((m) => m.grup) ? enMemoria_('steam', fresc, () => steam_(cfg), avisos) || {} : {},
@@ -301,6 +307,8 @@ function llegeixTot_(fresc) {
   };
 }
 
+/** Des de quin dia és al grup («des_de», buit si hi és des del principi). Si s'escriu a mà, també val «7/1/2027». */
+const alta_ = (m) => (/^\d{4}-\d\d-\d\d$/.test(m.des_de) ? m.des_de : dataSteam_(m.des_de));
 const sensefila_ = (o) => { const c = Object.assign({}, o); delete c._f; return c; };
 const hora_ = (t) => (/^\d:\d\d$/.test(t) ? `0${t}` : t);
 
@@ -457,7 +465,8 @@ function importa_(p) {
   const noms = Object.fromEntries(p.alumnes.map((a) => [a.id, `${a.nom} ${a.cognoms}`]));
   reescriu_('Alumnat', files('Alumnat', p.alumnes));
   reescriu_('Materies', files('Materies', p.materies));
-  const m = []; for (const [mat, l] of Object.entries(p.matricules)) for (const a of l) m.push([mat, a, noms[a] || '']);
+  completaCapcaleres_();
+  const altes = altes_(p.matricules); const m = []; for (const [mat, l] of Object.entries(p.matricules)) for (const a of l) m.push([mat, a, noms[a] || '', altes(mat, a)]);
   reescriu_('Matricules', m);
   // La plantilla porta també l'horari setmanal i la configuració del curs.
   if (Array.isArray(p.horari)) reescriu_('Horari', p.horari.slice(0, 200).map((h) => [Number(h.dia) || '', neteja_(h.inici, 5), neteja_(h.fi, 5), neteja_(h.titol, 200)]));
@@ -468,6 +477,21 @@ function importa_(p) {
   }
   refesResums_();
   return { ok: true };
+}
+
+/**
+ * Data d'alta de cada alumne en tornar a importar les llistes: qui ja hi era conserva la seva i qui s'afegeix a un grup amb sessions fetes hi entra avui.
+ * Les dates dels que en surten es guarden: si era un error de l'Excel, en tornar a posar-los recuperen la que tenien.
+ */
+function altes_(noves) {
+  const propietats = PropertiesService.getScriptProperties(); const baixes = JSON.parse(propietats.getProperty('baixes') || '{}'); const k = (mat, a) => `${mat}|${a}`;
+  const abans = {}; const grups = new Set(); for (const m of llegeix_('Matricules')) { abans[k(m.materia, m.alumne)] = alta_(m); grups.add(m.materia); }
+  const avui = Utilities.formatDate(new Date(), ZONA, 'yyyy-MM-dd'); const ambSessions = new Set(llegeix_('Sessions').filter((s) => s.data < avui).map((s) => s.materia));
+  const ara = new Set([].concat(...Object.entries(noves).map(([mat, l]) => l.map((a) => k(mat, a)))));
+  const dates = Object.assign({}, baixes, abans);
+  const fora = Object.entries(dates).filter(([x]) => !ara.has(x)).slice(-150);
+  propietats.setProperty('baixes', JSON.stringify(Object.fromEntries(fora)));
+  return (mat, a) => (k(mat, a) in dates ? dates[k(mat, a)] : grups.has(mat) && ambSessions.has(mat) ? avui : '');
 }
 
 // ---------- Pestanyes de notes ----------
@@ -581,7 +605,8 @@ function nomsAbreujats_(alumnes) {
 }
 
 /**
- * Una taula per avaluació i matèria: [{ clau, av, pestanya, titol, materia, ids, files, escrites }]. `escrites` són les notes de text de cada alumne.
+ * Una taula per avaluació i matèria: [{ clau, av, pestanya, titol, materia, ids, files, escrites, poques }].
+ * `escrites` són les notes de text de cada alumne i `poques`, els aspectes d'aula amb massa poques sessions per treure'n res.
  * Mateixes regles que js/domini.js: en una sessió tancada, qui no té marca compta com a bé; en una d'oberta només compten els aspectes marcats.
  */
 function calculaNotes_(cfg, alumnes, materies, matricules, sessions, orals) {
@@ -593,7 +618,7 @@ function calculaNotes_(cfg, alumnes, materies, matricules, sessions, orals) {
     const dins = periodes.findIndex((p) => data >= p.inici && data <= p.fi); if (dins >= 0) return dins;
     return Math.max(0, periodes.filter((p) => data >= p.inici).length - 1);
   };
-  const llistes = {}; for (const m of matricules) (llistes[m.materia] = llistes[m.materia] || new Set()).add(m.alumne);
+  const llistes = {}; for (const m of matricules) (llistes[m.materia] = llistes[m.materia] || new Map()).set(m.alumne, alta_(m));
   const comptes = {};
   const compte = (av, materia, alumne) => { const k = `${av}|${materia}|${alumne}`; return (comptes[k] = comptes[k] || { sessions: 0, absencies: 0, orals: 0, valors: {}, escrites: [] }); };
   const suma = (c, aspecte, valor) => { (c.valors[aspecte] = c.valors[aspecte] || []).push(valor); };
@@ -602,9 +627,11 @@ function calculaNotes_(cfg, alumnes, materies, matricules, sessions, orals) {
     for (const [a, o] of Object.entries(s.obs)) if (o.nota) compte(avaluacio(s.data), s.materia, a).escrites.push([s.data, o.nota]);
     const av = avaluacio(s.data); const marcats = new Set([].concat(...Object.values(s.obs).map((o) => Object.keys(o))));
     const valids = ASPECTES.filter(([id, , tipus]) => ['si', 'compta', 'escala'].includes(tipus) && s.criteris.includes(id) && (s.tancada || marcats.has(id)));
-    for (const a of new Set([...(llistes[s.materia] || []), ...Object.keys(s.obs), ...s.absents])) {
+    // Qui es va incorporar després no hi era.
+    const hiEren = [...(llistes[s.materia] || [])].filter(([, desDe]) => s.data >= desDe).map(([a]) => a);
+    for (const a of new Set([...hiEren, ...Object.keys(s.obs), ...s.absents])) {
       if (s.absents.includes(a)) { compte(av, s.materia, a).absencies += 1; continue; }
-      if ((s.abast && !s.abast.includes(a)) || !valids.length) continue;
+      if ((s.abast && !s.abast.includes(a) && !s.obs[a]) || !valids.length) continue;
       const obs = s.obs[a] || {}; const c = compte(av, s.materia, a);
       c.sessions += 1;
       for (const [id, , tipus] of valids) {
@@ -613,8 +640,11 @@ function calculaNotes_(cfg, alumnes, materies, matricules, sessions, orals) {
       }
     }
   }
+  const teNivells = (x) => ASPECTES.some(([id, , tipus]) => ['propi', 'mixt'].includes(tipus) && x[id]);
   for (const o of orals) for (const [a, propi] of Object.entries(o.alumnes)) {
     if (propi.nota) compte(avaluacio(o.data), o.materia, a).escrites.push([o.data, `(exposició oral) ${propi.nota}`]);
+    // Sense cap nivell propi mentre que algun company sí que en té: no va exposar i la nota del grup no li compta.
+    if (!teNivells(propi) && Object.values(o.alumnes).some(teNivells)) continue;
     // En els mixtos compta la mitjana entre la nota del grup i la de l'alumne; si només n'hi ha una, aquella.
     const valors = ASPECTES.map(([id, , tipus]) => [id, [['grup', 'mixt'].includes(tipus) && o[id], ['propi', 'mixt'].includes(tipus) && propi[id]].filter(Boolean)]).filter((x) => x[1].length);
     if (!valors.length) continue;
@@ -631,6 +661,7 @@ function calculaNotes_(cfg, alumnes, materies, matricules, sessions, orals) {
     return {
       clau: `${av}|${m.id}`, av, pestanya, materia: m, titol: `${m.nom} · ${av + 1}a avaluació`, ids: grup.map((a) => a.id),
       escrites: grup.map((a) => { const c = comptes[`${av}|${m.id}|${a.id}`]; return c ? c.escrites.sort((x, y) => x[0].localeCompare(y[0])).map((x) => x[1]) : []; }),
+      poques: grup.map((a) => { const c = comptes[`${av}|${m.id}|${a.id}`]; return ASPECTES.slice(0, AULA).map((x) => x[0]).filter((id) => !c || (c.valors[id] || []).length < MINIM_SESSIONS); }),
       files: grup.map((a) => {
         const c = comptes[`${av}|${m.id}|${a.id}`] || { sessions: 0, absencies: 0, orals: 0, valors: {} };
         return [segur_(noms[a.id]), c.sessions || '', c.sessions || c.absencies ? c.absencies : ''].concat(ASPECTES.map(([id]) => mitjana(c.valors[id])), [c.orals || '']);
@@ -704,13 +735,17 @@ function codis_(t) {
   return Object.fromEntries(ids.map((id, i) => [id, `${prefixCodi_(t)}-${String(i + 1).padStart(2, '0')}`]));
 }
 
+/** Les notes d'un alumne que es poden passar a la IA, en l'ordre d'ASPECTES: sense les d'aula que surten de massa poques sessions. */
+const notesIA_ = (t, i) => ASPECTES.map(([id], j) => (t.poques[i].includes(id) ? '' : t.files[i][j + 3]));
+const prouDades_ = (t, i) => notesIA_(t, i).some((v) => v !== '');
+
 /** Les parts del text. El quadre hi posa al mig què s'ha treballat i, si es demana, les notes escrites. Qui no té cap dada no hi surt. */
 function textIA_(t, criteris, alumnat) {
-  const num = (v) => (v === '' ? '–' : typeof v === 'number' && v % 1 ? v.toFixed(1).replace('.', ',') : String(v)); const n = CAP_NOTES.length;
+  const num = (v) => (v === '' ? '–' : typeof v === 'number' && v % 1 ? v.toFixed(1).replace('.', ',') : String(v));
   const per = Object.fromEntries(alumnat.map((a) => [a.id, a])); const codis = codis_(t); const article = (id) => (per[id] && ['el', 'la'].includes(per[id].article) ? per[id].article : '');
-  const tots = t.files.map((f, i) => ({ f, id: t.ids[i], nom: f[0].trim(), escrites: t.escrites[i] })); const amb = tots.filter(({ f }) => f[1] || f[n - 1]);
+  const tots = t.files.map((f, i) => ({ f: notesIA_(t, i), id: t.ids[i], nom: f[0].trim(), escrites: t.escrites[i], prou: prouDades_(t, i) })); const amb = tots.filter((x) => x.prou);
   // Les columnes sense cap dada en tot el grup només farien nosa.
-  const columnes = ASPECTES.map((a, j) => ({ a, j: j + 3 })).filter(({ j }) => amb.some(({ f }) => f[j] !== ''));
+  const columnes = ASPECTES.map((a, j) => ({ a, j })).filter(({ j }) => amb.some(({ f }) => f[j] !== ''));
   const ratlla = (l) => `| ${l.join(' | ')} |`; const cap = ['Codi', 'Article'].concat(columnes.map(({ a }) => a[1])); const fila = criteris.de(t.materia.id);
   const taula = [ratlla(cap), ratlla(cap.map(() => '---'))].concat(amb.map(({ f, id }) => ratlla([codis[id], article(id) || '–'].concat(columnes.map(({ j }) => num(f[j]))))));
   const escrites = amb.filter((x) => x.escrites.length).map((x) => `- ${codis[x.id]}: ${x.escrites.map((e) => amagaNoms_(e, alumnat, x.id)).join(' / ')}`); const exemple = amb.length ? codis[amb[0].id] : '';
@@ -718,7 +753,7 @@ function textIA_(t, criteris, alumnat) {
     clau: t.clau, materia: t.materia.nom, av: t.av + 1, alumnes: amb.length, sense: tots.filter((x) => !amb.includes(x)).map((x) => x.nom), senseArticle: amb.filter((x) => !article(x.id)).length,
     valoro: Boolean(fila[2]), treballat: fila[3 + t.av], escrites: escrites.length ? `NOTES DEL DOCENT\nObservacions preses a classe. Aprofita-les per personalitzar, sense copiar-les.\n${escrites.join('\n')}\n\n` : '',
     abans: `Escriu l’observació del butlletí de cada alumne de ${t.titol.replace(' · ', ' (')}).\n\nNORMES\n${criteris.normes}\n\n${fila[2] ? `QUÈ ES VALORA EN AQUESTA MATÈRIA\n${fila[2]}\n\n` : ''}`,
-    mig: `COM ES LLEGEIXEN LES NOTES\nVan de l’1 al 4: 1 és no assolit, 2 assolit satisfactori, 3 assolit notable i 4 assolit excel·lent. Cada nota és la mitjana de l’avaluació. Un guió vol dir que no hi ha dades: no en parlis.\n${columnes.map(({ a }) => `- ${a[1]}: ${a[3]}.`).join('\n')}\n\nNOTES\n${taula.join('\n')}\n\n`,
+    mig: `COM ES LLEGEIXEN LES NOTES\nVan de l’1 al 4: 1 és no assolit, 2 assolit satisfactori, 3 assolit notable i 4 assolit excel·lent. Cada nota és la mitjana de l’avaluació. Un guió vol dir que no hi ha prou dades: no en parlis.\n${columnes.map(({ a }) => `- ${a[1]}: ${a[3]}.`).join('\n')}\n\nNOTES\n${taula.join('\n')}\n\n`,
     resposta: `RESPOSTA\n- Una línia per alumne, en el mateix ordre: el codi tal com surt a la taula, dos punts i l’observació.\n- No saps com es diuen. Quan hagis d’anomenar l’alumne, escriu {nom}, sense article: el nom s’hi posarà després. Per exemple: «${exemple}: {nom} treballa amb constància. A {nom} li convé…».\n- L’article (el, la) t’indica el gènere. Si hi ha un guió, evita les paraules que en marquin.\n- No hi afegeixis res més: ni títols, ni comentaris, ni format.`,
   };
 }
@@ -792,6 +827,6 @@ function reparteixResposta_(clau, resposta, desa) {
     });
     if (desa) for (let i = 0; i < canvis.length; i += 60) desa_(canvis.slice(i, i + 60));
     const fets = new Set(files.map((x) => x.nom));
-    return { files, desats: desa ? canvis.length : 0, pendents: canvis.length, sobren: seves.size, falten: t.files.filter((f) => (f[1] || f[CAP_NOTES.length - 1]) && !fets.has(f[0].trim())).map((f) => f[0].trim()) };
+    return { files, desats: desa ? canvis.length : 0, pendents: canvis.length, sobren: seves.size, falten: t.files.filter((f, i) => prouDades_(t, i) && !fets.has(f[0].trim())).map((f) => f[0].trim()) };
   });
 }

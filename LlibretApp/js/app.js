@@ -89,7 +89,7 @@ observa((que) => {
   if (que === 'desconnectat') { avisa('Aquest dispositiu ja no està connectat.', { error: true }); canvia(); return; }
   if (que === 'xarxa' || que === 'local') {
     pintaNav(); document.querySelectorAll('#app .indicador').forEach((x) => { x.outerHTML = indicador(); });
-    if (que === 'xarxa') return;
+    return;
   }
   vista.arriba?.();
   // El que arriba del servidor no ha d'interrompre qui escriu o té un full obert.
@@ -100,6 +100,9 @@ escolta(app, () => ({ ...accionsComunes, ...vista.accions }));
 escolta(nav, () => accionsComunes);
 addEventListener('hashchange', canvia);
 addEventListener('resize', () => vista.despres?.(app));
+// L'app sovint es queda oberta d'una classe a l'altra: en tornar-hi, i cada mig minut, mira si ja en toca una altra.
+const miraHora = () => { if (document.visibilityState === 'visible') vista.rellotge?.(); };
+document.addEventListener('visibilitychange', miraHora); setInterval(miraHora, 30000);
 
 await carrega();
 if (connectat() && /^#?\/?$/.test(location.hash)) {
