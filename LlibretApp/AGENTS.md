@@ -43,6 +43,8 @@ App personal de Felip (primer es deia «Llibreta»: la base de dades local `llib
 - Servidor: edita `apps-script/`, passa les proves i executa `node desplega.mjs escola` des d'aquella carpeta. Conserva les adreces.
 - App: puja la versió a `js/config.js` i a `sw.js`; si no, els dispositius triguen una obertura més a veure el canvi. Un fitxer JS nou s'ha d'afegir a la llista de `sw.js`.
 - Proves: `node --test tests/*.test.mjs`. Prova sencera al navegador: `node tests/servidor-local.mjs 8124`.
+- Quan acabis els canvis demanats, puja'ls a GitHub sense esperar que Felip ho torni a demanar (norma del 23-12-2026).
+- README: explica tot el funcionament i com fer-se'n una còpia. Si canvia una pantalla, refes-ne la captura a `assets/captures/`, sempre amb la demostració (mòbil 390 × 780 i ordinador 1366 × 768, al doble de resolució). El que hi diu de fer-se una còpia ha de quadrar amb `ADAPTA.md` i `js/vistes/adapta.js`.
 - Revisa el disseny a 390 × 844, 360 × 640, 1366 × 650, 1536 × 730 i 1920 × 969.
 
 ## Estat (23-12-2026)
