@@ -20,7 +20,7 @@ Participem permet recollir idees, votar propostes i puntuar treballs amb estrell
 ## Com s'utilitza
 
 1. El docent obre `index.html`, tria una activitat, omple el formulari i prem **Crea l'activitat**.
-2. La sala mostra un codi de quatre caràcters i el nombre de participants connectats.
+2. La pantalla mostra en gran l'adreça i un codi de quatre caràcters, a punt per projectar, amb el nombre de participants connectats.
 3. L'alumnat obre la mateixa portada, introdueix el codi i participa des del seu dispositiu.
 4. En l'activitat combinada, el docent prem **Inicia la votació** quan vol passar de les idees als vots.
 
@@ -28,21 +28,28 @@ La comunicació en directe utilitza PeerJS i necessita connexió a Internet. El 
 
 ## Ús de la pantalla
 
-La sala del docent mostra els resultats a l'esquerra i el codi, els participants i el botó per iniciar la votació a la dreta. La lletra té sempre la mateixa mida: el panell creix i afegeix columnes a mesura que arriben respostes, i només es desplaça quan ja no hi caben.
+Als formularis, els quadres de text creixen amb el que s'hi escriu. A la sala, el que es projecta s'adapta a la mida de la pantalla i cada moment té la seva vista:
+
+- **Entrada.** L'adreça i el codi ocupen tota la pantalla fins que arriba la primera resposta. El botó **Mostra el codi** hi torna en qualsevol moment, també per amagar els resultats mentre la classe vota.
+- **Respostes.** Els resultats passen a l'esquerra i el codi, els participants i quants han respost queden a la dreta. El panell creix i afegeix columnes a mesura que arriben respostes, i només es desplaça quan ja no hi caben.
+
+Si hi ha respostes, el navegador demana confirmació abans de tancar o recarregar la pàgina del docent, perquè es perdrien.
+
+![Pantalla d'entrada per projectar](Captura-entrada.png)
 
 ![Sala del docent amb vuit opcions en una votació de prova](Captura-votacio.png)
 
-El **Mode pissarra**, visible només al docent, obre la pantalla completa, passa el codi a una franja superior, fa servir una lletra una mica més gran i amaga els botons d'esborrar. Si els resultats no hi caben, apareixen fletxes per avançar i retrocedir. Se'n surt amb el botó o amb `Esc`.
+El **Mode pissarra**, visible només al docent, obre la pantalla completa, passa el codi a una franja superior, fa servir una lletra més gran i amaga els botons d'esborrar. Si els resultats no hi caben, apareixen fletxes per avançar i retrocedir. Se'n surt amb el botó o amb `Esc`.
 
 ![Mode pissarra amb vint-i-dues idees](Captura-pissarra.png)
 
-La pantalla de l'alumnat fa servir el mateix sistema i el botó d'enviar sempre és visible.
+La pantalla de l'alumnat conserva una lletra normal i el botó d'enviar sempre és visible.
 
 S'ha comprovat amb finestres de 1366 × 650, 1366 × 768, 1920 × 969, 1093 × 520, tauleta i mòbil, i amb connexions PeerJS reals entre dues sessions del mateix ordinador. **Pendent de validar a l'aula:** la distància de lectura a la pissarra i la connexió entre dispositius a la xarxa del centre.
 
 ## Captures
 
-Les quatre imatges són captures reals amb dades de prova: [portada](Captura.PNG), [configuració](Captura-configuracio.png), [votació](Captura-votacio.png) i [mode pissarra](Captura-pissarra.png).
+Les cinc imatges són captures reals amb dades de prova: [portada](Captura.PNG), [configuració](Captura-configuracio.png), [entrada](Captura-entrada.png), [votació](Captura-votacio.png) i [mode pissarra](Captura-pissarra.png).
 
 ## Requisits i desplegament
 

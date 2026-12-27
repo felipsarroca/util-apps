@@ -20,11 +20,6 @@
     box-sizing: border-box;
 }
 
-/* Mida base de tota la interfície: fixa, no depèn de la finestra. */
-html {
-    font-size: 87.5%;
-}
-
 body {
     font-family: var(--font-base);
     margin: 0;
@@ -40,7 +35,7 @@ body {
 
 main {
     width: 100%;
-    max-width: 82rem;
+    max-width: 1440px;
 }
 
 #home-screen {
@@ -80,7 +75,7 @@ main {
 
 .teacher-zone h3 {
     margin: 0;
-    font-size: 1.65rem;
+    font-size: 1.85rem;
     font-weight: 700;
     color: var(--color-primary);
 }
@@ -117,7 +112,7 @@ main {
 }
 
 .cc-credit .credit-text {
-    font-size: 0.76rem;
+    font-size: 0.7rem;
     color: var(--text-muted);
 }
 
@@ -180,7 +175,7 @@ main {
 .activity-info p {
     margin: 0;
     color: var(--text-muted);
-    font-size: 0.86rem;
+    font-size: 0.82rem;
 }
 
 .activity-card:hover {
@@ -232,7 +227,7 @@ button:focus-visible {
 .student-content {
     position: relative;
     z-index: 1;
-    max-width: 27rem;
+    max-width: 440px;
     text-align: center;
     display: grid;
     gap: 1.2rem;
@@ -240,7 +235,7 @@ button:focus-visible {
 
 .student-content h1 {
     margin: 0;
-    font-size: 2.7rem;
+    font-size: clamp(2.5rem, 4vw, 3.4rem);
     font-weight: 700;
     letter-spacing: -0.04em;
 }
@@ -304,7 +299,7 @@ button:focus-visible {
     }
 
     .student-content h1 {
-        font-size: 2.4rem;
+        font-size: 2.5rem;
     }
 }
 
@@ -327,7 +322,7 @@ button:focus-visible {
     }
 
     .student-content h1 {
-        font-size: 2.2rem;
+        font-size: clamp(2rem, 4vw, 3rem);
     }
 }
 
@@ -365,14 +360,5 @@ button:focus-visible {
     #student-join-form button {
         width: 3.5rem;
         min-height: 3.5rem;
-    }
-}
-
-@media (max-width: 700px) and (pointer: coarse) {
-    input,
-    textarea,
-    #student-join-form input,
-    #idea-input {
-        font-size: 16px;
     }
 }

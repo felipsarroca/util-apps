@@ -10,12 +10,16 @@
     <title>Activitat en directe · Participem</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
-    <link rel="stylesheet" href="activity.css?v=5">
+    <link rel="stylesheet" href="activity.css?v=6">
 </head>
 <body>
     <header class="header-content">
         <h1 id="activity-title">Carregant...</h1>
         <p id="status-indicator" role="status">Connectant...</p>
+        <button id="view-toggle" class="projection-toggle hidden" type="button">
+            <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
+            <span>Mostra el codi</span>
+        </button>
         <button id="projection-toggle" class="projection-toggle hidden" type="button" aria-pressed="false" title="Mostra els resultats a pantalla completa">
             <i class="fa-solid fa-display" aria-hidden="true"></i>
             <span>Mode pissarra</span>
@@ -23,11 +27,19 @@
     </header>
 
     <main class="live-layout">
+        <!-- Es projecta mentre la classe entra a l'activitat -->
+        <section id="join-screen" class="join-screen" aria-label="Com s'hi entra">
+            <p class="join-step">Entra a</p>
+            <p class="join-url">ja.cat/participem</p>
+            <p class="join-step">i escriu aquest codi</p>
+            <strong id="join-code" class="join-code">----</strong>
+            <p class="join-people"><strong class="participants-count">0</strong> <span class="participants-label">participants</span><span class="answers-info"></span></p>
+        </section>
         <section id="live-results-container" class="live-feed" aria-label="Resultats"></section>
         <aside id="room-info" class="live-sidebar hidden">
-            <p class="sidebar-hint">Entra a <b>ja.cat/participem</b> amb aquest codi:</p>
+            <p class="sidebar-hint">Entra a <b>ja.cat/participem</b> <span>amb el codi</span></p>
             <strong id="session-code-large">----</strong>
-            <p class="sidebar-people"><strong id="sidebar-participants">0</strong> <span id="participants-label">participants</span></p>
+            <p class="sidebar-people"><strong id="sidebar-participants" class="participants-count">0</strong> <span class="participants-label">participants</span><span class="answers-info"></span></p>
             <button id="start-voting-btn" class="control-btn hidden" type="button"><i class="fa-solid fa-play" aria-hidden="true"></i> Inicia la votació</button>
         </aside>
         <nav id="results-navigation" class="results-navigation hidden" aria-label="Navegació dels resultats">
@@ -65,6 +77,6 @@
     </main>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.4.7/peerjs.min.js"></script>
-    <script src="activity.js?v=5"></script>
+    <script src="activity.js?v=6"></script>
 </body>
 </html>

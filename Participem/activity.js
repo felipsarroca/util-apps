@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const resultsContainer = byId('live-results-container');
     const startVotingBtn = byId('start-voting-btn');
     const projectionToggle = byId('projection-toggle');
+    const viewToggle = byId('view-toggle');
     const resultsNavigation = byId('results-navigation');
     const resultsPrev = byId('results-prev');
     const resultsNext = byId('results-next');
@@ -37,6 +38,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let sessionEnded = false;
 
     const starResponseTracker = new Map();
+    const responders = new Set();
+    let chosenView = null; // 'code' o 'results' quan el docent ho tria; si no, automàtic
 
     const createElement = (tag, className = '', text = '') => {
         const element = document.createElement(tag);
@@ -51,9 +54,10 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // --- ENCAIX DE LES LLISTES ---
-    // La lletra té una mida fixa. Es tria el mínim de columnes amb què tot es veu
-    // sense desplaçament; si no hi cap de cap manera, la llista es desplaça.
+    // Poques mides de lletra i les columnes justes: es queda la primera combinació
+    // amb què tot es veu sense desplaçament. Si no n'hi ha cap, la llista es desplaça.
     const MAX_COL_EM = 44;
+    const TEXT_SIZES = { guest: [1], host: [1.15, 1], board: [1.6, 1.35, 1.1] };
     const fitSettings = new Map();
 
     const fitList = (element) => {
@@ -61,19 +65,24 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!settings || !element.clientWidth || !element.clientHeight) return;
         const scrollTop = element.scrollTop;
         const isBoard = document.body.classList.contains('projection-mode');
-        element.style.fontSize = isBoard ? '1.25rem' : '1rem';
-        const style = getComputedStyle(element);
-        const widthEm = (element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) / parseFloat(style.fontSize);
+        const sizes = TEXT_SIZES[myRole === 'guest' ? 'guest' : isBoard ? 'board' : 'host'];
 
-        const possible = settings.cols.filter(cols => widthEm / cols >= settings.minColEm);
-        if (!possible.length) possible.push(1);
-        const comfortable = possible.filter(cols => widthEm / cols <= MAX_COL_EM);
-        const candidates = comfortable.length ? comfortable : possible.slice(-1);
-        for (const cols of candidates) {
-            element.style.setProperty('--cols', cols);
-            element.classList.toggle('is-stacked', cols === 1);
-            if (element.scrollHeight <= element.clientHeight + 1) break;
-        }
+        const tryLayouts = () => {
+            for (const size of sizes) {
+                element.style.fontSize = `${size}rem`;
+                const style = getComputedStyle(element);
+                const widthEm = (element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) / parseFloat(style.fontSize);
+                const possible = settings.cols.filter(cols => widthEm / cols >= settings.minColEm);
+                if (!possible.length) possible.push(1);
+                const comfortable = possible.filter(cols => widthEm / cols <= MAX_COL_EM);
+                for (const cols of comfortable.length ? comfortable : possible.slice(-1)) {
+                    element.style.setProperty('--cols', cols);
+                    element.classList.toggle('is-stacked', cols === 1);
+                    if (element.scrollHeight <= element.clientHeight + 1) return;
+                }
+            }
+        };
+        tryLayouts();
         element.scrollTop = scrollTop;
         if (element === resultsContainer) updateResultsNavigation();
     };
@@ -97,6 +106,25 @@ document.addEventListener('DOMContentLoaded', () => {
         resultsPage.textContent = `${page} de ${pages}`;
         resultsPrev.disabled = resultsContainer.scrollTop <= 4;
         resultsNext.disabled = resultsContainer.scrollTop >= overflow - 4;
+    };
+
+    // Fins que arriba la primera resposta, la pantalla ensenya com s'hi entra.
+    const updateView = () => {
+        if (myRole !== 'host') return;
+        const started = responders.size > 0 || (activityConfig.type === 'brainstorm-poll' && sessionData.phase === 'voting');
+        const showCode = !sessionEnded && (chosenView ? chosenView === 'code' : !started);
+        const changed = document.body.classList.contains('show-code') !== showCode;
+        document.body.classList.toggle('show-code', showCode);
+        viewToggle.querySelector('span').textContent = showCode ? 'Mostra les respostes' : 'Mostra el codi';
+        viewToggle.querySelector('i').className = `fa-solid ${showCode ? 'fa-chart-simple' : 'fa-right-to-bracket'}`;
+        const verb = responders.size === 1 ? 'ha respost' : 'han respost';
+        document.querySelectorAll('.answers-info').forEach(element => {
+            element.textContent = responders.size ? `${responders.size} ${verb}` : '';
+        });
+        if (changed) {
+            fitList(resultsContainer);
+            updateResultsNavigation();
+        }
     };
 
     const setProjectionMode = (enabled) => {
@@ -414,6 +442,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sessionId = params.get('session');
         myRole = params.get('mode') === 'host' ? 'host' : 'guest';
         const isHost = myRole === 'host';
+        document.documentElement.classList.toggle('is-host', isHost);
 
         document.body.classList.toggle('guest-mode', !isHost);
         resultsContainer.classList.toggle('hidden', !isHost);
@@ -441,7 +470,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         try {
-            activityConfig = normalizeActivityConfig(parseConfig(params.get('config')) || {});
+            activityConfig = normalizeActivityConfig(parseConfig(params.get('config') ?? window.location.hash.slice(1)) || {});
         } catch (error) {
             console.error('Error analitzant la configuració:', error);
         }
@@ -451,8 +480,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         activityTitle.textContent = activityConfig.question || 'Activitat en directe';
         byId('session-code-large').textContent = sessionId;
+        byId('join-code').textContent = sessionId;
         roomInfo.classList.remove('hidden');
         projectionToggle.classList.remove('hidden');
+        viewToggle.classList.remove('hidden');
+        viewToggle.addEventListener('click', () => {
+            chosenView = document.body.classList.contains('show-code') ? 'results' : 'code';
+            updateView();
+        });
+        // Les respostes només són en aquesta pàgina: cal confirmar abans de perdre-les.
+        window.addEventListener('beforeunload', event => {
+            if (responders.size || sessionData.ideas.length) event.preventDefault();
+        });
         projectionToggle.addEventListener('click', () => setProjectionMode(!document.body.classList.contains('projection-mode')));
         startVotingBtn.addEventListener('click', startVotingPhase);
         const turnPage = (direction) => resultsContainer.scrollBy({ top: direction * resultsContainer.clientHeight * 0.92, behavior: 'smooth' });
@@ -469,6 +508,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sessionData = buildInitialSessionState();
         startVotingBtn.classList.toggle('hidden', activityConfig.type !== 'brainstorm-poll');
         renderTeacherResults();
+        updateView();
         hostSession(sessionId);
         updateParticipantCount();
     }
@@ -512,8 +552,10 @@ document.addEventListener('DOMContentLoaded', () => {
             dataChanged = applyStarScore(conn, data.payload) || dataChanged;
         }
         if (dataChanged) {
+            responders.add(conn.peer);
             broadcastUpdate();
             renderTeacherResults();
+            updateView();
         }
     }
 
@@ -522,8 +564,11 @@ document.addEventListener('DOMContentLoaded', () => {
         sessionData.phase = 'voting';
         sessionData.votes = sessionData.ideas.reduce((acc, idea) => ({ ...acc, [idea.id]: 0 }), {});
         startVotingBtn.classList.add('hidden');
+        responders.clear();
+        chosenView = null;
         broadcastUpdate();
         renderTeacherResults();
+        updateView();
     }
 
     function applyStarScore(conn, payload = {}) {
@@ -581,8 +626,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const updateParticipantCount = () => {
         const count = guestConnections.length;
-        byId('sidebar-participants').textContent = count;
-        byId('participants-label').textContent = count === 1 ? 'participant' : 'participants';
+        document.querySelectorAll('.participants-count').forEach(element => { element.textContent = count; });
+        document.querySelectorAll('.participants-label').forEach(element => {
+            element.textContent = count === 1 ? 'participant' : 'participants';
+        });
     };
 
     // --- LÒGICA DE PEERJS (ALUMNE) ---

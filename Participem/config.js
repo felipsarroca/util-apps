@@ -19,6 +19,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const linesOf = (textarea) => [...new Set(textarea.value.split('\n').map(line => line.trim()).filter(Boolean))];
 
+    const oneLine = (textarea) => textarea.value.replace(/\s+/g, ' ').trim();
+
     const stepper = (id, label, value, min) => `
         <div class="field-group">
             <label for="${id}">${label}</label>
@@ -29,56 +31,46 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
         </div>`;
 
-    const actions = `
-        <p id="form-error" class="form-error" role="alert" hidden></p>
-        <button type="submit" class="launch-button"><i class="fa-solid fa-rocket" aria-hidden="true"></i> Crea l'activitat</button>`;
-
+    // Els camps de text són quadres que creixen: una pregunta llarga es veu sencera.
     const textField = (label, placeholder = '') => `
         <div class="field-group">
             <label for="question">${label}</label>
-            <input type="text" id="question" required autofocus autocomplete="off" placeholder="${placeholder}">
+            <textarea id="question" class="one-line" rows="1" required autofocus autocomplete="off" placeholder="${placeholder}"></textarea>
         </div>`;
+
+    const category = (number) => `
+        <section class="stars-category">
+            <label for="category-${number}">Categoria ${number}</label>
+            <textarea id="category-${number}" class="one-line category-name" rows="1" placeholder="Nom de la categoria"></textarea>
+            <label for="items-${number}" class="sub-label">Ítems (un per línia)</label>
+            <textarea id="items-${number}" class="category-items" rows="5" placeholder="Claredat de la veu&#10;Contacte visual&#10;Fluïdesa"></textarea>
+        </section>`;
 
     const buildLayout = () => {
         document.getElementById('config-title').textContent = titles[activityType];
         document.body.classList.add(`type-${activityType}`);
 
-        if (activityType === 'stars') {
-            const category = (number) => `
-                <section class="config-card stars-category">
-                    <h2>Categoria ${number}</h2>
-                    <input type="text" class="category-name" aria-label="Nom de la categoria ${number}" placeholder="Escriu el nom aquí">
-                    <label for="items-${number}">Ítems (un per línia)</label>
-                    <textarea id="items-${number}" class="category-items" rows="6" placeholder="Claredat de la veu&#10;Contacte visual&#10;Fluïdesa"></textarea>
-                </section>`;
-            configForm.innerHTML = `
-                <div class="config-card main-card">
-                    ${textField('Nom de l\'activitat', 'Valoració amb estrelles')}
-                    <div class="field-row">
-                        ${stepper('min-score', 'Punts mínims', 1, 0)}
-                        ${stepper('max-score', 'Punts màxims', 5, 1)}
-                    </div>
-                    ${actions}
-                </div>
-                ${[1, 2, 3].map(category).join('')}`;
-            return;
-        }
-
-        const numbers =
-            (activityType.includes('brainstorm') ? stepper('ideas-per-student', 'Idees per participant', 1, 1) : '') +
-            (activityType.includes('poll') ? stepper('votes-per-student', 'Vots per participant', 1, 1) : '');
-        configForm.innerHTML = `
-            <div class="config-card main-card">
-                ${textField('Tema o pregunta')}
-                <div class="field-row">${numbers}</div>
-                ${actions}
-            </div>` + (activityType === 'poll' ? `
-            <div class="config-card">
-                <div class="field-group options-group">
+        const isStars = activityType === 'stars';
+        const content = isStars
+            ? `<div class="categories">${[1, 2, 3].map(category).join('')}</div>`
+            : activityType === 'poll' ? `
+                <div class="field-group">
                     <label for="poll-options">Opcions (una per línia) <span id="options-count" class="count"></span></label>
-                    <textarea id="poll-options" rows="9" required></textarea>
-                </div>
-            </div>` : '');
+                    <textarea id="poll-options" rows="6" required></textarea>
+                </div>` : '';
+        const numbers = isStars
+            ? stepper('min-score', 'Punts mínims', 1, 0) + stepper('max-score', 'Punts màxims', 5, 1)
+            : (activityType.includes('brainstorm') ? stepper('ideas-per-student', 'Idees per participant', 1, 1) : '') +
+              (activityType.includes('poll') ? stepper('votes-per-student', 'Vots per participant', 1, 1) : '');
+
+        configForm.innerHTML = `
+            ${isStars ? textField('Nom de l\'activitat', 'Valoració amb estrelles') : textField('Tema o pregunta')}
+            ${content}
+            <p id="form-error" class="form-error" role="alert" hidden></p>
+            <div class="form-footer">
+                ${numbers}
+                <button type="submit" class="launch-button"><i class="fa-solid fa-rocket" aria-hidden="true"></i> Crea l'activitat</button>
+            </div>`;
     };
 
     const fail = (message, field) => {
@@ -92,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const collectConfig = () => {
         const questionInput = document.getElementById('question');
-        const question = questionInput.value.trim();
+        const question = oneLine(questionInput);
         if (!question) return fail('Escriu el tema o la pregunta de l\'activitat.', questionInput);
 
         if (activityType === 'stars') {
@@ -105,7 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
             for (const element of configForm.querySelectorAll('.stars-category')) {
                 const nameInput = element.querySelector('.category-name');
                 const itemsInput = element.querySelector('.category-items');
-                const name = nameInput.value.trim();
+                const name = oneLine(nameInput);
                 const items = linesOf(itemsInput);
                 if (!name && !items.length) continue;
                 if (!name) return fail('Posa nom a cada categoria que tingui ítems.', nameInput);
@@ -141,8 +133,29 @@ document.addEventListener('DOMContentLoaded', () => {
         formError.hidden = true;
     });
 
+    // Navegadors que encara no fan créixer els quadres de text només amb CSS.
+    const growFields = CSS.supports('field-sizing', 'content') ? () => {} : () => {
+        configForm.querySelectorAll('textarea').forEach(textarea => {
+            textarea.style.height = 'auto';
+            textarea.style.height = `${textarea.scrollHeight + 2}px`;
+        });
+    };
+    growFields();
+    window.addEventListener('resize', growFields);
+
+    // Als camps d'una sola frase, Retorn passa al camp següent i a l'últim crea l'activitat.
+    configForm.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.isComposing || !event.target.matches('.one-line')) return;
+        event.preventDefault();
+        const fields = [...configForm.querySelectorAll('textarea')];
+        const next = fields[fields.indexOf(event.target) + 1];
+        if (next) next.focus();
+        else configForm.requestSubmit();
+    });
+
     configForm.addEventListener('input', () => {
         formError.hidden = true;
+        growFields();
         const count = document.getElementById('options-count');
         if (count) {
             const total = linesOf(document.getElementById('poll-options')).length;
@@ -154,7 +167,8 @@ document.addEventListener('DOMContentLoaded', () => {
         event.preventDefault();
         const config = collectConfig();
         if (!config) return;
-        const params = new URLSearchParams({ session: generateSessionId(), mode: 'host', config: JSON.stringify(config) });
-        window.location.href = `activity.html?${params}`;
+        const params = new URLSearchParams({ session: generateSessionId(), mode: 'host' });
+        // Darrere de «#» no s'envia al servidor i, per tant, no hi ha límit de text.
+        window.location.href = `activity.html?${params}#${encodeURIComponent(JSON.stringify(config))}`;
     });
 });

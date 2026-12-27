@@ -20,11 +20,6 @@
     box-sizing: border-box;
 }
 
-/* Mida base de tota la interfície: fixa, no depèn de la finestra. */
-html {
-    font-size: 87.5%;
-}
-
 body {
     font-family: var(--font-base);
     margin: 0;
@@ -34,7 +29,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 4vh 2vw;
+    padding: 2.5vh 2vw;
     box-sizing: border-box;
 }
 
@@ -65,7 +60,7 @@ body {
     display: flex;
     align-items: center;
     gap: 1rem;
-    padding: 0.65rem 1.1rem;
+    padding: 0.8rem 1.2rem;
     border-radius: var(--radius-lg);
     background: linear-gradient(135deg, #343a82, #22657f);
     color: #ffffff;
@@ -75,18 +70,18 @@ body {
 }
 
 .type-poll .config-container {
-    max-width: 66rem;
+    max-width: 56rem;
 }
 
 .type-stars .config-container {
-    max-width: 82rem;
+    max-width: 78rem;
 }
 
 .header-icon {
     flex-shrink: 0;
-    width: 2.4rem;
-    height: 2.4rem;
-    padding: 0.5rem;
+    width: 2.9rem;
+    height: 2.9rem;
+    padding: 0.6rem;
     border-radius: 0.9rem;
     background: rgba(255, 255, 255, 0.18);
 }
@@ -94,7 +89,7 @@ body {
 #config-title {
     flex: 1;
     margin: 0;
-    font-size: 1.4rem;
+    font-size: 1.75rem;
     line-height: 1.2;
     font-weight: 700;
 }
@@ -114,44 +109,50 @@ body {
 .config-form {
     display: grid;
     gap: 1.2rem;
-    position: relative;
-    z-index: 1;
-}
-
-.type-poll .config-form {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-}
-
-.type-stars .config-form {
-    grid-template-columns: minmax(0, 1.15fr) repeat(3, minmax(0, 1fr));
-}
-
-.config-card {
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 1.2rem;
+    padding: 1.4rem;
     background: rgba(255, 255, 255, 0.96);
     border: 1px solid rgba(79, 70, 229, 0.12);
     border-radius: var(--radius-md);
     box-shadow: 0 0.6rem 1.6rem rgba(24, 33, 66, 0.09);
+    position: relative;
+    z-index: 1;
 }
 
 .field-group {
     display: grid;
     gap: 0.4rem;
+    min-width: 0;
 }
 
-.field-row {
+.categories {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.4rem;
+}
+
+.stars-category {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.stars-category > label:first-child {
+    color: var(--color-primary);
+}
+
+.sub-label {
+    margin-top: 0.4rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.form-footer {
     display: flex;
     flex-wrap: wrap;
+    align-items: flex-end;
     gap: 1rem 2rem;
-}
-
-.options-group {
-    flex: 1;
-    grid-template-rows: auto 1fr;
 }
 
 label {
@@ -175,12 +176,27 @@ textarea {
     border-radius: var(--radius-md);
 }
 
-/* El quadre creix a mesura que s'hi escriuen línies. */
+/* Els quadres creixen amb el text; els llargs, fins on el botó de crear encara es veu. */
 textarea {
+    display: block;
     field-sizing: content;
-    min-height: 11rem;
-    max-height: max(11rem, calc(100vh - 17.5rem));
-    resize: vertical;
+    resize: none;
+    overflow-wrap: anywhere;
+}
+
+.one-line {
+    max-height: 9rem;
+}
+
+#poll-options {
+    min-height: 10rem;
+    max-height: max(10rem, calc(100vh - 27.5rem));
+}
+
+.category-items {
+    flex: 1 0 auto;
+    min-height: 7.8rem;
+    max-height: max(7.8rem, calc(100vh - 32rem));
 }
 
 ::placeholder {
@@ -232,29 +248,6 @@ textarea:focus {
     margin: 0;
 }
 
-.stars-category {
-    gap: 0.6rem;
-}
-
-.stars-category h2 {
-    margin: 0;
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: var(--color-primary);
-}
-
-.stars-category label {
-    font-size: 0.9rem;
-}
-
-.stars-category textarea {
-    flex: 1;
-}
-
-.type-stars .field-row {
-    gap: 1rem;
-}
-
 .form-error {
     margin: 0;
     font-weight: 600;
@@ -262,14 +255,13 @@ textarea:focus {
 }
 
 .launch-button {
-    align-self: flex-start;
-    margin-top: auto;
+    margin-left: auto;
     border: none;
     border-radius: 999px;
-    padding: 0.65rem 1.6rem;
+    padding: 0.85rem 2.2rem;
     background: linear-gradient(135deg, var(--color-secondary), var(--color-primary));
     color: #ffffff;
-    font: 600 1rem var(--font-base);
+    font: 600 1.05rem var(--font-base);
     cursor: pointer;
     box-shadow: var(--shadow-card);
     transition: transform 0.25s ease;
@@ -289,17 +281,7 @@ a:focus-visible {
     outline-offset: 2px;
 }
 
-@media (max-width: 1000px) {
-    .type-stars .config-form {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .type-stars .main-card {
-        grid-column: 1 / -1;
-    }
-}
-
-@media (max-width: 700px) {
+@media (max-width: 760px) {
     body {
         padding: 0.75rem;
     }
@@ -320,32 +302,15 @@ a:focus-visible {
         font-size: 1.25rem;
     }
 
-    .type-poll .config-form,
-    .type-stars .config-form {
+    .config-form {
+        padding: 1rem;
+    }
+
+    .categories {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    /* El botó de crear queda després de tots els camps. */
-    .type-poll .main-card,
-    .type-stars .main-card {
-        display: contents;
-    }
-
-    .main-card .form-error {
-        order: 1;
-    }
-
-    .main-card .launch-button {
-        order: 2;
-        align-self: auto;
-    }
-}
-
-@media (max-width: 700px) and (pointer: coarse) {
-    input,
-    textarea,
-    #student-join-form input,
-    #idea-input {
-        font-size: 16px;
+    .launch-button {
+        width: 100%;
     }
 }
