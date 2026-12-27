@@ -17,6 +17,11 @@
     box-sizing: border-box;
 }
 
+/* Mida base de tota la interfície: fixa, no depèn de la finestra. */
+html {
+    font-size: 87.5%;
+}
+
 body {
     font-family: var(--font-base);
     margin: 0;
@@ -59,7 +64,7 @@ p {
     display: flex;
     align-items: center;
     gap: 1rem;
-    padding: 0.9rem 1.4rem;
+    padding: 0.65rem 1.3rem;
     border-radius: 1.5rem;
     border: 1px solid rgba(255, 255, 255, 0.35);
     background: rgba(255, 255, 255, 0.78);
@@ -70,7 +75,7 @@ p {
     flex: 1;
     min-width: 0;
     margin: 0;
-    font-size: 1.7rem;
+    font-size: 1.4rem;
     line-height: 1.25;
     overflow-wrap: anywhere;
 }
@@ -85,12 +90,12 @@ p {
 }
 
 .projection-toggle {
-    padding: 0.55rem 1rem;
+    padding: 0.4rem 0.9rem;
     border: 2px solid rgba(79, 70, 229, 0.35);
     border-radius: 999px;
     background: #ffffff;
     color: var(--color-primary);
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     font-weight: 600;
     white-space: nowrap;
 }
@@ -106,7 +111,7 @@ p {
 .header-content,
 .live-layout {
     width: 100%;
-    max-width: 96rem;
+    max-width: 108rem;
     margin-inline: auto;
 }
 
@@ -119,7 +124,7 @@ p {
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 17rem;
+    grid-template-columns: minmax(0, 1fr) 15rem;
     grid-template-rows: minmax(0, 1fr) auto;
     gap: 1rem;
 }
@@ -157,7 +162,7 @@ p {
 }
 
 .placeholder {
-    font-size: 1.2rem;
+    font-size: 1.05rem;
     color: var(--text-muted);
 }
 
@@ -184,7 +189,7 @@ p {
     border: 2px solid rgba(79, 70, 229, 0.35);
     border-radius: 1rem;
     background: rgba(79, 70, 229, 0.1);
-    font-size: 3.4rem;
+    font-size: 2.6rem;
     line-height: 1.15;
     letter-spacing: 0.12em;
     color: var(--color-code);
@@ -195,17 +200,17 @@ p {
 }
 
 .sidebar-people strong {
-    font-size: 1.6rem;
+    font-size: 1.35rem;
     color: var(--color-code);
 }
 
 .control-btn {
-    padding: 0.8rem 1rem;
+    padding: 0.6rem 1rem;
     border: 0;
     border-radius: 999px;
     background: linear-gradient(135deg, #0e7490, var(--color-primary));
     color: #ffffff;
-    font-size: 1.05rem;
+    font-size: 1rem;
     font-weight: 600;
 }
 
@@ -423,7 +428,7 @@ p {
 
 .projection-mode #session-code-large {
     padding: 0 0.3rem 0 0.6rem;
-    font-size: 2.2rem;
+    font-size: 1.9rem;
 }
 
 .projection-mode .sidebar-people {
@@ -474,10 +479,10 @@ p {
 .student-actions button,
 .student-home {
     flex-shrink: 0;
-    padding: 0.8rem 2rem;
+    padding: 0.65rem 1.6rem;
     border: 0;
     border-radius: 999px;
-    font-size: 1.05rem;
+    font-size: 1rem;
     font-weight: 600;
     text-decoration: none;
     background: linear-gradient(135deg, var(--color-primary), #0e7490);
@@ -494,13 +499,13 @@ p {
 }
 
 #idea-input {
-    height: 8rem;
+    height: 7rem;
     width: 100%;
     padding: 0.8rem 1rem;
     border: 1px solid rgba(79, 70, 229, 0.35);
     border-radius: 1rem;
     resize: none;
-    font: 400 1.2rem/1.45 var(--font-base);
+    font: 400 1rem/1.45 var(--font-base);
     color: inherit;
 }
 
@@ -570,7 +575,7 @@ p {
     max-width: 34rem;
     padding: 1rem;
     text-align: center;
-    font-size: 1.3rem;
+    font-size: 1.15rem;
     font-weight: 600;
     line-height: 1.35;
 }
@@ -672,5 +677,14 @@ p {
     * {
         animation: none !important;
         transition: none !important;
+    }
+}
+
+@media (max-width: 700px) and (pointer: coarse) {
+    input,
+    textarea,
+    #student-join-form input,
+    #idea-input {
+        font-size: 16px;
     }
 }
