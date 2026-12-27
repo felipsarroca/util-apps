@@ -51,53 +51,29 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // --- ENCAIX DE LES LLISTES ---
-    // Tria les columnes i la mida de lletra més grans amb què tot el contingut es
-    // veu sense desplaçament. Si no hi cap ni amb la mida mínima, la llista es desplaça.
+    // La lletra té una mida fixa. Es tria el mínim de columnes amb què tot es veu
+    // sense desplaçament; si no hi cap de cap manera, la llista es desplaça.
+    const MAX_COL_EM = 44;
     const fitSettings = new Map();
 
     const fitList = (element) => {
         const settings = fitSettings.get(element);
         if (!settings || !element.clientWidth || !element.clientHeight) return;
-        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-        const style = getComputedStyle(element);
-        const width = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-        const projecting = document.body.classList.contains('projection-mode');
-        const min = (projecting ? 1.15 : settings.min) * rem;
-        const max = (projecting ? settings.max * 1.4 : settings.max) * rem;
         const scrollTop = element.scrollTop;
+        const isBoard = document.body.classList.contains('projection-mode');
+        element.style.fontSize = isBoard ? '1.25rem' : '1rem';
+        const style = getComputedStyle(element);
+        const widthEm = (element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) / parseFloat(style.fontSize);
 
-        const apply = (cols, size) => {
+        const possible = settings.cols.filter(cols => widthEm / cols >= settings.minColEm);
+        if (!possible.length) possible.push(1);
+        const comfortable = possible.filter(cols => widthEm / cols <= MAX_COL_EM);
+        const candidates = comfortable.length ? comfortable : possible.slice(-1);
+        for (const cols of candidates) {
             element.style.setProperty('--cols', cols);
-            element.style.fontSize = `${size}px`;
             element.classList.toggle('is-stacked', cols === 1);
-        };
-        const fits = (cols, size) => {
-            apply(cols, size);
-            return element.scrollHeight <= element.clientHeight + 1;
-        };
-
-        let best = null;
-        let fallbackCols = 1;
-        settings.cols.forEach(cols => {
-            const cap = Math.min(max, width / (cols * settings.minColEm));
-            if (cap < min) return;
-            fallbackCols = cols;
-            let size = 0;
-            if (fits(cols, cap)) {
-                size = cap;
-            } else if (fits(cols, min)) {
-                let low = min;
-                let high = cap;
-                while (high - low > 0.5) {
-                    const middle = (low + high) / 2;
-                    if (fits(cols, middle)) low = middle;
-                    else high = middle;
-                }
-                size = low;
-            }
-            if (size && (!best || size > best.size * 1.04)) best = { cols, size };
-        });
-        apply(best ? best.cols : fallbackCols, best ? best.size : min);
+            if (element.scrollHeight <= element.clientHeight + 1) break;
+        }
         element.scrollTop = scrollTop;
         if (element === resultsContainer) updateResultsNavigation();
     };
@@ -793,7 +769,7 @@ document.addEventListener('DOMContentLoaded', () => {
             row.append(createElement('span', 'idea-number'), createElement('span', 'idea-text', idea.text), deleteBtn);
             return row;
         }, (row, _, index) => { row.firstChild.textContent = index + 1; });
-        setFit(resultsContainer, { cols: [1, 2, 3], min: 1, max: 1.35, minColEm: 14 });
+        setFit(resultsContainer, { cols: [1, 2, 3, 4], minColEm: 14 });
     }
 
     function renderPollResults() {
@@ -835,7 +811,7 @@ document.addEventListener('DOMContentLoaded', () => {
             row.querySelector('.poll-percent').textContent = `${decimal(percentage)} %`;
             row.querySelector('.bar > span').style.width = `${percentage}%`;
         });
-        setFit(resultsContainer, { cols: [1, 2, 3], min: 1, max: 1.35, minColEm: 16 });
+        setFit(resultsContainer, { cols: [1, 2, 3, 4], minColEm: 16 });
     }
 
     const createCategory = (category, categoryIndex, categories) => {
@@ -874,7 +850,7 @@ document.addEventListener('DOMContentLoaded', () => {
             row.querySelector('.stars-count').textContent = item.count === 1 ? '1 vot' : `${item.count} vots`;
             row.querySelector('.bar > span').style.width = `${item.count ? Math.min(100, (item.average / max) * 100) : 0}%`;
         });
-        setFit(resultsContainer, { cols: [1, categories.length], min: 1, max: 1.25, minColEm: 13 });
+        setFit(resultsContainer, { cols: [categories.length], minColEm: 13 });
     }
 
     // --- RENDERITZAT: ALUMNAT ---
@@ -932,7 +908,7 @@ document.addEventListener('DOMContentLoaded', () => {
         voteCardsWrapper.classList.toggle('single-vote', getVotesPerStudent() === 1);
         updateVoteCardsUI();
         showStudentPanel(pollOptionsContainer);
-        setFit(voteCardsWrapper, { cols: [1, 2, 3, 4], min: 1, max: 1.2, minColEm: 15 });
+        setFit(voteCardsWrapper, { cols: [1, 2, 3, 4], minColEm: 15 });
     }
 
     function renderStarsStudentView() {
@@ -985,7 +961,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         updateStarsUI();
         showStudentPanel(starsScoreContainer);
-        setFit(starsCategoryWrapper, { cols: [1, categories.length], min: 1, max: 1.2, minColEm: Math.max(13, (max - min + 1) * 1.75) });
+        setFit(starsCategoryWrapper, { cols: [categories.length], minColEm: Math.max(13, (max - min + 1) * 1.75) });
     }
 
     function updateStarsUI() {

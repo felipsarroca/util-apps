@@ -20,17 +20,6 @@
     box-sizing: border-box;
 }
 
-/* La interfície s'adapta a l'amplada i a l'alçada de la finestra. */
-html {
-    font-size: clamp(14px, min(1.17vw, 2.3vh), 22px);
-}
-
-@media (max-width: 860px) {
-    html {
-        font-size: 16px;
-    }
-}
-
 body {
     font-family: var(--font-base);
     margin: 0;
@@ -46,13 +35,16 @@ body {
 
 main {
     width: 100%;
-    max-width: 84rem;
+    max-width: 1440px;
+}
+
+#home-screen {
+    width: 100%;
 }
 
 .home-container {
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    min-height: min(36rem, 90vh);
+    grid-template-columns: minmax(260px, 0.9fr) minmax(480px, 1.6fr);
     gap: 0;
     background: var(--color-surface);
     border-radius: var(--radius-lg);
@@ -73,9 +65,7 @@ main {
 
 .teacher-zone {
     position: relative;
-    grid-column: 1;
-    grid-row: 1;
-    padding: 2.2rem 2.1rem 1.6rem;
+    padding: 2.2rem 2.1rem;
     background: rgba(255, 255, 255, 0.9);
     display: flex;
     flex-direction: column;
@@ -83,7 +73,7 @@ main {
     z-index: 1;
 }
 
-.teacher-zone h2 {
+.teacher-zone h3 {
     margin: 0;
     font-size: 1.85rem;
     font-weight: 700;
@@ -99,9 +89,7 @@ main {
 .teacher-cards {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: 1fr;
-    flex: 1;
-    gap: 1rem;
+    gap: 0.85rem;
     margin-top: 0.5rem;
 }
 
@@ -133,25 +121,30 @@ main {
     text-decoration: underline;
 }
 
+.teacher-cards .cc-credit {
+    grid-column: 1 / -1;
+}
+
 .activity-card {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 1rem;
-    padding: 0.9rem 1.1rem;
-    color: inherit;
-    text-decoration: none;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
     min-height: 72px;
     border-radius: var(--radius-md);
     background: rgba(79, 70, 229, 0.08);
     border: 1px solid rgba(79, 70, 229, 0.15);
+    color: inherit;
+    text-decoration: none;
     cursor: pointer;
     transition: transform 0.25s ease, box-shadow 0.25s ease, border 0.25s ease;
 }
 
 .activity-illustration {
-    flex: 0 0 3.4rem;
-    height: 3.4rem;
+    flex: 0 0 2.8rem;
+    width: 2.8rem;
+    height: 2.8rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -162,7 +155,7 @@ main {
 }
 
 .activity-illustration i {
-    font-size: 1.7rem;
+    font-size: 1.4rem;
     color: var(--color-primary);
 }
 
@@ -173,31 +166,31 @@ main {
     flex: 1 1 auto;
 }
 
-.activity-info strong {
-    font-size: 1.15rem;
-    line-height: 1.3;
+.activity-info h4 {
+    margin: 0;
+    font-size: 0.95rem;
     font-weight: 600;
 }
 
-.activity-info > span {
+.activity-info p {
+    margin: 0;
     color: var(--text-muted);
-    font-size: 0.95rem;
-    line-height: 1.35;
+    font-size: 0.82rem;
 }
 
 .activity-card:hover {
-    transform: translateY(-3px);
+    transform: translateY(-6px);
     box-shadow: 0 22px 40px rgba(79, 70, 229, 0.25);
     border-color: rgba(79, 70, 229, 0.4);
 }
 
-.activity-card:focus-visible {
+a:focus-visible,
+button:focus-visible {
     outline: 3px solid var(--color-secondary);
     outline-offset: 2px;
 }
 
 .student-zone {
-    grid-column: 2;
     position: relative;
     padding: 3rem;
     display: flex;
@@ -234,7 +227,7 @@ main {
 .student-content {
     position: relative;
     z-index: 1;
-    max-width: 28rem;
+    max-width: 440px;
     text-align: center;
     display: grid;
     gap: 1.2rem;
@@ -242,14 +235,13 @@ main {
 
 .student-content h1 {
     margin: 0;
-    font-size: 3.2rem;
+    font-size: clamp(2.5rem, 4vw, 3.4rem);
     font-weight: 700;
     letter-spacing: -0.04em;
 }
 
-#student-join-form label {
-    grid-column: 1 / -1;
-    margin-bottom: 0.5rem;
+.student-content p {
+    margin: 0;
     font-size: 1.1rem;
     color: rgba(255, 255, 255, 0.85);
 }
@@ -264,24 +256,22 @@ main {
 #student-join-form input {
     border: none;
     border-radius: 16px;
-    min-width: 0;
-    padding: 0.7rem 1.4rem;
-    font: 600 1.9rem var(--font-base);
-    letter-spacing: 0.16em;
-    color: var(--text-dark);
+    padding: 1rem 1.4rem;
+    font-size: 1.1rem;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.35);
 }
 
 #student-join-form input:focus {
     outline: none;
-    box-shadow: 0 0 0 4px rgba(253, 186, 116, 0.8);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.4);
 }
 
 #student-join-form button {
     border: none;
     border-radius: 16px;
-    width: 4.6rem;
+    width: 4.25rem;
     display: grid;
     place-items: center;
     font-size: 1.5rem;
@@ -297,39 +287,78 @@ main {
     box-shadow: 0 20px 36px rgba(15, 23, 42, 0.3);
 }
 
-@media (max-width: 860px) {
-    body {
-        padding: 0.75rem;
-    }
-
+/* Portàtils amb la pantalla escalada: les targetes necessiten més amplada. */
+@media (min-width: 961px) and (max-width: 1200px) {
     .home-container {
-        grid-template-columns: minmax(0, 1fr);
-        min-height: 0;
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     }
 
-    .student-zone,
-    .teacher-zone {
-        grid-column: 1;
-        grid-row: auto;
-        padding: 1.5rem 1.25rem;
+    .teacher-zone,
+    .student-zone {
+        padding-inline: 1.6rem;
     }
 
     .student-content h1 {
-        font-size: 2.2rem;
+        font-size: 2.5rem;
+    }
+}
+
+@media (max-width: 960px) {
+    .home-container {
+        grid-template-columns: 1fr;
+    }
+
+    .teacher-zone {
+        padding: clamp(1.25rem, 3vw, 2rem);
+    }
+
+    .student-zone {
+        grid-row: 1;
+        padding: clamp(1.5rem, 4vw, 2.5rem);
     }
 
     .student-content {
         gap: 0.6rem;
     }
+
+    .student-content h1 {
+        font-size: clamp(2rem, 4vw, 3rem);
+    }
 }
 
-@media (max-width: 560px) {
-    .teacher-cards {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0.7rem;
+@media (max-height: 700px) and (min-width: 961px) {
+    .teacher-zone {
+        padding-block: 1.4rem;
     }
 
-    .activity-card {
-        padding: 0.6rem 0.8rem;
+    .student-zone {
+        padding-block: 1.5rem;
+    }
+}
+
+@media (max-width: 720px) {
+    body {
+        padding: 0.75rem;
+    }
+
+    .teacher-zone {
+        padding: 1.25rem;
+    }
+
+    .teacher-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .student-zone {
+        padding: 1.5rem 1.25rem;
+    }
+
+    #student-join-form {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    #student-join-form button {
+        width: 3.5rem;
+        min-height: 3.5rem;
     }
 }

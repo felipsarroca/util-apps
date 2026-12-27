@@ -20,17 +20,6 @@
     box-sizing: border-box;
 }
 
-/* La interfície s'adapta a l'amplada i a l'alçada de la finestra. */
-html {
-    font-size: clamp(14px, min(1.17vw, 2.3vh), 22px);
-}
-
-@media (max-width: 860px) {
-    html {
-        font-size: 16px;
-    }
-}
-
 body {
     font-family: var(--font-base);
     margin: 0;
@@ -173,7 +162,7 @@ label {
 input,
 textarea {
     width: 100%;
-    font: 400 1.1rem/1.45 var(--font-base);
+    font: 400 1rem/1.45 var(--font-base);
     color: inherit;
     padding: 0.55rem 0.9rem;
     background: #ffffff;
@@ -181,7 +170,11 @@ textarea {
     border-radius: var(--radius-md);
 }
 
+/* El quadre creix a mesura que s'hi escriuen línies. */
 textarea {
+    field-sizing: content;
+    min-height: 11rem;
+    max-height: max(11rem, calc(100vh - 17.5rem));
     resize: vertical;
 }
 

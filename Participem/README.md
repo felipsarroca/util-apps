@@ -28,11 +28,11 @@ La comunicació en directe utilitza PeerJS i necessita connexió a Internet. El 
 
 ## Ús de la pantalla
 
-La sala del docent mostra els resultats a l'esquerra i el codi, els participants i el botó per iniciar la votació a la dreta. L'aplicació ajusta la mida de lletra i les columnes, dins d'uns límits, perquè hi càpiga el màxim de contingut sense desplaçar-se, i ho recalcula quan arriben respostes o canvia la finestra.
+La sala del docent mostra els resultats a l'esquerra i el codi, els participants i el botó per iniciar la votació a la dreta. La lletra té sempre la mateixa mida: el panell creix i afegeix columnes a mesura que arriben respostes, i només es desplaça quan ja no hi caben.
 
 ![Sala del docent amb vuit opcions en una votació de prova](Captura-votacio.png)
 
-El **Mode pissarra**, visible només al docent, obre la pantalla completa, passa el codi a una franja superior, augmenta la lletra i amaga els botons d'esborrar. Si els resultats no hi caben, apareixen fletxes per avançar i retrocedir. Se'n surt amb el botó o amb `Esc`.
+El **Mode pissarra**, visible només al docent, obre la pantalla completa, passa el codi a una franja superior, fa servir una lletra una mica més gran i amaga els botons d'esborrar. Si els resultats no hi caben, apareixen fletxes per avançar i retrocedir. Se'n surt amb el botó o amb `Esc`.
 
 ![Mode pissarra amb vint-i-dues idees](Captura-pissarra.png)
 
