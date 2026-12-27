@@ -7,77 +7,65 @@
     <link rel="license" href="https://www.gnu.org/licenses/agpl-3.0.html">
     <link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Activitat en directe</title>
+    <title>Activitat en directe · Participem</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
-    <link rel="stylesheet" href="activity.css">
+    <link rel="stylesheet" href="activity.css?v=2">
 </head>
 <body>
-    <header>
-        <div class="header-content">
-            <h1 id="activity-title">Carregant...</h1>
-            <div id="status-indicator" class="status-pill">Connectant...</div>
-            <button id="projection-toggle" class="projection-toggle hidden" type="button" aria-pressed="false" title="Mostra els resultats a la pissarra">
+    <header class="room-bar">
+        <h1 id="activity-title">Carregant...</h1>
+        <div id="room-info" class="room-info hidden">
+            <p class="room-code"><span>Entra a <b>ja.cat/participem</b> <br>amb el codi</span> <strong id="session-code-large">----</strong></p>
+            <p class="room-people"><i class="fa-solid fa-user-group" aria-hidden="true"></i> <strong id="sidebar-participants">0</strong> <span id="participants-label">participants</span></p>
+        </div>
+        <p id="status-indicator" role="status">Connectant...</p>
+        <div class="room-actions">
+            <button id="start-voting-btn" class="hidden" type="button"><i class="fa-solid fa-play" aria-hidden="true"></i> Inicia la votació</button>
+            <button id="projection-toggle" class="hidden" type="button" aria-pressed="false" title="Mostra els resultats a pantalla completa">
                 <i class="fa-solid fa-display" aria-hidden="true"></i>
                 <span>Mode pissarra</span>
             </button>
         </div>
     </header>
 
-    <main class="live-layout">
-        <section id="live-results-container" class="live-feed">
-            <!-- Els resultats din&agrave;mics aniran aqu&iacute; -->
-        </section>
-        <aside class="live-sidebar">
-            <div class="sidebar-card quick-panel">
-                <h2>Panell r&agrave;pid</h2>
-                <p>Comparteix aquest codi amb els participants i segueix l'activitat en directe.</p>
-                <div class="sidebar-highlight sidebar-code">
-                    <span class="label">Codi</span>
-                    <span id="session-code-large">----</span>
-                </div>
-                <div class="sidebar-highlight">
-                    <span class="label">Participants</span>
-                    <span id="sidebar-participants">0</span>
-                </div>
-            </div>
-            <div class="sidebar-card" id="phase-card">
-                <h3>Fase actual</h3>
-                <p id="phase-description">Configurant la sessi&oacute;...</p>
-            </div>
-            <button id="start-voting-btn" class="control-btn hidden"><i class="fa-solid fa-play"></i> Inicia la votaci&oacute;</button>
-        </aside>
+    <main class="room-main">
+        <section id="live-results-container" class="live-feed" aria-label="Resultats" tabindex="-1"></section>
         <nav id="results-navigation" class="results-navigation hidden" aria-label="Navegació dels resultats">
             <button id="results-prev" type="button" aria-label="Mostra els resultats anteriors"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
             <span id="results-page" aria-live="polite">1 de 1</span>
             <button id="results-next" type="button" aria-label="Mostra els resultats següents"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
         </nav>
+
+        <!-- Participació de l'alumnat -->
+        <div id="student-interaction-zone" class="student-zone hidden">
+            <form id="idea-form" class="student-panel hidden">
+                <textarea id="idea-input" aria-label="La teva idea" placeholder="Escriu la teva idea..." required></textarea>
+                <div class="student-actions">
+                    <p id="ideas-left-info" role="status"></p>
+                    <button type="submit">Envia la idea</button>
+                </div>
+            </form>
+            <div id="poll-options-container" class="student-panel hidden">
+                <div id="vote-cards-wrapper" class="student-list"></div>
+                <div class="student-actions">
+                    <p id="votes-left-info" role="status"></p>
+                    <button id="submit-votes-btn" type="button" disabled>Envia el vot</button>
+                </div>
+            </div>
+            <div id="stars-score-container" class="student-panel hidden">
+                <div id="stars-category-wrapper" class="student-list"></div>
+                <div class="student-actions">
+                    <p id="stars-left-info" role="status"></p>
+                    <button id="submit-stars-btn" type="button" disabled>Envia les puntuacions</button>
+                </div>
+            </div>
+            <p id="student-message" class="student-message hidden" role="status"></p>
+            <a id="student-home" class="student-home hidden" href="index.html">Torna a la portada</a>
+        </div>
     </main>
 
-    <footer id="activity-controls" class="hidden"></footer>
-
-    <!-- Aquesta secci&oacute; &eacute;s per a la interacci&oacute; de l'alumne -->
-    <div id="student-interaction-zone" class="hidden">
-        <h2 id="student-question" class="student-question hidden"></h2>
-        <form id="idea-form">
-            <p id="ideas-left-info"></p>
-            <textarea id="idea-input" placeholder="Escriu la teva idea..." required></textarea>
-            <button type="submit">Envia idea</button>
-        </form>
-        <div id="poll-options-container">
-            <p id="votes-left-info"></p>
-            <div id="vote-cards-wrapper">
-                <!-- Les targetes de votaci&oacute; de l'alumne aniran aqu&iacute; -->
-            </div>
-            <button id="submit-votes-btn" class="hidden">Envia vots</button>
-        </div>
-        <div id="stars-score-container" class="stars-score-container hidden">
-            <div id="stars-category-wrapper" class="stars-category-wrapper"></div>
-            <button id="submit-stars-btn" type="button" class="hidden">Enviar puntuacions</button>
-        </div>
-    </div>
-
     <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.4.7/peerjs.min.js"></script>
-    <script src="activity.js"></script>
+    <script src="activity.js?v=2"></script>
 </body>
 </html>

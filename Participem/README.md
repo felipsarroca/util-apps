@@ -12,37 +12,37 @@ Participem permet recollir idees, votar propostes i puntuar treballs amb estrell
 | --- | --- | --- |
 | Pluja d'idees | Pregunta i aportacions per participant | Idees que arriben en directe, amb opció d'esborrar-les |
 | Votació | Pregunta, opcions i vots per participant | Opcions ordenades per vots, recompte, percentatge i barra |
-| Pluja d'idees + votació | Pregunta, aportacions i vots per participant | Primer les idees; després, els resultats quan inicia la votació |
+| Pluja d'idees i votació | Pregunta, aportacions i vots per participant | Primer les idees; després, els resultats quan inicia la votació |
 | Puntuació amb estrelles | Nom, escala i fins a tres categories amb ítems | Mitjana i nombre de puntuacions de cada ítem |
 
 ![Configuració de la puntuació amb estrelles](Captura-configuracio.png)
 
 ## Com s'utilitza
 
-1. El docent obre `index.html`, tria una activitat, omple el formulari i prem **Crear activitat**.
+1. El docent obre `index.html`, tria una activitat, omple el formulari i prem **Crea l'activitat**.
 2. La sala mostra un codi de quatre caràcters i el nombre de participants connectats.
 3. L'alumnat obre la mateixa portada, introdueix el codi i participa des del seu dispositiu.
 4. En l'activitat combinada, el docent prem **Inicia la votació** quan vol passar de les idees als vots.
 
 La comunicació en directe utilitza PeerJS i necessita connexió a Internet. El recompte de participants indica connexions obertes; no equival necessàriament al nombre de respostes. El navegador de l'alumne recorda localment les aportacions, els vots o les puntuacions enviades per evitar duplicats després d'una recàrrega. **La sessió del docent i els resultats no es desen com a historial permanent.**
 
-## Projecció a la pissarra
+## Ús de la pantalla
 
-La sala del docent manté el codi visible i adapta les columnes a l'amplada disponible. La captura següent mostra **vuit opcions breus alhora** en una finestra de 1366 × 768, a pantalla completa i sense vots emesos.
+La sala del docent té una sola barra superior amb la pregunta, el codi i el nombre de participants; la resta de la finestra és per als resultats. L'aplicació tria automàticament **la mida de lletra i el nombre de columnes més grans amb què tot es veu alhora**, i ho recalcula quan arriben respostes o canvia la finestra. Mentre no hi ha idees, el codi es mostra en gran perquè tothom pugui entrar.
 
 ![Sala del docent amb vuit opcions en una votació de prova](Captura-votacio.png)
 
-El botó **Mode pissarra**, visible només al docent, compacta el codi i el recompte de participants i dedica gairebé tota la pantalla als resultats, amb text més gran. Quan les opcions no hi caben, apareixen fletxes per avançar i retrocedir. Es pot sortir del mode amb el botó o amb `Esc`. La captura següent mostra setze opcions de prova, amb la primera part visible i el control «1 de 2».
+El **Mode pissarra**, visible només al docent, obre la pantalla completa, augmenta la lletra i amaga els botons d'esborrar. Si els resultats no hi caben, apareixen fletxes per avançar i retrocedir. Se'n surt amb el botó o amb `Esc`.
 
-![Mode pissarra amb setze opcions i navegació pels resultats](Captura-pissarra.png)
+![Mode pissarra amb vint-i-dues idees](Captura-pissarra.png)
 
-Per preparar una projecció, prova la sala a la pissarra real, maximitza el navegador o usa `F11`, i ajusta el zoom fins que es llegeixi des del fons de l'aula. Utilitza opcions breus si vols mostrar-ne moltes simultàniament. **Pendent de validar a l'aula:** la distància de lectura i l'escalat concret de la pissarra.
+La pantalla de l'alumnat fa servir el mateix sistema: les opcions i les estrelles omplen l'espai disponible i el botó d'enviar sempre és visible.
 
-En una prova local amb dues pestanyes s'ha comprovat l'entrada d'un participant i el recompte d'un vot. Cal repetir-la amb dos dispositius a la xarxa del centre abans d'utilitzar-la amb una classe.
+S'ha comprovat amb finestres de 1366 × 650, 1366 × 768, 1920 × 969, 1093 × 520, tauleta i mòbil, i amb connexions PeerJS reals entre dues sessions del mateix ordinador. **Pendent de validar a l'aula:** la distància de lectura a la pissarra i la connexió entre dispositius a la xarxa del centre.
 
 ## Captures
 
-Les quatre imatges anteriors són captures reals de la versió local actual: [portada](Captura.PNG), [configuració](Captura-configuracio.png), [votació de prova](Captura-votacio.png) i [mode pissarra](Captura-pissarra.png). Les dues captures de votació mostren la disposició de les opcions; no validen el recompte de vots ni la connexió amb dispositius de l'alumnat.
+Les quatre imatges són captures reals amb dades de prova: [portada](Captura.PNG), [configuració](Captura-configuracio.png), [votació](Captura-votacio.png) i [mode pissarra](Captura-pissarra.png).
 
 ## Requisits i desplegament
 

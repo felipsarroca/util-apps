@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ca">
 <head>
     <meta charset="UTF-8">
@@ -7,88 +7,68 @@
     <link rel="license" href="https://www.gnu.org/licenses/agpl-3.0.html">
     <link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Participa</title>
+    <title>Participem</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
-    <main id="app">
-        <!-- Pantalla inicial -->
-        <section id="home-screen">
-            <div class="home-container">
-                <!-- Secció Professor (1/3) -->
-                <div class="teacher-zone">
-                    <h3>Organitza...</h3>
-                    <p>Tria una activitat per començar.</p>
-                    <div class="teacher-cards">
-                        <div class="activity-card" data-activity="brainstorm">
-                            <div class="activity-illustration">
-                                <i class="fa-solid fa-lightbulb"></i>
-                            </div>
-                            <div class="activity-info">
-                                <h4>Pluja d'idees</h4>
-                                <p>Recull aportacions de forma ràpida i visual.</p>
-                            </div>
-                        </div>
-                        <div class="activity-card" data-activity="poll">
-                            <div class="activity-illustration">
-                                <i class="fa-solid fa-check-to-slot"></i>
-                            </div>
-                            <div class="activity-info">
-                                <h4>Votació</h4>
-                                <p>Planteja opcions i obtén resultats a l'instant.</p>
-                            </div>
-                        </div>
-                        <div class="activity-card" data-activity="brainstorm-poll">
-                            <div class="activity-illustration">
-                                <i class="fa-solid fa-bolt"></i>
-                            </div>
-                            <div class="activity-info">
-                                <h4>Pluja d'idees + Votació</h4>
-                                <p>Recull idees i després vota les millors.</p>
-                            </div>
-                        </div>
-                        <div class="activity-card" data-activity="stars">
-                            <div class="activity-illustration">
-                                <i class="fa-solid fa-star"></i>
-                            </div>
-                            <div class="activity-info">
-                                <h4>Puntuació amb estrelles</h4>
-                                <p>Avalua amb estrelles projectes, idees o exposicions.</p>
-                            </div>
-                        </div>
-                        <div class="cc-credit">
-                            <a class="cc-license-link" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca" target="_blank" rel="license noopener noreferrer" title="Llicència CC BY-NC-SA 4.0">
-                                <img src="CC_BY-NC-SA.svg" alt="Creative Commons BY-NC-SA">
-                            </a>
-                            <span class="credit-text">
-                                Aplicació creada per Felip Sarroca
-                                <a href="https://jjdeharo.github.io/directo/" target="_blank" rel="noopener noreferrer">a partir d'una proposta</a>
-                                de
-                                <a href="https://educacion.bilateria.org/" target="_blank" rel="noopener noreferrer">Juanjo de Haro</a>
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Secció Alumne (2/3) -->
-                <div class="student-zone">
-                    <div class="student-content">
-                        <h1>Entra i participa</h1>
-                        <p>Introdueix el codi de la sessió per unir-t'hi.</p>
-                        <form id="student-join-form">
-                            <input type="text" id="session-code-input" placeholder="CODI" required autocomplete="off">
-                            <button type="submit">
-                                <i class="fa-solid fa-arrow-right"></i>
-                            </button>
-                        </form>
-                    </div>
-                </div>
+    <main class="home-container">
+        <section class="student-zone">
+            <div class="student-content">
+                <h1>Entra i participa</h1>
+                <form id="student-join-form">
+                    <label for="session-code-input">Escriu el codi de la sessió</label>
+                    <input type="text" id="session-code-input" placeholder="CODI" maxlength="4" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+                    <button type="submit">Entra <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+                </form>
+            </div>
+        </section>
+        <section class="teacher-zone">
+            <h2>Organitza una activitat</h2>
+            <nav class="teacher-cards" aria-label="Activitats">
+                <a class="activity-card" href="config.html?type=brainstorm">
+                    <i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
+                    <span class="activity-info">
+                        <strong>Pluja d'idees</strong>
+                        <span>Recull aportacions de forma ràpida i visual.</span>
+                    </span>
+                </a>
+                <a class="activity-card" href="config.html?type=poll">
+                    <i class="fa-solid fa-check-to-slot" aria-hidden="true"></i>
+                    <span class="activity-info">
+                        <strong>Votació</strong>
+                        <span>Planteja opcions i obtén resultats a l'instant.</span>
+                    </span>
+                </a>
+                <a class="activity-card" href="config.html?type=brainstorm-poll">
+                    <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+                    <span class="activity-info">
+                        <strong>Pluja d'idees i votació</strong>
+                        <span>Recull idees i després vota les millors.</span>
+                    </span>
+                </a>
+                <a class="activity-card" href="config.html?type=stars">
+                    <i class="fa-solid fa-star" aria-hidden="true"></i>
+                    <span class="activity-info">
+                        <strong>Puntuació amb estrelles</strong>
+                        <span>Avalua amb estrelles projectes, idees o exposicions.</span>
+                    </span>
+                </a>
+            </nav>
+            <div class="cc-credit">
+                    <a class="cc-license-link" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca" target="_blank" rel="license noopener noreferrer" title="Llicència CC BY-NC-SA 4.0">
+                        <img src="CC_BY-NC-SA.svg" alt="Creative Commons BY-NC-SA">
+                    </a>
+                    <span class="credit-text">
+                        Aplicació creada per Felip Sarroca
+                        <a href="https://jjdeharo.github.io/directo/" target="_blank" rel="noopener noreferrer">a partir d'una proposta</a>
+                        de
+                        <a href="https://educacion.bilateria.org/" target="_blank" rel="noopener noreferrer">Juanjo de Haro</a>
+                </span>
             </div>
         </section>
     </main>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.4.7/peerjs.min.js"></script>
-    <script src="script.js"></script>
+    <script src="script.js?v=2"></script>
 </body>
 </html>
