@@ -93,38 +93,6 @@ main {
     margin-top: 0.5rem;
 }
 
-/* Crèdit sota la targeta combinada */
-.cc-credit {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-top: 0.6rem;
-}
-
-.cc-credit .cc-license-link {
-    display: flex;
-    flex-shrink: 0;
-}
-
-.cc-credit img {
-    height: 28px;
-    width: auto;
-}
-
-.cc-credit .credit-text {
-    font-size: 0.7rem;
-    color: var(--text-muted);
-}
-
-.cc-credit .credit-text a {
-    color: var(--color-primary);
-    text-decoration: underline;
-}
-
-.teacher-cards .cc-credit {
-    grid-column: 1 / -1;
-}
-
 .activity-card {
     position: relative;
     display: flex;
@@ -426,10 +394,6 @@ button:focus-visible {
         font-size: 0.8rem;
         line-height: 1.35;
     }
-
-    .cc-credit {
-        margin-top: 0.2rem;
-    }
 }
 
 /* Mòbils baixos: n'hi ha prou amb el nom de cada activitat. */
@@ -476,5 +440,75 @@ button:focus-visible {
     .activity-info h4 {
         font-size: 0.82rem;
         line-height: 1.25;
+    }
+}
+
+/* Peu habitual de les apps, fix a la part inferior. El seu espai queda reservat al body. */
+body {
+    padding-bottom: calc(3vh + 54px);
+}
+
+.felip-app-footer {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px clamp(16px, 3vw, 38px) 8px;
+    border-top: 1px solid #dce3f3;
+    background: rgba(244, 246, 252, 0.97);
+    color: #5b6680;
+    font-size: 0.8rem;
+    line-height: 1.22;
+}
+
+.felip-license-image-link {
+    line-height: 0;
+}
+
+.felip-license-image {
+    display: block;
+    width: 78px;
+    height: auto;
+}
+
+.felip-footer-text {
+    display: grid;
+    gap: 3px;
+}
+
+.felip-footer-text p {
+    margin: 0;
+}
+
+.felip-footer-text a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.felip-footer-text a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 720px) {
+    body {
+        padding-bottom: calc(0.6rem + 54px);
+    }
+
+    .footer-ai {
+        display: none;
+    }
+}
+
+@media (max-width: 345px) {
+    .felip-app-footer {
+        padding-inline: 10px;
+        font-size: 0.72rem;
+    }
+
+    .felip-license-image {
+        width: 64px;
     }
 }

@@ -66,7 +66,7 @@ Per desplegar-la, publica aquesta carpeta i obre `index.html`. Abans d'utilitzar
 | `index.html`, `style.css`, `script.js` | Portada i entrada amb codi |
 | `config.html`, `config.css`, `config.js` | Configuració de les quatre activitats |
 | `activity.html`, `activity.css`, `activity.js` | Sala, participació i resultats en directe |
-| `favicon.svg`, `CC_BY-NC-SA.svg` | Icona i llicència de continguts |
+| `favicon.svg`, `CC_BY-NC-SA.png` | Icona i llicència de continguts |
 
 ## Crèdits i llicència
 
