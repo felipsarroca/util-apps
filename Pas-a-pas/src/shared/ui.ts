@@ -70,6 +70,8 @@ export const FEEDBACK_URL = 'https://github.com/felipsarroca/util-apps/issues/ne
 /** Enllaç curt de la web de Pas a pas. */
 export const HOME_URL = 'https://ja.cat/pas-a-pas';
 export const SITE_URL = 'https://felipsarroca.github.io/util-apps/Pas-a-pas/';
+/** Vídeo de presentació (ocult a YouTube). S'obre en una pestanya: YouTube no es pot incrustar bé en una pàgina d'extensió. */
+export const VIDEO_URL = 'https://www.youtube.com/watch?v=qDOZf7f1J60';
 export const AUTHOR_URL = 'https://ja.cat/felipsarroca';
 export const LICENSE_URL = 'https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca';
 

@@ -185,6 +185,7 @@ export const pt: Messages = {
 
   wel_title: 'O Pas a pas já está no seu Chrome',
   wel_lead: 'Faça uma tarefa uma vez e o Pas a pas cria o tutorial: capturas, instruções e um PDF pronto a partilhar.',
+  wel_video: 'Ver o vídeo (51 segundos)',
   wel_1: 'Comece',
   wel_1Text: 'Clique no ícone do Pas a pas e escolha «Começar a gravar».',
   wel_2: 'Faça a tarefa',

@@ -13,7 +13,7 @@ Ja tens el compte de desenvolupador (el de Captura i Traces): no cal pagar ni ve
 | Captures i mosaics en vuit idiomes | `python scripts/captures.py --lang tots`: el català a `store/`, els altres a `store/<idioma>/` | Fet |
 | Vídeo | `https://www.youtube.com/watch?v=qDOZf7f1J60` (ocult a YouTube) | Fet |
 | Web i política de privadesa | `https://ja.cat/pas-a-pas` i `…/Pas-a-pas/privadesa.html` (comprovades) | Fet |
-| Versió | `2.3.0` a `public/manifest.json` i `package.json`. Només es veu a la botiga | Fet |
+| Versió | `2.3.1` a `public/manifest.json` i `package.json`. Només es veu a la botiga | Fet |
 
 ## 1. Puja el paquet
 

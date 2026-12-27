@@ -185,6 +185,7 @@ export const eu: Messages = {
 
   wel_title: 'Pas a pas zure Chrome-n dago jada',
   wel_lead: 'Egin zeregin bat behin eta Pas a pas-ek tutoriala sortzen du: argazkiak, argibideak eta partekatzeko prest dagoen PDF bat.',
+  wel_video: 'Ikusi bideoa (51 segundo)',
   wel_1: 'Hasi',
   wel_1Text: 'Egin klik Pas a pas ikonoan eta aukeratu «Hasi grabatzen».',
   wel_2: 'Egin zeregina',

@@ -190,6 +190,7 @@ export const ca = {
   // Benvinguda
   wel_title: 'Pas a pas ja és al teu Chrome',
   wel_lead: 'Fes una tasca una vegada i Pas a pas en crea el tutorial: captures, instruccions i un PDF a punt per compartir.',
+  wel_video: 'Mira el vídeo (51 segons)',
   wel_1: 'Comença',
   wel_1Text: 'Fes clic a la icona de Pas a pas i tria «Comença a enregistrar».',
   wel_2: 'Fes la tasca',

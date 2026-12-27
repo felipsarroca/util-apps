@@ -185,6 +185,7 @@ export const es: Messages = {
 
   wel_title: 'Pas a pas ya está en tu Chrome',
   wel_lead: 'Haz una tarea una vez y Pas a pas crea el tutorial: capturas, instrucciones y un PDF listo para compartir.',
+  wel_video: 'Mira el vídeo (51 segundos)',
   wel_1: 'Empieza',
   wel_1Text: 'Haz clic en el icono de Pas a pas y elige «Empieza a grabar».',
   wel_2: 'Haz la tarea',

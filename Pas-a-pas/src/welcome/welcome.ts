@@ -3,7 +3,7 @@
 import '../shared/base.css';
 import './welcome.css';
 import { icon } from '../shared/icons';
-import { initLang, mountChrome } from '../shared/ui';
+import { VIDEO_URL, initLang, mountChrome } from '../shared/ui';
 import { mountHelp } from '../shared/help';
 import { applyI18n } from '../i18n';
 
@@ -17,6 +17,7 @@ async function init(): Promise<void> {
   mountChrome();
   document.querySelectorAll<HTMLElement>('[data-icon]').forEach((e) => (e.outerHTML = icon(e.dataset.icon!, e.closest('.chip, .perm-ico') ? 26 : 20)));
   mountHelp();
+  ($('video') as HTMLAnchorElement).href = VIDEO_URL;
   $('library').addEventListener('click', () => (location.href = chrome.runtime.getURL('library.html')));
   $('grant').addEventListener('click', async () => {
     await chrome.permissions.request({ origins: ['<all_urls>'] }).catch(() => false);

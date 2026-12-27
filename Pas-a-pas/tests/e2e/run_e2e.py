@@ -94,6 +94,7 @@ def run() -> None:
             welcome.reload()
             welcome.wait_for_timeout(500)
             welcome.screenshot(path=str(OUT / "benvinguda-1366.png"))
+            check("benvinguda: enllaç al vídeo", "youtube.com/watch" in (welcome.locator("#video").get_attribute("href") or ""))
             check("benvinguda: permís ja concedit", welcome.locator("#permOk").is_visible())
             welcome.close()
 
@@ -533,8 +534,12 @@ def run() -> None:
         check("avís a cada captura", editor.locator(".shot .found").count() >= 5, str(editor.locator(".shot .found").count()))
         editor.screenshot(path=str(OUT / "dades-personals.png"))
         editor.locator('#foundAll [data-f="blur"]').click()
-        editor.wait_for_timeout(1200)
-        g3 = editor.evaluate(READ_GUIDE, guide_id)
+        # El desament automàtic pot trigar més si l'ordinador va carregat: s'espera fins a 8 s
+        for _ in range(20):
+            editor.wait_for_timeout(400)
+            g3 = editor.evaluate(READ_GUIDE, guide_id)
+            if not any(s.get("found") for s in g3["steps"]) and '"hides":[]' not in (g3.get("thumbKey") or '"hides":[]'):
+                break
         blurred = [s for s in g3["steps"] if s.get("shot") and len((s.get("edits") or {}).get("hides", [])) >= 1]
         check("difuminar-les totes d'un cop", not any(s.get("found") for s in g3["steps"]) and len(blurred) >= 5 and editor.locator(".shot .found").count() == 0, f"{len(blurred)} captures")
         check("la miniatura es refà amb els retocs", '"hides":[]' not in (g3.get("thumbKey") or '"hides":[]'), (g3.get("thumbKey") or "")[:60])
