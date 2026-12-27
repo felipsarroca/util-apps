@@ -10,27 +10,26 @@
     <title>Activitat en directe · Participem</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
-    <link rel="stylesheet" href="activity.css?v=2">
+    <link rel="stylesheet" href="activity.css?v=3">
 </head>
 <body>
-    <header class="room-bar">
+    <header class="header-content">
         <h1 id="activity-title">Carregant...</h1>
-        <div id="room-info" class="room-info hidden">
-            <p class="room-code"><span>Entra a <b>ja.cat/participem</b> <br>amb el codi</span> <strong id="session-code-large">----</strong></p>
-            <p class="room-people"><i class="fa-solid fa-user-group" aria-hidden="true"></i> <strong id="sidebar-participants">0</strong> <span id="participants-label">participants</span></p>
-        </div>
         <p id="status-indicator" role="status">Connectant...</p>
-        <div class="room-actions">
-            <button id="start-voting-btn" class="hidden" type="button"><i class="fa-solid fa-play" aria-hidden="true"></i> Inicia la votació</button>
-            <button id="projection-toggle" class="hidden" type="button" aria-pressed="false" title="Mostra els resultats a pantalla completa">
-                <i class="fa-solid fa-display" aria-hidden="true"></i>
-                <span>Mode pissarra</span>
-            </button>
-        </div>
+        <button id="projection-toggle" class="projection-toggle hidden" type="button" aria-pressed="false" title="Mostra els resultats a pantalla completa">
+            <i class="fa-solid fa-display" aria-hidden="true"></i>
+            <span>Mode pissarra</span>
+        </button>
     </header>
 
-    <main class="room-main">
-        <section id="live-results-container" class="live-feed" aria-label="Resultats" tabindex="-1"></section>
+    <main class="live-layout">
+        <section id="live-results-container" class="live-feed" aria-label="Resultats"></section>
+        <aside id="room-info" class="live-sidebar hidden">
+            <p class="sidebar-hint">Entra a <b>ja.cat/participem</b> amb aquest codi:</p>
+            <strong id="session-code-large">----</strong>
+            <p class="sidebar-people"><strong id="sidebar-participants">0</strong> <span id="participants-label">participants</span></p>
+            <button id="start-voting-btn" class="control-btn hidden" type="button"><i class="fa-solid fa-play" aria-hidden="true"></i> Inicia la votació</button>
+        </aside>
         <nav id="results-navigation" class="results-navigation hidden" aria-label="Navegació dels resultats">
             <button id="results-prev" type="button" aria-label="Mostra els resultats anteriors"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
             <span id="results-page" aria-live="polite">1 de 1</span>
@@ -66,6 +65,6 @@
     </main>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.4.7/peerjs.min.js"></script>
-    <script src="activity.js?v=2"></script>
+    <script src="activity.js?v=3"></script>
 </body>
 </html>

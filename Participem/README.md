@@ -12,7 +12,7 @@ Participem permet recollir idees, votar propostes i puntuar treballs amb estrell
 | --- | --- | --- |
 | Pluja d'idees | Pregunta i aportacions per participant | Idees que arriben en directe, amb opció d'esborrar-les |
 | Votació | Pregunta, opcions i vots per participant | Opcions ordenades per vots, recompte, percentatge i barra |
-| Pluja d'idees i votació | Pregunta, aportacions i vots per participant | Primer les idees; després, els resultats quan inicia la votació |
+| Pluja d'idees + votació | Pregunta, aportacions i vots per participant | Primer les idees; després, els resultats quan inicia la votació |
 | Puntuació amb estrelles | Nom, escala i fins a tres categories amb ítems | Mitjana i nombre de puntuacions de cada ítem |
 
 ![Configuració de la puntuació amb estrelles](Captura-configuracio.png)
@@ -28,15 +28,15 @@ La comunicació en directe utilitza PeerJS i necessita connexió a Internet. El 
 
 ## Ús de la pantalla
 
-La sala del docent té una sola barra superior amb la pregunta, el codi i el nombre de participants; la resta de la finestra és per als resultats. L'aplicació tria automàticament **la mida de lletra i el nombre de columnes més grans amb què tot es veu alhora**, i ho recalcula quan arriben respostes o canvia la finestra. Mentre no hi ha idees, el codi es mostra en gran perquè tothom pugui entrar.
+La sala del docent mostra els resultats a l'esquerra i el codi, els participants i el botó per iniciar la votació a la dreta. L'aplicació ajusta la mida de lletra i les columnes, dins d'uns límits, perquè hi càpiga el màxim de contingut sense desplaçar-se, i ho recalcula quan arriben respostes o canvia la finestra.
 
 ![Sala del docent amb vuit opcions en una votació de prova](Captura-votacio.png)
 
-El **Mode pissarra**, visible només al docent, obre la pantalla completa, augmenta la lletra i amaga els botons d'esborrar. Si els resultats no hi caben, apareixen fletxes per avançar i retrocedir. Se'n surt amb el botó o amb `Esc`.
+El **Mode pissarra**, visible només al docent, obre la pantalla completa, passa el codi a una franja superior, augmenta la lletra i amaga els botons d'esborrar. Si els resultats no hi caben, apareixen fletxes per avançar i retrocedir. Se'n surt amb el botó o amb `Esc`.
 
 ![Mode pissarra amb vint-i-dues idees](Captura-pissarra.png)
 
-La pantalla de l'alumnat fa servir el mateix sistema: les opcions i les estrelles omplen l'espai disponible i el botó d'enviar sempre és visible.
+La pantalla de l'alumnat fa servir el mateix sistema i el botó d'enviar sempre és visible.
 
 S'ha comprovat amb finestres de 1366 × 650, 1366 × 768, 1920 × 969, 1093 × 520, tauleta i mòbil, i amb connexions PeerJS reals entre dues sessions del mateix ordinador. **Pendent de validar a l'aula:** la distància de lectura a la pissarra i la connexió entre dispositius a la xarxa del centre.
 

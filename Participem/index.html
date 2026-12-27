@@ -10,7 +10,7 @@
     <title>Participem</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
     <main class="home-container">
@@ -18,38 +18,39 @@
             <div class="student-content">
                 <h1>Entra i participa</h1>
                 <form id="student-join-form">
-                    <label for="session-code-input">Escriu el codi de la sessió</label>
+                    <label for="session-code-input">Introdueix el codi de la sessió per unir-t'hi.</label>
                     <input type="text" id="session-code-input" placeholder="CODI" maxlength="4" required autocomplete="off" autocapitalize="characters" spellcheck="false">
-                    <button type="submit">Entra <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+                    <button type="submit" aria-label="Entra"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
                 </form>
             </div>
         </section>
         <section class="teacher-zone">
-            <h2>Organitza una activitat</h2>
+            <h2>Organitza...</h2>
+            <p>Tria una activitat per començar.</p>
             <nav class="teacher-cards" aria-label="Activitats">
                 <a class="activity-card" href="config.html?type=brainstorm">
-                    <i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
+                    <span class="activity-illustration"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i></span>
                     <span class="activity-info">
                         <strong>Pluja d'idees</strong>
                         <span>Recull aportacions de forma ràpida i visual.</span>
                     </span>
                 </a>
                 <a class="activity-card" href="config.html?type=poll">
-                    <i class="fa-solid fa-check-to-slot" aria-hidden="true"></i>
+                    <span class="activity-illustration"><i class="fa-solid fa-check-to-slot" aria-hidden="true"></i></span>
                     <span class="activity-info">
                         <strong>Votació</strong>
                         <span>Planteja opcions i obtén resultats a l'instant.</span>
                     </span>
                 </a>
                 <a class="activity-card" href="config.html?type=brainstorm-poll">
-                    <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+                    <span class="activity-illustration"><i class="fa-solid fa-bolt" aria-hidden="true"></i></span>
                     <span class="activity-info">
-                        <strong>Pluja d'idees i votació</strong>
+                        <strong>Pluja d'idees + votació</strong>
                         <span>Recull idees i després vota les millors.</span>
                     </span>
                 </a>
                 <a class="activity-card" href="config.html?type=stars">
-                    <i class="fa-solid fa-star" aria-hidden="true"></i>
+                    <span class="activity-illustration"><i class="fa-solid fa-star" aria-hidden="true"></i></span>
                     <span class="activity-info">
                         <strong>Puntuació amb estrelles</strong>
                         <span>Avalua amb estrelles projectes, idees o exposicions.</span>
@@ -69,6 +70,6 @@
             </div>
         </section>
     </main>
-    <script src="script.js?v=2"></script>
+    <script src="script.js?v=3"></script>
 </body>
 </html>

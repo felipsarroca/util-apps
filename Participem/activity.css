@@ -59,72 +59,25 @@ p {
     display: none !important;
 }
 
-/* --- Barra superior --- */
-.room-bar {
+/* --- Capçalera i panells --- */
+.header-content {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem 1.8rem;
-    padding: 0.5rem 1.4rem;
-    border-radius: 1.2rem;
-    background: rgba(255, 255, 255, 0.94);
+    gap: 1rem;
+    padding: 0.9rem 1.4rem;
+    border-radius: 1.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.78);
+    box-shadow: 0 0.8rem 1.8rem rgba(31, 35, 68, 0.12);
 }
 
 #activity-title {
-    flex: 1 1 14rem;
+    flex: 1;
     min-width: 0;
     margin: 0;
     font-size: 1.7rem;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-}
-
-.room-info {
-    display: flex;
-    align-items: center;
-    gap: 1.8rem;
-}
-
-.room-code {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-}
-
-.room-code span {
-    white-space: nowrap;
-    font-size: 1rem;
     line-height: 1.25;
-    text-align: right;
-    color: var(--text-muted);
-}
-
-.room-code b {
-    color: var(--text-color);
-}
-
-#session-code-large {
-    font-size: 3rem;
-    line-height: 1.1;
-    letter-spacing: 0.08em;
-    color: var(--color-code);
-}
-
-.room-people {
-    font-size: 1rem;
-    white-space: nowrap;
-    color: var(--text-muted);
-}
-
-.room-people strong {
-    font-size: 1.6rem;
-    color: var(--text-color);
-}
-
-#status-indicator {
-    font-size: 1rem;
-    font-weight: 500;
-    color: var(--text-muted);
+    overflow-wrap: anywhere;
 }
 
 #status-indicator:empty {
@@ -136,120 +89,135 @@ p {
     color: #b91c1c;
 }
 
-.room-actions {
-    display: flex;
-    gap: 0.7rem;
-}
-
-.room-actions:not(:has(> :not(.hidden))) {
-    display: none;
-}
-
-.room-actions button {
-    padding: 0.65rem 1rem;
-    border: 1px solid var(--color-primary);
-    border-radius: 0.8rem;
-    font-size: 1.05rem;
-    font-weight: 600;
-    white-space: nowrap;
+.projection-toggle {
+    padding: 0.55rem 1rem;
+    border: 2px solid rgba(79, 70, 229, 0.35);
+    border-radius: 999px;
     background: #ffffff;
     color: var(--color-primary);
+    font-size: 0.95rem;
+    font-weight: 600;
+    white-space: nowrap;
 }
 
-.room-actions #start-voting-btn {
-    background: var(--color-primary);
-    color: #ffffff;
-}
-
-.room-actions i {
+.projection-toggle i {
     margin-right: 0.35rem;
 }
 
-.projection-mode #projection-toggle i {
-    margin: 0;
+.projection-toggle:hover {
+    border-color: var(--color-primary);
 }
 
-.room-actions button:hover {
-    filter: brightness(0.94);
-}
-
-/* --- Resultats: la mida de lletra i les columnes les calcula fitList() --- */
-.room-main {
+.live-layout {
     flex: 1;
     min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 1rem;
+}
+
+.live-feed,
+.live-sidebar,
+.student-zone {
+    border-radius: 1.5rem;
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 1.2rem 2.6rem rgba(31, 35, 68, 0.16);
 }
 
 .live-feed,
 .student-list {
-    flex: 1;
     min-height: 0;
     overflow: hidden auto;
     display: grid;
     grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
-    column-gap: 2.2rem;
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 0.55em 0.8rem;
 }
 
 .live-feed {
-    padding: 1rem 1.8rem;
-    border-radius: 1.2rem;
-    background: #ffffff;
-    outline: 0;
+    padding: 1.2rem;
 }
 
 .live-feed.placeholder-state {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    place-content: center;
     text-align: center;
 }
 
 .placeholder {
-    font-size: 1.6rem;
+    font-size: 1.2rem;
     color: var(--text-muted);
 }
 
-.invite {
-    font-size: min(2.2rem, 6vw);
-    line-height: 1.35;
+.live-sidebar {
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    padding: 1.3rem;
+    text-align: center;
+}
+
+.sidebar-hint {
+    line-height: 1.4;
     color: var(--text-muted);
 }
 
-.invite b {
+.sidebar-hint b {
     color: var(--text-color);
 }
 
-.invite strong {
-    display: block;
-    font-size: min(9.5rem, 24vw, 34vh);
+#session-code-large {
+    padding: 0.5rem 0 0.5rem 0.12em;
+    border: 2px solid rgba(79, 70, 229, 0.35);
+    border-radius: 1rem;
+    background: rgba(79, 70, 229, 0.1);
+    font-size: 3.4rem;
     line-height: 1.15;
-    letter-spacing: 0.08em;
-    margin-right: -0.08em;
+    letter-spacing: 0.12em;
     color: var(--color-code);
 }
 
-/* Idees */
-.idea-list {
-    align-content: start;
+.sidebar-people {
+    color: var(--text-muted);
 }
 
+.sidebar-people strong {
+    font-size: 1.6rem;
+    color: var(--color-code);
+}
+
+.control-btn {
+    padding: 0.8rem 1rem;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #0e7490, var(--color-primary));
+    color: #ffffff;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.control-btn:hover {
+    filter: brightness(1.1);
+}
+
+/* Idees */
 .idea {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 0.6em;
-    padding: 0.32em 0;
-    border-bottom: 1px solid var(--line);
+    padding: 0.4em 0.9em;
+    border-radius: 0.9rem;
+    background: linear-gradient(135deg, #5b53e8, #2583d8);
+    color: #ffffff;
     font-weight: 500;
     line-height: 1.3;
 }
 
 .idea-number {
-    flex: 0 0 1.5em;
-    text-align: right;
-    font-weight: 700;
-    color: var(--color-primary);
+    font-size: 0.85em;
+    opacity: 0.85;
 }
 
 .idea-text {
@@ -264,27 +232,25 @@ p {
     border: 0;
     background: none;
     font-size: 1.05rem;
-    color: #868ba3;
+    color: rgba(255, 255, 255, 0.85);
 }
 
 .idea-delete-btn:hover,
 .idea-delete-btn:focus-visible {
-    color: #b91c1c;
+    color: #ffffff;
 }
 
 /* Votació */
-.poll-list {
-    grid-auto-rows: minmax(min-content, 1fr);
-}
-
 .poll-result {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-content: center;
     align-items: baseline;
     column-gap: 0.5em;
-    row-gap: 0.18em;
-    padding: 0.22em 0;
+    row-gap: 0.35em;
+    padding: 0.45em 0.9em 0.55em;
+    border-radius: 0.9rem;
+    background: #f3f4ff;
     line-height: 1.25;
 }
 
@@ -345,6 +311,9 @@ p {
 
 /* Estrelles: resultats i puntuació comparteixen l'estructura per categories */
 .category {
+    padding: 0.7em 1em;
+    border-radius: 0.9rem;
+    background: #f6f7ff;
     display: grid;
     grid-template-rows: auto repeat(var(--rows, 1), minmax(min-content, 1fr));
     min-width: 0;
@@ -354,14 +323,9 @@ p {
     grid-template-rows: auto repeat(var(--own-rows, 1), minmax(min-content, 1fr));
 }
 
-.is-stacked .category + .category {
-    margin-top: 0.8em;
-}
-
 .category h2 {
     margin: 0;
-    padding: 0.2em 0;
-    border-bottom: 2px solid var(--color-primary);
+    padding-bottom: 0.2em;
     font-size: 1.1em;
     line-height: 1.25;
     color: var(--color-primary);
@@ -372,7 +336,7 @@ p {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 0.25em 0;
+    padding: 0.35em 0;
     line-height: 1.25;
 }
 
@@ -430,42 +394,59 @@ p {
     opacity: 0.45;
 }
 
-/* --- Mode pissarra: només pregunta, codi i resultats --- */
-.projection-mode #activity-title {
-    font-size: 2.1rem;
+/* --- Mode pissarra: el codi passa a una franja i els resultats ocupen tota l'amplada --- */
+.projection-mode .live-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 0.7rem;
 }
 
-.projection-mode .idea-delete-btn,
-.projection-mode #status-indicator:not(.is-error),
-.projection-mode #projection-toggle span {
+.projection-mode .live-sidebar {
+    grid-row: 1;
+    align-self: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 1.2rem;
+    padding: 0.4rem 1.2rem;
+}
+
+.projection-mode #session-code-large {
+    padding: 0 0.3rem 0 0.6rem;
+    font-size: 2.2rem;
+}
+
+.projection-mode .sidebar-people {
+    margin-right: auto;
+}
+
+.projection-mode .header-content {
+    padding-block: 0.55rem;
+}
+
+.projection-mode .idea-delete-btn {
     display: none;
 }
 
 /* --- Pantalla de l'alumnat --- */
+.guest-mode .live-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
 .student-zone {
-    flex: 1;
+    width: min(100%, 66rem);
     min-height: 0;
     display: flex;
     flex-direction: column;
-    padding: 1.3rem 1.8rem;
-    border-radius: 1.2rem;
-    background: #ffffff;
+    padding: 1.4rem;
 }
 
 .student-panel {
-    flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 1rem;
-}
-
-.guest-mode #activity-title {
-    font-size: 2rem;
-}
-
-.guest-mode .room-bar {
-    padding-block: 0.8rem;
 }
 
 .student-actions {
@@ -473,13 +454,10 @@ p {
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--line);
 }
 
 .student-actions p {
-    font-size: 1.2rem;
-    line-height: 1.3;
+    color: var(--text-muted);
 }
 
 .student-actions button,
@@ -487,16 +465,16 @@ p {
     flex-shrink: 0;
     padding: 0.8rem 2rem;
     border: 0;
-    border-radius: 0.9rem;
-    font-size: 1.35rem;
+    border-radius: 999px;
+    font-size: 1.05rem;
     font-weight: 600;
     text-decoration: none;
-    background: var(--color-primary);
+    background: linear-gradient(135deg, var(--color-primary), #0e7490);
     color: #ffffff;
 }
 
 .student-actions button:hover:not(:disabled) {
-    background: #3d35c4;
+    filter: brightness(1.1);
 }
 
 .student-actions button:disabled {
@@ -505,76 +483,46 @@ p {
 }
 
 #idea-input {
-    flex: 1;
-    min-height: 0;
+    height: 8rem;
     width: 100%;
     padding: 0.8rem 1rem;
-    border: 1px solid #a3a7c9;
-    border-radius: 0.9rem;
+    border: 1px solid rgba(79, 70, 229, 0.35);
+    border-radius: 1rem;
     resize: none;
-    font: 500 2rem/1.35 var(--font-base);
+    font: 400 1.2rem/1.45 var(--font-base);
     color: inherit;
 }
 
 #idea-input:focus {
-    outline: 3px solid rgba(79, 70, 229, 0.35);
+    outline: none;
     border-color: var(--color-primary);
-}
-
-#vote-cards-wrapper {
-    gap: 0.45em 0.9rem;
-    grid-auto-rows: minmax(min-content, 5em);
-    align-content: start;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
 }
 
 .vote-card {
-    display: flex;
-    align-items: center;
-    gap: 0.7em;
-    min-height: 2.2rem;
-    padding: 0.3em 0.8em;
-    border: 2px solid transparent;
-    border-radius: 0.8rem;
+    min-height: 2.4rem;
+    padding: 0.5em 1em;
+    border: 1px solid rgba(79, 70, 229, 0.2);
+    border-radius: 0.9rem;
     background: rgba(79, 70, 229, 0.08);
     color: inherit;
     font-size: 1em;
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.25;
-    text-align: left;
     overflow-wrap: anywhere;
 }
 
-.vote-card::before {
-    content: '';
-    flex: 0 0 1.1em;
-    height: 1.1em;
-    border: 2px solid #7b80a8;
-    border-radius: 0.3em;
-    background: #ffffff;
-}
-
-.single-vote .vote-card::before {
-    border-radius: 50%;
-}
-
 .vote-card:hover {
-    background: rgba(79, 70, 229, 0.15);
+    background: rgba(79, 70, 229, 0.16);
 }
 
 .vote-card.selected {
-    border-color: var(--color-primary);
-    background: rgba(79, 70, 229, 0.18);
-    font-weight: 600;
-}
-
-.vote-card.selected::before {
-    border-color: var(--color-primary);
-    background: var(--color-primary);
-    box-shadow: inset 0 0 0 0.18em #ffffff;
+    background: linear-gradient(135deg, #5b53e8, #2583d8);
+    color: #ffffff;
 }
 
 .vote-card:focus-visible {
-    outline-offset: -4px;
+    outline-offset: -3px;
 }
 
 .star-buttons {
@@ -609,8 +557,9 @@ p {
 .student-message {
     margin: auto;
     max-width: 34rem;
+    padding: 1rem;
     text-align: center;
-    font-size: 2rem;
+    font-size: 1.3rem;
     font-weight: 600;
     line-height: 1.35;
 }
@@ -618,7 +567,7 @@ p {
 .student-message.is-done::before {
     content: '✓';
     display: block;
-    font-size: 5rem;
+    font-size: 3.2rem;
     line-height: 1.1;
     color: #059669;
 }
@@ -633,58 +582,64 @@ p {
     }
 
     body {
-        padding: 0.5rem;
-        gap: 0.5rem;
+        padding: 0.6rem;
+        gap: 0.6rem;
     }
 
-    .room-bar {
-        padding: 0.6rem 0.9rem;
-        gap: 0.3rem 1rem;
+    .header-content {
+        padding: 0.7rem 1rem;
     }
 
-    #activity-title,
-    .guest-mode #activity-title,
-    .projection-mode #activity-title {
-        flex-basis: 100%;
-        font-size: 1.35rem;
+    #activity-title {
+        font-size: 1.3rem;
     }
 
-    .room-info {
-        flex: 1;
-        justify-content: space-between;
-        gap: 1rem;
+    .live-layout,
+    .projection-mode .live-layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        gap: 0.6rem;
+    }
+
+    .live-sidebar,
+    .projection-mode .live-sidebar {
+        grid-row: 1;
+        align-self: auto;
+        flex-flow: row wrap;
+        align-items: center;
+        gap: 0.5rem 1rem;
+        padding: 0.6rem 1rem;
     }
 
     #session-code-large {
-        font-size: 2.2rem;
+        padding: 0 0.3rem 0 0.6rem;
+        font-size: 2rem;
+    }
+
+    .sidebar-people {
+        margin-right: auto;
     }
 
     .live-feed,
     .student-zone {
-        padding: 0.9rem 1rem;
-    }
-
-    #idea-input {
-        font-size: 1.4rem;
-    }
-
-    .student-message {
-        font-size: 1.5rem;
+        padding: 0.9rem;
     }
 }
 
-@media (max-width: 480px) {
-    .room-code span,
-    #participants-label,
-    #projection-toggle span {
+@media (max-width: 560px) {
+    .sidebar-hint,
+    .projection-toggle span {
         display: none;
+    }
+
+    .projection-toggle i {
+        margin: 0;
     }
 
     .student-actions {
         flex-direction: column;
         align-items: stretch;
         gap: 0.6rem;
-        padding-top: 0.7rem;
     }
 }
 
@@ -701,9 +656,7 @@ p {
         min-height: 100dvh;
     }
 
-    .live-feed,
-    .student-zone {
-        flex: none;
+    .live-feed {
         height: 20rem;
     }
 }

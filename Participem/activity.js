@@ -62,8 +62,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const style = getComputedStyle(element);
         const width = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
         const projecting = document.body.classList.contains('projection-mode');
-        const min = (projecting ? 1.35 : settings.min) * rem;
-        const max = (projecting ? settings.max * 1.2 : settings.max) * rem;
+        const min = (projecting ? 1.15 : settings.min) * rem;
+        const max = (projecting ? settings.max * 1.4 : settings.max) * rem;
         const scrollTop = element.scrollTop;
 
         const apply = (cols, size) => {
@@ -129,6 +129,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const label = enabled ? 'Surt del mode pissarra' : 'Mode pissarra';
         projectionToggle.setAttribute('aria-pressed', String(enabled));
         projectionToggle.setAttribute('aria-label', label);
+        projectionToggle.querySelector('span').textContent = enabled ? 'Surt' : label;
         projectionToggle.title = enabled ? `${label} (Esc)` : 'Mostra els resultats a pantalla completa';
         projectionToggle.querySelector('i').className = `fa-solid ${enabled ? 'fa-compress' : 'fa-display'}`;
         if (enabled) document.documentElement.requestFullscreen?.().catch(() => {});
@@ -777,9 +778,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderIdeas() {
         if (!sessionData.ideas.length) {
-            const invite = createElement('p', 'invite');
-            invite.append('Entra a ', createElement('b', '', 'ja.cat/participem'), ' i escriu el codi', createElement('strong', '', sessionId));
-            showPlaceholder(invite);
+            showPlaceholder('Esperant idees...');
             return;
         }
         useResultsList('idea-list');
@@ -794,7 +793,7 @@ document.addEventListener('DOMContentLoaded', () => {
             row.append(createElement('span', 'idea-number'), createElement('span', 'idea-text', idea.text), deleteBtn);
             return row;
         }, (row, _, index) => { row.firstChild.textContent = index + 1; });
-        setFit(resultsContainer, { cols: [1, 2, 3, 4], min: 1.05, max: 2.4, minColEm: 14 });
+        setFit(resultsContainer, { cols: [1, 2, 3], min: 1, max: 1.35, minColEm: 14 });
     }
 
     function renderPollResults() {
@@ -836,7 +835,7 @@ document.addEventListener('DOMContentLoaded', () => {
             row.querySelector('.poll-percent').textContent = `${decimal(percentage)} %`;
             row.querySelector('.bar > span').style.width = `${percentage}%`;
         });
-        setFit(resultsContainer, { cols: [1, 2, 3], min: 1.05, max: 2.4, minColEm: 16 });
+        setFit(resultsContainer, { cols: [1, 2, 3], min: 1, max: 1.35, minColEm: 16 });
     }
 
     const createCategory = (category, categoryIndex, categories) => {
@@ -875,7 +874,7 @@ document.addEventListener('DOMContentLoaded', () => {
             row.querySelector('.stars-count').textContent = item.count === 1 ? '1 vot' : `${item.count} vots`;
             row.querySelector('.bar > span').style.width = `${item.count ? Math.min(100, (item.average / max) * 100) : 0}%`;
         });
-        setFit(resultsContainer, { cols: [1, categories.length], min: 1.05, max: 1.9, minColEm: 14 });
+        setFit(resultsContainer, { cols: [1, categories.length], min: 1, max: 1.25, minColEm: 13 });
     }
 
     // --- RENDERITZAT: ALUMNAT ---
@@ -933,7 +932,7 @@ document.addEventListener('DOMContentLoaded', () => {
         voteCardsWrapper.classList.toggle('single-vote', getVotesPerStudent() === 1);
         updateVoteCardsUI();
         showStudentPanel(pollOptionsContainer);
-        setFit(voteCardsWrapper, { cols: [1, 2, 3, 4], min: 1.05, max: 1.8, minColEm: 15 });
+        setFit(voteCardsWrapper, { cols: [1, 2, 3, 4], min: 1, max: 1.2, minColEm: 15 });
     }
 
     function renderStarsStudentView() {
@@ -986,7 +985,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         updateStarsUI();
         showStudentPanel(starsScoreContainer);
-        setFit(starsCategoryWrapper, { cols: [1, categories.length], min: 1.1, max: 1.8, minColEm: Math.max(13, (max - min + 1) * 1.75) });
+        setFit(starsCategoryWrapper, { cols: [1, categories.length], min: 1, max: 1.2, minColEm: Math.max(13, (max - min + 1) * 1.75) });
     }
 
     function updateStarsUI() {

@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 document.addEventListener('DOMContentLoaded', () => {
     const configForm = document.getElementById('config-form');
-    const main = document.getElementById('config-main');
-    const settings = document.getElementById('config-settings');
-    const formError = document.getElementById('form-error');
 
     const titles = {
         brainstorm: 'Configura la pluja d\'idees',
@@ -23,19 +20,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const linesOf = (textarea) => [...new Set(textarea.value.split('\n').map(line => line.trim()).filter(Boolean))];
 
     const stepper = (id, label, value, min) => `
-        <div class="stepper">
+        <div class="field-group">
             <label for="${id}">${label}</label>
-            <div class="stepper-control">
+            <div class="stepper">
                 <button type="button" data-step="-1" data-for="${id}" aria-label="${label}: un menys">−</button>
                 <input type="number" id="${id}" value="${value}" min="${min}" step="1" required>
                 <button type="button" data-step="1" data-for="${id}" aria-label="${label}: un més">+</button>
             </div>
         </div>`;
 
-    const questionField = `
-        <div class="field question-field">
-            <label for="question">Tema o pregunta</label>
-            <textarea id="question" rows="2" required autofocus placeholder="Escriu què vols preguntar"></textarea>
+    const actions = `
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+        <button type="submit" class="launch-button"><i class="fa-solid fa-rocket" aria-hidden="true"></i> Crea l'activitat</button>`;
+
+    const textField = (label, placeholder = '') => `
+        <div class="field-group">
+            <label for="question">${label}</label>
+            <input type="text" id="question" required autofocus autocomplete="off" placeholder="${placeholder}">
         </div>`;
 
     const buildLayout = () => {
@@ -44,30 +45,40 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (activityType === 'stars') {
             const category = (number) => `
-                <fieldset class="stars-category">
-                    <legend>Categoria ${number}${number > 1 ? ' <small>(opcional)</small>' : ''}</legend>
-                    <input type="text" class="category-name" aria-label="Nom de la categoria ${number}" placeholder="Nom de la categoria">
-                    <label for="items-${number}">Ítems, un per línia</label>
-                    <textarea id="items-${number}" class="category-items" placeholder="Claredat de la veu&#10;Contacte visual&#10;Fluïdesa"></textarea>
-                </fieldset>`;
-            main.innerHTML = `
-                <div class="field name-field">
-                    <label for="question">Nom de l'activitat</label>
-                    <input type="text" id="question" required autofocus placeholder="Valoració amb estrelles">
+                <section class="config-card stars-category">
+                    <h2>Categoria ${number}</h2>
+                    <input type="text" class="category-name" aria-label="Nom de la categoria ${number}" placeholder="Escriu el nom aquí">
+                    <label for="items-${number}">Ítems (un per línia)</label>
+                    <textarea id="items-${number}" class="category-items" rows="6" placeholder="Claredat de la veu&#10;Contacte visual&#10;Fluïdesa"></textarea>
+                </section>`;
+            configForm.innerHTML = `
+                <div class="config-card main-card">
+                    ${textField('Nom de l\'activitat', 'Valoració amb estrelles')}
+                    <div class="field-row">
+                        ${stepper('min-score', 'Punts mínims', 1, 0)}
+                        ${stepper('max-score', 'Punts màxims', 5, 1)}
+                    </div>
+                    ${actions}
                 </div>
-                <div class="stars-categories">${[1, 2, 3].map(category).join('')}</div>`;
-            settings.innerHTML = stepper('min-score', 'Puntuació mínima', 1, 0) + stepper('max-score', 'Puntuació màxima', 5, 1);
+                ${[1, 2, 3].map(category).join('')}`;
             return;
         }
 
-        main.innerHTML = questionField + (activityType === 'poll' ? `
-            <div class="field options-field">
-                <label for="poll-options">Opcions, una per línia <span id="options-count" class="count"></span></label>
-                <textarea id="poll-options" required placeholder="Primera opció&#10;Segona opció&#10;Tercera opció"></textarea>
-            </div>` : '');
-        settings.innerHTML =
+        const numbers =
             (activityType.includes('brainstorm') ? stepper('ideas-per-student', 'Idees per participant', 1, 1) : '') +
             (activityType.includes('poll') ? stepper('votes-per-student', 'Vots per participant', 1, 1) : '');
+        configForm.innerHTML = `
+            <div class="config-card main-card">
+                ${textField('Tema o pregunta')}
+                <div class="field-row">${numbers}</div>
+                ${actions}
+            </div>` + (activityType === 'poll' ? `
+            <div class="config-card">
+                <div class="field-group options-group">
+                    <label for="poll-options">Opcions (una per línia) <span id="options-count" class="count"></span></label>
+                    <textarea id="poll-options" rows="9" required></textarea>
+                </div>
+            </div>` : '');
     };
 
     const fail = (message, field) => {
@@ -91,7 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return fail('La puntuació màxima ha de ser més gran que la mínima.', document.getElementById('max-score'));
             }
             const categories = [];
-            for (const element of main.querySelectorAll('.stars-category')) {
+            for (const element of configForm.querySelectorAll('.stars-category')) {
                 const nameInput = element.querySelector('.category-name');
                 const itemsInput = element.querySelector('.category-items');
                 const name = nameInput.value.trim();
@@ -102,7 +113,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 categories.push({ name, items });
             }
             if (!categories.length) {
-                return fail('Omple com a mínim una categoria amb nom i ítems.', main.querySelector('.category-name'));
+                return fail('Omple com a mínim una categoria amb nom i ítems.', configForm.querySelector('.category-name'));
             }
             return { type: 'stars', question, minScore, maxScore, categories };
         }
@@ -119,8 +130,9 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     buildLayout();
+    const formError = document.getElementById('form-error');
 
-    settings.addEventListener('click', event => {
+    configForm.addEventListener('click', event => {
         const button = event.target.closest('[data-step]');
         if (!button) return;
         const input = document.getElementById(button.dataset.for);
@@ -137,19 +149,6 @@ document.addEventListener('DOMContentLoaded', () => {
             count.textContent = total ? `${total} ${total === 1 ? 'opció' : 'opcions'}` : '';
         }
     });
-
-    // La pregunta és d'una sola línia: Retorn envia el formulari, com en un camp de text.
-    const question = document.getElementById('question');
-    if (question.tagName === 'TEXTAREA') {
-        question.addEventListener('keydown', event => {
-            if (event.key !== 'Enter' || event.isComposing) return;
-            event.preventDefault();
-            configForm.requestSubmit();
-        });
-        question.addEventListener('input', () => {
-            if (question.value.includes('\n')) question.value = question.value.replace(/\s*\n\s*/g, ' ');
-        });
-    }
 
     configForm.addEventListener('submit', event => {
         event.preventDefault();
