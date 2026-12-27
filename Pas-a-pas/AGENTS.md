@@ -46,7 +46,7 @@ Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa 
 **Pendent**
 
 1. Que Felip la provi al seu Chrome amb Classroom, Drive, Docs i el correu reals: els noms accessibles d'aquestes aplicacions són els que decidiran la qualitat de les instruccions (`src/content/inspect.ts`, `labelOf`).
-2. Publicació a la Chrome Web Store: la fa Felip amb `store/publica.html` (o `store/PUBLICACIO.md`) (textos en vuit idiomes a `store/FITXA.md` i `store/FITXA-IDIOMES.md`). Estat (6-12): fitxa completa en esborrany, però el compte té el límit per defecte de **dues extensions publicades** (Captura i Traces); Felip n'ha demanat l'augment al tauler (una sol·licitud cada 24 h). Quan l'aprovin: «Envia per a revisió». Després, `STORE_ID` a `index.html`.
+2. (Fet) Publicada a la Chrome Web Store: `enjceffdfkpodhjhcdfkciepndfpkcip` (`STORE_ID` a `index.html`, des del 27-12-2026). Les actualitzacions les puja Felip amb `store/publica.html` (o `store/PUBLICACIO.md`).
 3. Millores possibles no fetes: crear el document de Google Docs directament amb l'API de Drive (caldria un client OAuth de Google Cloud, `chrome.identity` i el permís `identity`; ara es copia i s'obre `docs.new`); detectar noms d'usuari que no siguin correus.
 
 ## Decisions
