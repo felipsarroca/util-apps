@@ -117,7 +117,7 @@
       .more-grid span { display: block; font-size: 0.82rem; color: var(--muted); line-height: 1.3; margin-top: 2px; }
       .btn-video { color: var(--brand-hover); border-color: #b5e2dc; background: var(--brand-soft); white-space: nowrap; cursor: pointer; font: inherit; font-weight: 600; font-size: 0.86rem; }
       .btn-video:hover { background: #d5f0ec; }
-      .btn-video[hidden] { display: none; }
+      .btn-main[hidden], .btn-video[hidden] { display: none; }
       .shot-main { position: relative; display: block; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); line-height: 0; background: #f8fafc; aspect-ratio: 16 / 10; }
       .shot-main img { width: 100%; height: 100%; object-fit: cover; display: block; }
       .shot-main.is-video { background: #0f172a; }
@@ -201,6 +201,10 @@
               <span class="ic" aria-hidden="true" id="cta-ic"></span>
               <span class="txt"><span id="cta-t"></span><small id="cta-s"></small></span>
             </a>
+            <a class="btn-main" id="firefox" hidden target="_blank" rel="noopener noreferrer">
+              <span class="ic" aria-hidden="true"></span>
+              <span class="txt"><span data-i18n="firefox"></span><small>Firefox Add-ons</small></span>
+            </a>
             <a class="btn-secondary" href="https://github.com/felipsarroca/util-apps/tree/main/Captura" target="_blank" rel="noopener noreferrer" data-i18n="source"></a>
           </div>
           <p class="soon" id="soon" data-i18n="soon"></p>
@@ -270,12 +274,15 @@
     <script>
       // Quan la botiga aprovi l'extensió, poseu-ne aquí l'identificador; el botó principal hi portarà
       const STORE_ID = 'gcibaniaodijfoioaifhiclmjbldgeln';
+      // Adreça pública de la fitxa del Firefox, quan Mozilla l'aprovi; si és buida, el botó no es mostra
+      const FIREFOX_URL = '';
       // Vídeo de presentació a YouTube (ocult); si és buit, es mostra el fitxer MP4 propi
       const VIDEO_ID = 'GrsznLVEFE0';
       const ZIP = 'https://github.com/felipsarroca/util-apps/raw/main/Captura/Captura-Chrome.zip';
       const MP4 = './store/captura-promocional.mp4';
       const T = {
         ca: {
+          firefox: "Afegeix-la al Firefox",
           video: "Vídeo · 52 s", galleryTitle: "Com és", shots: ["Un clic i tens la pàgina sencera", "PDF DIN A4 que no talla les línies", "Correus, xats i panells, sencers", "Retalla, amaga i anota", "Només el text, llest per imprimir"],
           ctaStore: "Afegeix-la a Chrome", ctaStoreSub: "Gratuïta · Chrome Web Store", manual: "Instal·lació manual, sense la botiga (.zip)", close: "Tanca", videoLabel: "Vídeo de presentació de Captura",
           title: 'Captura — Pàgines web senceres en PDF i imatge', langLabel: 'Idioma',
@@ -304,6 +311,7 @@
           by: 'Extensió de', bugs: 'Errors i suggeriments', code: 'Codi:', content: 'Continguts:'
         },
         es: {
+          firefox: "Añádela a Firefox",
           video: "Vídeo · 52 s", galleryTitle: "Cómo es", shots: ["Un clic y tienes la página entera", "PDF A4 que no corta las líneas", "Correos, chats y paneles, enteros", "Recorta, oculta y anota", "Solo el texto, listo para imprimir"],
           ctaStore: "Añádela a Chrome", ctaStoreSub: "Gratuita · Chrome Web Store", manual: "Instalación manual, sin la tienda (.zip)", close: "Cerrar", videoLabel: "Vídeo de presentación de Captura",
           title: 'Captura — Páginas web enteras en PDF e imagen', langLabel: 'Idioma',
@@ -332,6 +340,7 @@
           by: 'Extensión de', bugs: 'Errores y sugerencias', code: 'Código:', content: 'Contenidos:'
         },
         eu: {
+          firefox: "Gehitu Firefoxera",
           video: "Bideoa · 52 s", galleryTitle: "Nolakoa den", shots: ["Klik bat eta orri osoa duzu", "Lerroak mozten ez dituen A4 PDFa", "Mezuak, txatak eta panelak, osorik", "Moztu, ezkutatu eta idatzi oharrak", "Testua bakarrik, inprimatzeko prest"],
           ctaStore: "Gehitu Chrome-ra", ctaStoreSub: "Doakoa · Chrome Web Store", manual: "Eskuzko instalazioa, dendarik gabe (.zip)", close: "Itxi", videoLabel: "Captura-ren aurkezpen-bideoa",
           title: 'Captura — Web-orri osoak PDF eta irudi gisa', langLabel: 'Hizkuntza',
@@ -360,6 +369,7 @@
           by: 'Luzapenaren egilea:', bugs: 'Erroreak eta iradokizunak', code: 'Kodea:', content: 'Edukiak:'
         },
         gl: {
+          firefox: "Engádea a Firefox",
           video: "Vídeo · 52 s", galleryTitle: "Como é", shots: ["Un clic e tes a páxina enteira", "PDF A4 que non corta as liñas", "Correos, chats e paneis, enteiros", "Recorta, oculta e anota", "Só o texto, listo para imprimir"],
           ctaStore: "Engádea a Chrome", ctaStoreSub: "Gratuíta · Chrome Web Store", manual: "Instalación manual, sen a tenda (.zip)", close: "Pechar", videoLabel: "Vídeo de presentación de Captura",
           title: 'Captura — Páxinas web enteiras en PDF e imaxe', langLabel: 'Idioma',
@@ -388,6 +398,7 @@
           by: 'Extensión de', bugs: 'Erros e suxestións', code: 'Código:', content: 'Contidos:'
         },
         en: {
+          firefox: "Add to Firefox",
           video: "Video · 52 s", galleryTitle: "A quick look", shots: ["One click and you have the whole page", "An A4 PDF that never cuts a line", "Mail, chats and panels, in full", "Crop, hide and annotate", "Just the text, ready to print"],
           ctaStore: "Add to Chrome", ctaStoreSub: "Free · Chrome Web Store", manual: "Manual install, without the store (.zip)", close: "Close", videoLabel: "Captura introduction video",
           title: 'Captura — Full web pages as PDF and image', langLabel: 'Language',
@@ -416,6 +427,7 @@
           by: 'Extension by', bugs: 'Bugs and suggestions', code: 'Code:', content: 'Content:'
         },
         fr: {
+          firefox: "Ajouter à Firefox",
           video: "Vidéo · 52 s", galleryTitle: "En images", shots: ["Un clic et vous avez la page entière", "Un PDF A4 qui ne coupe pas les lignes", "Courriels, chats et panneaux, en entier", "Recadrez, masquez et annotez", "Juste le texte, prêt à imprimer"],
           ctaStore: "Ajouter à Chrome", ctaStoreSub: "Gratuite · Chrome Web Store", manual: "Installation manuelle, sans la boutique (.zip)", close: "Fermer", videoLabel: "Vidéo de présentation de Captura",
           title: 'Captura — Pages web entières en PDF et image', langLabel: 'Langue',
@@ -444,6 +456,7 @@
           by: 'Extension de', bugs: 'Bugs et suggestions', code: 'Code :', content: 'Contenus :'
         },
         it: {
+          firefox: "Aggiungi a Firefox",
           video: "Video · 52 s", galleryTitle: "Com’è", shots: ["Un clic e hai la pagina intera", "Un PDF A4 che non taglia le righe", "Email, chat e pannelli, interi", "Ritaglia, nascondi e annota", "Solo il testo, pronto da stampare"],
           ctaStore: "Aggiungi a Chrome", ctaStoreSub: "Gratuita · Chrome Web Store", manual: "Installazione manuale, senza lo store (.zip)", close: "Chiudi", videoLabel: "Video di presentazione di Captura",
           title: 'Captura — Pagine web intere in PDF e immagine', langLabel: 'Lingua',
@@ -472,6 +485,7 @@
           by: 'Estensione di', bugs: 'Errori e suggerimenti', code: 'Codice:', content: 'Contenuti:'
         },
         pt: {
+          firefox: "Adicionar ao Firefox",
           video: "Vídeo · 52 s", galleryTitle: "Como é", shots: ["Um clique e tem a página inteira", "Um PDF A4 que não corta as linhas", "E-mails, chats e painéis, inteiros", "Recorte, oculte e anote", "Só o texto, pronto a imprimir"],
           ctaStore: "Adicionar ao Chrome", ctaStoreSub: "Gratuita · Chrome Web Store", manual: "Instalação manual, sem a loja (.zip)", close: "Fechar", videoLabel: "Vídeo de apresentação da Captura",
           title: 'Captura — Páginas web inteiras em PDF e imagem', langLabel: 'Idioma',
@@ -537,6 +551,12 @@
           document.getElementById('cta-s').textContent = d.ctaSub;
           document.getElementById('cta-ic').innerHTML = ICON_ZIP;
           document.getElementById('manual-sum').textContent = d.stepsTitle;
+        }
+        if (FIREFOX_URL) {
+          const firefox = document.getElementById('firefox');
+          firefox.href = FIREFOX_URL;
+          firefox.querySelector('.ic').innerHTML = ICON_STORE;
+          firefox.hidden = false;
         }
         document.querySelectorAll('.manual strong').forEach((el) => {
           if (el.textContent === 'Captura-Chrome.zip') el.outerHTML = '<a href="' + ZIP + '" download>Captura-Chrome.zip</a>';

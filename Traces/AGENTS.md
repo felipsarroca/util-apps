@@ -10,3 +10,10 @@ Extensió de Chrome (MV3, TypeScript, React, Vite, Vitest) que analitza l'histor
 - **Autors:** `GROUP_MIN_PCT = 10` per als treballs en grup. «No comptar» (`excludedAuthors`) fa que el text d'aquella persona compti com a plantilla.
 - **Dades:** només es desen resums, mai el text de l'alumnat. No pugis al repositori converses exportades ni textos privats.
 - **Històric:** 2.2.0 (reproducció A4, tauler, carpetes de Drive), 2.2.1 (Classroom per la carpeta), 2.2.2 (panell i botó destacats a Classroom, ajuda «Com s'utilitza»).
+
+## Firefox (28-12-2026)
+
+- Versió 2.2.2 enviada a Mozilla Add-ons (`traces@felipsarroca.github.io`), pendent de revisió. Paquets a `firefox/`; gestió amb la skill `gestiona-firefox`.
+- Paquet: `python scripts/firefox.py Traces`, des de l'arrel del repositori. Adapta una còpia temporal de les fonts i no toca la versió de Chrome.
+- Quan Mozilla l'aprovi, posa l'adreça pública a `FIREFOX_URL` d'`index.html`: fins aleshores el botó del Firefox no es mostra.
+- Per provar al Firefox: anàlisi d'un document real amb sessió de Google i recorregut de Classroom.

@@ -83,3 +83,10 @@ Extensió de Chrome (Manifest V3) per capturar pàgines web senceres, converses 
 - Document net amb Mozilla Readability (Apache 2.0) i Turndown (MIT). Treu els elements que la web marca per no imprimir i les icones petites.
 - Color de marca: verd blavós `#0d9488`. Icones de línia, sense emojis.
 - Disseny adaptat a 1366 × 768 i a l'escalat del sistema. A les pantalles estretes, l'editor i el document passen a una sola columna.
+
+## Firefox (28-12-2026)
+
+- Versió 0.1.0 enviada a Mozilla Add-ons (`captura@felipsarroca.github.io`), pendent de revisió. Paquets a `firefox/`; gestió amb la skill `gestiona-firefox`.
+- Paquet: `python scripts/firefox.py Captura`, des de l'arrel del repositori. Adapta una còpia temporal de les fonts i no toca la versió de Chrome.
+- Quan Mozilla l'aprovi, posa l'adreça pública a `FIREFOX_URL` d'`index.html`: fins aleshores el botó del Firefox no es mostra.
+- Per provar al Firefox: panells, zona, neteja i còpia al porta-retalls.

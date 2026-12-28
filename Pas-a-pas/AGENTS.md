@@ -63,3 +63,8 @@ Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa 
 - Proves reals: `python tests/e2e/run_e2e.py [--headed] [--dpr 1.25] [--out CARPETA]`; desa captures de totes les pantalles a la carpeta de sortida. Al service worker hi ha `globalThis.pasapas` (start, finish, discard, getRec, setPaused, manualCapture) per a les proves.
 - Textos: `src/i18n/messages/ca.ts` és la referència; la prova `i18n.test.ts` exigeix les mateixes claus i els mateixos `{paràmetres}` a tots els idiomes. Les instruccions són a `describe.ts`, els textos dels documents a `docText.ts` i els de la barra a `src/content/uiText.ts`.
 - Cada fitxer de codi porta la capçalera SPDX; llicència doble a `LICENSE`.
+
+## Firefox (28-12-2026)
+
+- Versió 2.3.2 enviada a Mozilla Add-ons (`pas-a-pas@felipsarroca.github.io`), pendent de revisió. Paquets a `firefox/`; gestió amb la skill `gestiona-firefox`.
+- Quan Mozilla l'aprovi, posa l'adreça pública a `FIREFOX_URL` d'`index.html`: fins aleshores el botó del Firefox no es mostra.
