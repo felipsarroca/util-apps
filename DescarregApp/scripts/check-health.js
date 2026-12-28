@@ -20,7 +20,7 @@ function bundledTool(name) {
 }
 
 function classifyFailure(message) {
-  if (/Sign in to confirm you.re not a bot|confirm.*not a bot|This content isn.t available.*account/i.test(message)) return "inconclusive";
+  if (/Sign in to confirm you.re not a bot|confirm.*not a bot|This content isn.t available/i.test(message)) return "inconclusive";
   if (/ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ECONNRESET|Temporary failure in name resolution|Network is unreachable|timed out|CERTIFICATE_VERIFY_FAILED|not available in your country|geo.?restricted/i.test(message)) return "inconclusive";
   return "failed";
 }
