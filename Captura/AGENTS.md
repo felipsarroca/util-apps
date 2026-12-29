@@ -88,5 +88,5 @@ Extensió de Chrome (Manifest V3) per capturar pàgines web senceres, converses 
 
 - Versió 0.1.0 enviada a Mozilla Add-ons (`captura@felipsarroca.github.io`), pendent de revisió. Paquets a `firefox/`; gestió amb la skill `gestiona-firefox`.
 - Paquet: `python scripts/firefox.py Captura`, des de l'arrel del repositori. Adapta una còpia temporal de les fonts i no toca la versió de Chrome.
-- Quan Mozilla l'aprovi, posa l'adreça pública a `FIREFOX_URL` d'`index.html`: fins aleshores el botó del Firefox no es mostra.
+- Quan Mozilla l'aprovi, `scripts/vigila-firefox.ps1` (tasca de Windows, cada 30 minuts) posa sol l'adreça pública a `FIREFOX_URL` d'`index.html`, ho puja a GitHub i avisa per Telegram: fins aleshores el botó del Firefox no es mostra.
 - Per provar al Firefox: panells, zona, neteja i còpia al porta-retalls.

@@ -15,5 +15,5 @@ Extensió de Chrome (MV3, TypeScript, React, Vite, Vitest) que analitza l'histor
 
 - Versió 2.2.2 enviada a Mozilla Add-ons (`traces@felipsarroca.github.io`), pendent de revisió. Paquets a `firefox/`; gestió amb la skill `gestiona-firefox`.
 - Paquet: `python scripts/firefox.py Traces`, des de l'arrel del repositori. Adapta una còpia temporal de les fonts i no toca la versió de Chrome.
-- Quan Mozilla l'aprovi, posa l'adreça pública a `FIREFOX_URL` d'`index.html`: fins aleshores el botó del Firefox no es mostra.
+- Quan Mozilla l'aprovi, `scripts/vigila-firefox.ps1` (tasca de Windows, cada 30 minuts) posa sol l'adreça pública a `FIREFOX_URL` d'`index.html`, ho puja a GitHub i avisa per Telegram: fins aleshores el botó del Firefox no es mostra.
 - Per provar al Firefox: anàlisi d'un document real amb sessió de Google i recorregut de Classroom.

@@ -67,4 +67,4 @@ Extensió de Chrome (Manifest V3) que enregistra una tasca al navegador i en fa 
 ## Firefox (28-12-2026)
 
 - Versió 2.3.2 enviada a Mozilla Add-ons (`pas-a-pas@felipsarroca.github.io`), pendent de revisió. Paquets a `firefox/`; gestió amb la skill `gestiona-firefox`.
-- Quan Mozilla l'aprovi, posa l'adreça pública a `FIREFOX_URL` d'`index.html`: fins aleshores el botó del Firefox no es mostra.
+- Quan Mozilla l'aprovi, `scripts/vigila-firefox.ps1` (tasca de Windows, cada 30 minuts) posa sol l'adreça pública a `FIREFOX_URL` d'`index.html`, ho puja a GitHub i avisa per Telegram: fins aleshores el botó del Firefox no es mostra.
