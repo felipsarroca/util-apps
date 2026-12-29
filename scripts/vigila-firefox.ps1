@@ -28,13 +28,17 @@ function Send-Avis([string]$Text) {
 # Git sense preguntes: si falta la credencial, falla en lloc d'esperar
 $env:GIT_TERMINAL_PROMPT = '0'
 $env:GCM_INTERACTIVE = 'never'
+$env:GIT_OPTIONAL_LOCKS = '0'
 $arrel = Split-Path $PSScriptRoot -Parent
 $carpetes = @{ 'pas-a-pas' = 'Pas-a-pas'; 'captura' = 'Captura'; 'traces' = 'Traces' }
 function Invoke-Git {
     $ErrorActionPreference = 'Continue'
-    $sortida = & git -C $arrel @args 2>$null
-    if ($LASTEXITCODE) { throw "ha fallat «git $($args[0])»" }
-    $sortida
+    $tot = @(& git -C $arrel @args 2>&1)
+    if ($LASTEXITCODE) {
+        $detall = $tot | ForEach-Object { "$_" } | Where-Object { $_ -match '^(fatal|error|remote|!)' } | Select-Object -First 1
+        throw "ha fallat «git $($args[0])»$(if ($detall) { " ($detall)" })"
+    }
+    $tot | Where-Object { $_ -isnot [Management.Automation.ErrorRecord] }
 }
 # Posa l'adreça de Mozilla a FIREFOX_URL, fa el commit i el push. Es pot repetir sense risc:
 # si el push va fallar, el torna a provar. No toca ni puja cap altra feina en curs.
@@ -72,9 +76,26 @@ function Enable-Boto([string]$Clau, [string]$Nom, [string]$Enllac) {
                 $fitxers += $notes
             }
             # --only: deixa fora del commit qualsevol altre canvi preparat
-            Invoke-Git commit --quiet --only -m "Firefox: activa el botó de $Nom" -- $fitxers
+            # El commit es prepara amb un índex temporal al disc local: «git commit --only» falla
+            # sovint dins de Drive. Així tampoc no hi entra cap altre canvi preparat.
+            Invoke-Git add -- $fitxers
+            $pare = Invoke-Git rev-parse HEAD
+            $temporal = Join-Path $dir 'index-temporal'
+            Remove-Item "$temporal*" -Force -ErrorAction Ignore
+            $env:GIT_INDEX_FILE = $temporal
+            try {
+                Invoke-Git read-tree $pare
+                Invoke-Git add -- $fitxers
+                $arbre = Invoke-Git write-tree
+            } finally {
+                Remove-Item Env:GIT_INDEX_FILE
+                Remove-Item "$temporal*" -Force -ErrorAction Ignore
+            }
+            $nou = Invoke-Git commit-tree $arbre -p $pare -m "Firefox: activa el botó de $Nom"
+            Invoke-Git update-ref -m 'commit: vigila-firefox' HEAD $nou $pare
         } catch {
             foreach ($p in $original.Keys) { [IO.File]::WriteAllBytes($p, $original[$p]) }
+            try { Invoke-Git reset --quiet -- $fitxers } catch { Write-Registre "${Nom}: $($_.Exception.Message)" }
             throw
         }
     } elseif (!$text.Contains("const FIREFOX_URL = 'https://addons.mozilla.org/")) { throw "no trobo FIREFOX_URL a $web" }
