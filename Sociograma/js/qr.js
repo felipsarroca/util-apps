@@ -319,5 +319,5 @@ export function renderQrSvg(text, darkColor = '#0f241f', lightColor = '#ffffff')
     }
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vb} ${vb}" shape-rendering="crispEdges" role="img" aria-label="Codi QR de la sala"><rect width="${vb}" height="${vb}" fill="${lightColor}"/><path d="${path}" fill="${darkColor}"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vb} ${vb}" shape-rendering="crispEdges" aria-hidden="true"><rect width="${vb}" height="${vb}" fill="${lightColor}"/><path d="${path}" fill="${darkColor}"/></svg>`;
 }

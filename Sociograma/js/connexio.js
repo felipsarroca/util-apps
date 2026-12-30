@@ -2,6 +2,7 @@
 /* Connexió directa i xifrada entre l'ordinador del docent i els de l'alumnat (WebRTC amb PeerJS).
    El servidor de PeerJS només posa en contacte els navegadors: no rep noms, preguntes ni respostes. */
 import { PREFIX_SALA, SERVIDORS_ICE } from './config.js';
+import { idioma } from './idioma.js';
 
 const URL_PEER = new URL('./vendor/peerjs.min.js', import.meta.url).href;
 let carrega;
@@ -27,15 +28,19 @@ export function codiNou() {
 
 /* Per saber si ha canviat la llista, sense mirar qui ja ha respost. */
 export const signatura = (alumnes) => alumnes.map(a => `${a.id} ${a.nom}`).join();
+const mateixesTries = (a, b, preguntes) => preguntes.every(q => String(a?.[q.id] ?? '') === String(b?.[q.id] ?? ''));
 
 /* ---------- docent ---------- */
 
-/* alumnes(): [{ id, nom, fet, clau }]: «clau» identifica el navegador que va enviar la resposta.
-   questionari(): { versio, preguntes: [{ id, text, max }] }: «versio» canvia si canvien les preguntes.
-   rep(id, tries, clau): null si s'ha desat; si no, 'fet' (ja n'hi havia una) o 'error'. */
+/* alumnes(): [{ id, nom, fet, clau, tries }]: «clau» identifica el navegador que va enviar la resposta. A l'alumnat només
+   se li envien l'identificador, el nom i si està lliure.
+   questionari(): { versio, preguntes: [{ id, text, max, ca }] }: «versio» canvia si canvien les preguntes; «ca» només hi
+   és a les preguntes de l'app, perquè cadascú les pugui llegir en la seva llengua.
+   rep(id, tries, clau): null si s'ha desat; si no, 'fet' (ja n'hi havia una) o 'error'.
+   llengua(): la del docent. aPunt(): si es pot començar a respondre; mentre el docent hi fa canvis, potser no. */
 export class Sala {
-  constructor({ codi, alumnes, questionari, rep, canvia }) {
-    Object.assign(this, { codi, alumnes, questionari, rep, canvia });
+  constructor({ codi, alumnes, questionari, rep, canvia, llengua = idioma, aPunt = () => true }) {
+    Object.assign(this, { codi, alumnes, questionari, rep, canvia, llengua, aPunt });
     this.estat = 'obrint';
     this.connexions = new Set();
     this.agafats = new Map();
@@ -109,10 +114,10 @@ export class Sala {
     return this.alumnes().map(a => ({ id: a.id, nom: a.nom, estat: a.fet ? 'fet' : this.agafats.get(a.id)?.c ? 'ocupat' : 'lliure' }));
   }
 
-  /* tipus: 'hola' en entrar i 'llista' per posar-la al dia. */
+  /* tipus: 'hola' en entrar, amb la llengua del docent, i 'llista' per posar-la al dia. */
   passaLlista(c, tipus, alumnes = this.llista()) {
     c.noms = signatura(alumnes);
-    c.send({ t: tipus, alumnes });
+    c.send({ t: tipus, alumnes, ...(tipus === 'hola' ? { idioma: this.llengua() } : {}) });
   }
 
   missatge(c, d) {
@@ -121,11 +126,18 @@ export class Sala {
     if (d.t === 'soc') {
       const a = this.alumnes().find(x => x.id === d.id);
       const clau = String(d.clau || '').slice(0, 40);
-      if (!a || !clau) return;
-      /* Només es confirma al navegador que va enviar la resposta: potser no li havia arribat el «rebut». */
-      if (a.fet) { c.send(a.clau === clau ? { t: 'rebut' } : { t: 'no', per: 'fet' }); return; }
+      if (!clau) return;
+      if (!a) { c.send({ t: 'no', per: 'noms', alumnes: this.llista() }); return; }
+      /* Només es confirma al navegador que va enviar la resposta: potser no li havia arribat el «rebut». Si ja havia triat
+         algú, ha de ser el mateix: una pestanya duplicada porta la mateixa clau. */
+      if (a.fet) {
+        const seva = a.clau === clau && (!d.tries || mateixesTries(a.tries, d.tries, this.questionari().preguntes));
+        c.send(seva ? { t: 'rebut' } : { t: 'no', per: 'fet' });
+        return;
+      }
       const altre = this.agafats.get(a.id);
       if (altre?.c && altre.c !== c && altre.clau !== clau) { c.send({ t: 'no', per: 'ocupat' }); return; }
+      if (!this.aPunt()) { c.send({ t: 'no', per: 'espera' }); return; }
       if (c.alumne && c.alumne !== a.id) this.allibera(c);
       c.alumne = a.id;
       this.agafats.set(a.id, { clau, c });
@@ -142,7 +154,9 @@ export class Sala {
       let per;
       if (!a) per = 'noms';
       else if (this.agafats.get(c.alumne)?.clau !== clau) per = 'error';
-      else if (a.fet) per = a.clau === clau ? null : 'fet';
+      /* La torna a enviar perquè no li havia arribat el «rebut». Una pestanya duplicada, amb altres tries, no és el mateix. */
+      else if (a.fet) per = a.clau === clau && mateixesTries(a.tries, d.tries, q.preguntes) ? null : 'fet';
+      else if (!this.aPunt()) per = 'error';
       else if (d.versio !== q.versio) per = 'canvi';
       /* Si el docent acaba de treure algú de la llista, qui l'havia triat ho ha de saber. */
       else if (Object.values(d.tries || {}).flat().some(id => !alumnes.some(x => x.id === id))) per = 'noms';

@@ -19,6 +19,18 @@ export const quantsEquips = (n, mida) => Math.max(1, Math.min(Math.round(n / mid
 /* Mides tan iguals com es pugui: set equips de 26 persones són cinc de 4 i dos de 3. */
 export const mides = (n, quants) => Array.from({ length: quants }, (_, k) => Math.floor(n / quants) + (k < n % quants ? 1 : 0));
 
+/* Barreja: millor parelles de grups diferents que un grup sencer. Un grup tancat pot anar junt, però amb algú de fora. */
+export function barreja(grups, membres) {
+  const colles = new Map();
+  membres.forEach(i => { if (grups.de[i] >= 0) colles.set(grups.de[i], (colles.get(grups.de[i]) || 0) + 1); });
+  let punts = 0;
+  for (const [g, q] of colles) {
+    const sencer = q === membres.length;
+    if (q > 2) punts -= grups.grups[g].tancat ? (sencer ? 14 : 0) : (q - 2) * 5 + (sencer ? 4 : 0);
+  }
+  return punts;
+}
+
 /* junts[i][j]: quantes vegades han anat al mateix equip a les propostes que ja s'han vist. */
 export function valoraEquip(res, grups, membres, junts = null) {
   const { pos, neg, persones } = res;
@@ -39,13 +51,7 @@ export function valoraEquip(res, grups, membres, junts = null) {
     /* Qui no ha triat ningú o no ha respost: que almenys algú de l'equip l'hagi triat. */
     else if (membres.some(j => j !== i && pos.m[j][i])) punts += 20;
   }
-  const colles = new Map();
-  membres.forEach(i => { if (grups.de[i] >= 0) colles.set(grups.de[i], (colles.get(grups.de[i]) || 0) + 1); });
-  /* Barreja: millor parelles de grups diferents que un grup sencer. Un grup tancat pot anar junt, però amb algú de fora. */
-  for (const [g, q] of colles) {
-    const sencer = q === membres.length;
-    if (q > 2) punts -= grups.grups[g].tancat ? (sencer ? 14 : 0) : (q - 2) * 5 + (sencer ? 4 : 0);
-  }
+  punts += barreja(grups, membres);
   const ningu = membres.filter(i => !persones[i].rebudes);
   for (const i of ningu) if (membres.some(j => pos.m[i][j] && persones[j].rebudes > pos.mitjana)) punts += 4;
   if (ningu.length > 1) punts -= (ningu.length - 1) * 4;

@@ -1,46 +1,48 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Qüestionaris de partida, idees de preguntes i classes d'exemple (noms i respostes inventats). */
+/* Qüestionaris de partida, idees de preguntes i classes d'exemple (noms i respostes inventats). Els textos hi són en
+   català, i es tradueixen quan es fan servir. */
 import { creaId, novaPregunta, nouSociograma } from './domini.js';
+import { diccionari, idioma, perTraduir, tr } from './idioma.js';
 
 const q = (ambit, signe, max, text) => ({ ambit, signe, max, text });
 
 export const PLANTILLES = [
   {
-    clau: 'basica', nom: 'Bàsica', resum: 'Dues preguntes amables, per a una passada ràpida.',
+    clau: 'basica', nom: perTraduir('Bàsica'), resum: perTraduir('Dues preguntes amables, per a una passada ràpida.'),
     preguntes: [
-      q('academic', 1, 3, 'Amb qui t’agradaria fer un treball en grup?'),
-      q('amistat', 1, 3, 'Amb qui t’agrada passar l’estona al pati?')
+      q('academic', 1, 3, perTraduir('Amb qui t’agradaria fer un treball en grup?')),
+      q('amistat', 1, 3, perTraduir('Amb qui t’agrada passar l’estona al pati?'))
     ]
   },
   {
-    clau: 'completa', nom: 'Completa', resum: 'La recomanada: dues preguntes de cada àmbit i les negatives, que distingeixen qui no rep cap elecció de qui rep rebuigs.',
+    clau: 'completa', nom: perTraduir('Completa'), resum: perTraduir('La recomanada: dues preguntes de cada àmbit i les negatives, que distingeixen qui no rep cap elecció de qui rep rebuigs.'),
     preguntes: [
-      q('academic', 1, 3, 'Amb qui t’agradaria fer un treball en grup?'),
-      q('amistat', 1, 3, 'Amb qui t’agrada passar l’estona al pati?'),
-      q('academic', 1, 3, 'A qui demanes ajuda quan no entens una cosa?'),
-      q('amistat', 1, 3, 'Amb qui t’agradaria seure a l’autocar?'),
-      q('academic', -1, 3, 'Amb qui et costa més treballar?'),
-      q('amistat', -1, 3, 'Amb qui et costa més entendre’t?'),
-      q('fora', 1, 3, 'Qui ajuda els altres quan ho necessiten?')
+      q('academic', 1, 3, perTraduir('Amb qui t’agradaria fer un treball en grup?')),
+      q('amistat', 1, 3, perTraduir('Amb qui t’agrada passar l’estona al pati?')),
+      q('academic', 1, 3, perTraduir('A qui demanes ajuda quan no entens una cosa?')),
+      q('amistat', 1, 3, perTraduir('Amb qui t’agradaria seure a l’autocar?')),
+      q('academic', -1, 3, perTraduir('Amb qui et costa més treballar?')),
+      q('amistat', -1, 3, perTraduir('Amb qui et costa més entendre’t?')),
+      q('fora', 1, 3, perTraduir('Qui ajuda els altres quan ho necessiten?'))
     ]
   },
   {
-    clau: 'situacions', nom: 'Situacions', resum: 'Tres tries, després dues i després una. Com més vegades es trien dues persones, més gruixuda és la línia.',
+    clau: 'situacions', nom: perTraduir('Situacions'), resum: perTraduir('Tres tries, després dues i després una. Com més vegades es trien dues persones, més gruixuda és la línia.'),
     preguntes: [
-      q('amistat', 1, 3, 'T’han regalat entrades per a un parc d’atraccions. A qui hi convidaries?'),
-      q('academic', 1, 3, 'La classe participa en un concurs de coneixements amb un gran premi. Amb qui faries equip?'),
-      q('amistat', 1, 2, 'Hi ha una festa i hi pots portar companys o companyes de classe. A qui triaries?'),
-      q('academic', 1, 2, 'Has de fer un treball en grup per a l’escola. Amb qui el faries?'),
-      q('amistat', 1, 1, 'Anem d’excursió. Amb qui t’agradaria seure a l’autocar?'),
-      q('academic', 1, 1, 'Demà tens un examen i un dubte important. A qui demanaries ajuda?')
+      q('amistat', 1, 3, perTraduir('T’han regalat entrades per a un parc d’atraccions. A qui hi convidaries?')),
+      q('academic', 1, 3, perTraduir('La classe participa en un concurs de coneixements amb un gran premi. Amb qui faries equip?')),
+      q('amistat', 1, 2, perTraduir('Hi ha una festa i hi pots portar companys o companyes de classe. A qui triaries?')),
+      q('academic', 1, 2, perTraduir('Has de fer un treball en grup per a l’escola. Amb qui el faries?')),
+      q('amistat', 1, 1, perTraduir('Anem d’excursió. Amb qui t’agradaria seure a l’autocar?')),
+      q('academic', 1, 1, perTraduir('Demà tens un examen i un dubte important. A qui demanaries ajuda?'))
     ]
   },
   {
-    clau: 'colonies', nom: 'Colònies', resum: 'Per repartir habitacions i seients d’autocar amb criteri.',
+    clau: 'colonies', nom: perTraduir('Colònies'), resum: perTraduir('Per repartir habitacions i seients d’autocar amb criteri.'),
     preguntes: [
-      q('amistat', 1, 3, 'Amb qui t’agradaria compartir l’habitació?'),
-      q('amistat', -1, 2, 'Amb qui preferiries no compartir-la?'),
-      q('amistat', 1, 2, 'Amb qui t’agradaria seure a l’autocar?')
+      q('amistat', 1, 3, perTraduir('Amb qui t’agradaria compartir l’habitació?')),
+      q('amistat', -1, 2, perTraduir('Amb qui preferiries no compartir-la?')),
+      q('amistat', 1, 2, perTraduir('Amb qui t’agradaria seure a l’autocar?'))
     ]
   }
 ];
@@ -48,28 +50,43 @@ export const PLANTILLES = [
 /* Què aporta cada tipus de pregunta, amb exemples per afegir. */
 export const TIPUS_PREGUNTA = [
   {
-    ambit: 'academic', signe: 1, diu: 'Amb qui treballa a gust i a qui veu com un bon suport.', per: 'Per fer equips, parelles i seients.',
-    exemples: ['Amb qui t’agradaria fer un treball en grup?', 'A qui demanes ajuda quan no entens una cosa?']
+    ambit: 'academic', signe: 1, diu: perTraduir('Amb qui treballa a gust i a qui veu com un bon suport.'), per: perTraduir('Per fer equips, parelles i seients.'),
+    exemples: [perTraduir('Amb qui t’agradaria fer un treball en grup?'), perTraduir('A qui demanes ajuda quan no entens una cosa?')]
   },
   {
-    ambit: 'amistat', signe: 1, diu: 'Amb qui està a gust i a qui no tria ningú.', per: 'Per a colònies, sortides i tutoria.',
-    exemples: ['Amb qui t’agrada passar l’estona al pati?', 'Amb qui t’agradaria seure a l’autocar?']
+    ambit: 'amistat', signe: 1, diu: perTraduir('Amb qui està a gust i a qui no tria ningú.'), per: perTraduir('Per a colònies, sortides i tutoria.'),
+    exemples: [perTraduir('Amb qui t’agrada passar l’estona al pati?'), perTraduir('Amb qui t’agradaria seure a l’autocar?')]
   },
   {
-    ambit: 'fora', signe: 1, diu: 'Com és cadascú, segons la classe. No fa línies ni grups: es mira a part.', per: 'Per repartir responsabilitats i acabar en positiu.',
-    exemples: ['Qui ajuda els altres quan ho necessiten?', 'Qui sap animar algú que té un mal dia?']
+    ambit: 'fora', signe: 1, diu: perTraduir('Com és cadascú, segons la classe. No fa línies ni grups: es mira a part.'), per: perTraduir('Per repartir responsabilitats i acabar en positiu.'),
+    exemples: [perTraduir('Qui ajuda els altres quan ho necessiten?'), perTraduir('Qui sap animar algú que té un mal dia?')]
   },
   {
-    ambit: 'academic', signe: -1, diu: 'Amb qui li costa treballar; no en diu el perquè.', per: 'Per saber qui no convé ajuntar en un equip.',
-    exemples: ['Amb qui et costa més treballar?']
+    ambit: 'academic', signe: -1, diu: perTraduir('Amb qui li costa treballar; no en diu el perquè.'), per: perTraduir('Per saber qui no convé ajuntar en un equip.'),
+    exemples: [perTraduir('Amb qui et costa més treballar?')]
   },
   {
-    ambit: 'amistat', signe: -1, diu: 'Amb qui li costa entendre’s. Separa qui no rep eleccions de qui rep rebuigs.', per: 'Per saber què convé observar de més a prop.',
-    exemples: ['Amb qui et costa més entendre’t?']
+    ambit: 'amistat', signe: -1, diu: perTraduir('Amb qui li costa entendre’s. Separa qui no rep eleccions de qui rep rebuigs.'), per: perTraduir('Per saber què convé observar de més a prop.'),
+    exemples: [perTraduir('Amb qui et costa més entendre’t?')]
   }
 ];
 
-export const preguntesDe = (clau) => PLANTILLES.find(p => p.clau === clau).preguntes.map(x => novaPregunta(x));
+/* Una pregunta de l'app en porta el text en català («ca») mentre el docent no hi toqui res: així cadascú la pot llegir en
+   la seva llengua i, en canviar de llengua, continua sent la mateixa. Null si l'ha escrita el docent. */
+const NOSTRES = [...new Set([...PLANTILLES.flatMap(p => p.preguntes.map(x => x.text)), ...TIPUS_PREGUNTA.flatMap(t => t.exemples)])];
+export const clauNostra = (text) => NOSTRES.find(x => tr(x) === text.trim()) ?? null;
+
+/* Les preguntes de l'app, en la llengua que es veu, mentre no hi hagi cap resposta: després, són les que es van fer.
+   Les d'abans de les traduccions no portaven «ca»: eren totes en català. Diu si n'ha canviat cap. */
+export function posaEnLlengua(soc) {
+  const preguntes = soc.preguntes ?? [];
+  for (const x of preguntes) if (x.ca === undefined || (x.ca && !NOSTRES.includes(x.ca))) x.ca = NOSTRES.find(t => t === x.text.trim()) ?? null;
+  const canvien = Object.keys(soc.respostes ?? {}).length ? [] : preguntes.filter(x => x.ca && tr(x.ca) !== x.text);
+  canvien.forEach(x => { x.text = tr(x.ca); });
+  return canvien.length > 0;
+}
+
+export const preguntesDe = (clau) => PLANTILLES.find(p => p.clau === clau).preguntes.map(x => novaPregunta({ ...x, text: tr(x.text), ca: x.text }));
 
 /* Nom: treball en grup | pati | demanar ajuda | autocar | treball − | amistat − | qui ajuda els altres */
 const EXEMPLE = `
@@ -139,15 +156,22 @@ function munta(text, preguntes, dades, clau = () => creaId('a')) {
 
 /* Quan canvia l'exemple, puja el número: qui ja el tenia desat veurà el nou. */
 export const EXEMPLE_ACTUAL = 3;
-export const creaExemple = () => munta(EXEMPLE, preguntesDe('completa'), { titol: 'Classe d’exemple', exemple: EXEMPLE_ACTUAL });
+const TITOL_EXEMPLE = perTraduir('Classe d’exemple');
+export const creaExemple = () => munta(EXEMPLE, preguntesDe('completa'), { titol: tr(TITOL_EXEMPLE), exemple: EXEMPLE_ACTUAL, idioma: idioma() });
 
-/* L'exemple d'una versió anterior només es pot substituir si és tal com va sortir: si algú hi ha posat
-   una classe, una pregunta o una resposta, ja no és un exemple. */
-export const exempleIntacte = (vell, nou) => vell.titol === nou.titol
-  && String(vell.alumnes.map(a => a.nom)) === String(nou.alumnes.map(a => a.nom))
-  && vell.preguntes.every(p => nou.preguntes.some(x => x.text === p.text))
-  && Object.keys(vell.respostes).length === Object.keys(nou.respostes).length
-  && Object.values(vell.respostes).every(r => r.quan === vell.creat);
+/* L'exemple d'una versió anterior, o en una altra llengua, només es pot substituir si és tal com va sortir: si algú
+   hi ha posat una classe, una pregunta o una resposta, ja no és un exemple. */
+export async function exempleIntacte(vell) {
+  const nou = creaExemple();
+  const llavors = await diccionari(vell.idioma || 'ca');
+  if (!llavors) return false;
+  const preguntes = PLANTILLES.find(p => p.clau === 'completa').preguntes.map(x => llavors(x.text));
+  return vell.titol === llavors(TITOL_EXEMPLE)
+    && String(vell.alumnes.map(a => a.nom)) === String(nou.alumnes.map(a => a.nom))
+    && vell.preguntes.every(p => preguntes.includes(p.text))
+    && Object.keys(vell.respostes).length === Object.keys(nou.respostes).length
+    && Object.values(vell.respostes).every(r => r.quan === vell.creat);
+}
 
 /* Els identificadors són fixos perquè el dibuix surti sempre igual. */
-export const creaMini = () => munta(MINI, [novaPregunta({ id: 'q', text: 'Amb qui t’agradaria fer un treball en grup?' })], { id: 'mini' }, i => `m${i}`);
+export const creaMini = () => munta(MINI, [novaPregunta({ id: 'q', text: tr('Amb qui t’agradaria fer un treball en grup?') })], { id: 'mini' }, i => `m${i}`);

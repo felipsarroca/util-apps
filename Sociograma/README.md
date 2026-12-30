@@ -5,6 +5,7 @@ Aplicació per fer sociogrames d'una classe de cap a peus: preparar les pregunte
 - **App:** <https://ja.cat/sociograma>
 - **Prova-la sense preparar res:** botó «Mira un exemple» (una classe inventada de 26 persones).
 - **Si és la primera vegada:** l'enllaç «Què és un sociograma i per a què serveix», a la portada, ho explica amb un dibuix que canvia amb cada explicació.
+- **Llengües:** català, castellà, basc, gallec, anglès, francès, italià i portuguès. Cada alumne hi pot respondre en la seva.
 - **Llicència:** [LICENSE](LICENSE) (codi: AGPLv3 · continguts: CC BY-NC-SA 4.0)
 
 ![Diana amb els vincles de treball i d'amistat](docs/images/diana-1920x1080.png)
@@ -13,20 +14,20 @@ Aplicació per fer sociogrames d'una classe de cap a peus: preparar les pregunte
 
 | 1. Prepara | 2. Recull | 3. Mira |
 |---|---|---|
-| Enganxa la llista de la classe i tria unes preguntes o escriu les teves. | Cadascú al seu ordinador amb un codi, per torns en un sol ordinador o en paper. | Diana, grups, mapa, matriu i equips, amb una lectura automàtica i pistes per actuar. |
+| Enganxa la llista de la classe i tria unes preguntes o escriu les teves. | Cadascú al seu ordinador amb un codi, per torns en un sol ordinador o en paper. | Diana, grups, mapa, taula, equips i seients, amb una lectura automàtica i pistes per actuar. |
 
 ![Què és un sociograma, explicat a l'app](docs/images/que-es-1366x768.png)
 
 ### Prepara
 
-Cada pregunta es pot editar i té tres ajustos: **acadèmica, d'amistat o fora del dibuix**, **positiva o negativa** (les de fora del dibuix són sempre positives) i **quantes persones es poden triar** (d'una a deu, o sense límit). «Quines preguntes faig?» explica per a què serveix cada mena de pregunta i dona exemples per afegir amb un toc.
+Cada pregunta es pot editar i té tres ajustos: **acadèmica, d'amistat o de qualitats**, **positiva o negativa** (les de qualitats són sempre positives) i **quantes persones es poden triar** (d'una a deu, o sense límit). «Quines preguntes faig?» explica per a què serveix cada mena de pregunta i dona exemples per afegir amb un toc.
 
 | Mena de pregunta | Per a què serveix |
 |---|---|
 | **Acadèmica positiva** | Fer equips, parelles i seients. |
 | **Amistat positiva** | Colònies, sortides i tutoria. |
 | **Negativa** (opcional) | Distingir qui no rep eleccions de qui rep rebuigs i saber qui no convé ajuntar. No diu per què. |
-| **Fora del dibuix** | Veure com és cadascú segons la classe («Qui ajuda els altres quan ho necessiten?»). No fa línies ni grups: surt a part, i sovint destaca qualitats de gent amb poques eleccions. |
+| **De qualitats** | Veure com és cadascú segons la classe («Qui ajuda els altres quan ho necessiten?»). No fa línies ni grups: surt a part, i sovint destaca gent amb poques eleccions. |
 
 Hi ha quatre qüestionaris de partida: **Completa** (la recomanada, amb dues preguntes per àmbit), **Bàsica** (només dues preguntes, per a una passada ràpida), **Situacions** (cada vegada es poden triar menys persones: tres, dues i una) i **Colònies**. Si només hi ha una pregunta d'un àmbit, l'app proposa afegir-n'hi una segona. Quan ja hi ha respostes encara es poden corregir els textos i el tipus, però per canviar les preguntes l'app en fa un de nou: així no es barregen respostes a preguntes diferents.
 
@@ -38,7 +39,7 @@ Hi ha quatre qüestionaris de partida: **Completa** (la recomanada, amb dues pre
 - **Per torns.** Un sol ordinador que passa de mà en mà, amb els resultats protegits amb un PIN.
 - **En paper.** L'app imprimeix el full amb els noms numerats i després només cal escriure els números. Un cop imprès, cadascú conserva el seu número encara que la llista canviï.
 
-Les tres maneres es poden barrejar en un mateix sociograma i cap resposta no en substitueix una altra sense preguntar-ho. L'alumnat no veu mai si una pregunta és «negativa» ni de quin àmbit és.
+Les tres maneres es poden barrejar en un mateix sociograma i cap resposta no en substitueix una altra sense preguntar-ho. L'alumnat no veu mai si una pregunta és «negativa» ni de quin àmbit és. D'entrada ho troba tot en la llengua del docent, i cadascú la pot canviar només per a ell. Les preguntes de l'app es tradueixen; les que has escrit tu es veuen tal com les has escrit.
 
 **No cal fer-ho tot el mateix dia.** L'ordinador del docent només ha d'estar engegat, amb la pàgina oberta, mentre els alumnes responen amb el codi. Després:
 
@@ -60,29 +61,45 @@ Les tres maneres es poden barrejar en un mateix sociograma i cap resposta no en 
 | **Diana** | Qui rep més eleccions, al centre, i a qui no ha triat ningú, fora. Cada anella diu quantes eleccions hi corresponen. |
 | **Grups** | Quins grups es formen sols, quins són tancats, qui fa de pont i qui queda a fora. |
 | **Mapa** | Qui és triat per treballar, per amistat o per a tot; i eleccions davant de rebuigs. |
-| **Matriu** | Qui ha triat o evita qui, casella per casella. S'ordena per grups, pel nom o de més a menys eleccions. |
-| **Equips** | Una proposta que evita els rebuigs, procura que tothom tingui algú que ha triat i barreja els grups. Es tria quanta gent hi ha a cada equip o quants equips es volen, de dues meitats a parelles. Es pot fer amb totes les eleccions, només amb les de treball o només amb les d'amistat; els rebuigs hi compten sempre. «Una altra proposta» en busca una de ben diferent que compleixi igual de bé els dos primers criteris, i es pot tornar a les d'abans amb els retocs que s'hi havien fet. Avisa si algú queda sense ningú que hagi triat o amb un rebuig, i es retoca tocant dues persones. |
+| **Taula** | Qui ha triat qui, casella per casella. S'ordena per grups, pel nom o de més a menys eleccions. |
+| **Equips** | Una proposta que evita els rebuigs, procura que tothom tingui algú que ha triat i barreja els grups. Es tria quanta gent hi ha a cada equip o quants equips es volen, de dues meitats a parelles. D'entrada compten les eleccions de treball; també es pot fer amb les d'amistat o amb totes. Els rebuigs hi compten sempre. «Una altra proposta» en busca una de ben diferent que compleixi igual de bé els dos primers criteris, i es pot tornar a les d'abans amb els retocs que s'hi havien fet. Avisa si algú queda sense ningú que hagi triat o amb un rebuig, i es retoca tocant dues persones. |
+| **Seients** | El plànol de la classe, amb taules d'una a sis persones. Segueix els mateixos criteris que els equips i, a més, mira qui queda davant, darrere i a l'altra banda del passadís. També es retoca tocant dues persones i es pot girar per veure'l des de la pissarra. |
 
-Blau vol dir «per treballar» i ambre «per amistat». Les línies gruixudes són eleccions mútues: totes dues persones s'han triat per al mateix. Si un àmbit té més d'una pregunta, com a «Situacions», la línia és més gruixuda com més vegades es trien: compta el nombre més baix dels dos, encara que no sigui a les mateixes preguntes. Cap elecció mútua no passa per sobre d'una tercera persona: la línia la volta. Tocant una persona se'n veu la fitxa: qui l'ha triat, a qui ha triat, en quantes preguntes (un punt per a cadascuna) i amb qui convé que segui.
+Dos botons decideixen què hi surt: **tots dos àmbits, l'acadèmic o l'amistat**, i **eleccions mútues, totes o rebuigs**. Els equips i els seients es poden projectar, i llavors només hi ha els noms.
 
-Al costat dels dibuixos hi ha **el que convé mirar primer**: a qui no ha triat ningú, qui rep una sola elecció, qui rep molts rebuigs, els grups tancats, qui fa de pont, els rebuigs mutus i qui tria algú que l'evita, sempre amb una pista per actuar. I si vols veure què diu una sola pregunta, o treure'n una que no s'ha entès bé, «Tria quines preguntes hi compten» ho recalcula tot sense tocar les respostes.
+Blau vol dir «per treballar» i ambre «per amistat». Les línies gruixudes són eleccions mútues: totes dues persones s'han triat per al mateix. Si un àmbit té més d'una pregunta, com a «Situacions», la línia és més gruixuda com més vegades es trien: compta el nombre més baix dels dos, encara que no sigui a les mateixes preguntes. Cap elecció mútua no passa per sobre d'una tercera persona: la línia la volta.
+
+Al costat dels dibuixos hi ha **la lectura**, amb una pista per actuar a cada punt: a qui convé prestar atenció (qui no rep cap elecció o molts rebuigs, per exemple), quines relacions hi ha a la classe (rebuigs mutus, grups tancats…) i quins punts forts té el grup. Tocant una persona se'n veu la fitxa: **què pots fer** (amb qui pot seure o fer equip, a qui pot ajudar a acollir i amb qui val més no ajuntar-la), qui l'ha triat i a qui ha triat, amb un punt per a cada pregunta. Si vols veure què diu una sola pregunta, o treure'n una que no s'ha entès bé, «Tria quines preguntes hi compten» ho recalcula tot sense tocar les respostes.
+
+![La fitxa d'una persona, amb què pots fer](docs/images/persona-1366x768.png)
 
 ![Grups](docs/images/grups-1366x768.png)
 
 ![Mapa de treball i amistat](docs/images/mapa-1366x768.png)
 
-![Matriu](docs/images/matriu-1366x768.png)
+![Taula](docs/images/taula-1366x768.png)
 
 ![Proposta d'equips](docs/images/equips-1366x768.png)
 
-**Per exportar:** imatge PNG o SVG, informe per imprimir o desar en PDF, full de càlcul (Excel o Google Sheets) i còpia completa per continuar en un altre ordinador. Els noms es poden substituir per números a les imatges, els informes, els fulls de càlcul i la projecció. La còpia completa sempre conserva els noms i les respostes.
+![Plànol de seients](docs/images/seients-1366x768.png)
 
-**Per comparar:** «Torna'l a passar» repeteix el qüestionari amb la mateixa classe al cap d'uns mesos i mostra què ha canviat.
+**Per exportar:**
+
+| Què | Què hi ha |
+|---|---|
+| **Imatge** (PNG o SVG) | El que es veu a la pantalla, amb el títol, què s'hi mira («Diana · Acadèmic · Rebuigs»), la llegenda i les preguntes que s'han fet. |
+| **Informe** (per imprimir o desar en PDF) | Primer, què s'ha preguntat, què s'hi veu i què es pot fer amb cada persona. Després, les dianes, els grups, els mapes i les taules, cadascun amb les seves preguntes: de quina mena són i quantes persones es podien triar. I els equips i els seients, si s'han fet. |
+| **Full de càlcul** (Excel o Google Sheets) | Resum, preguntes, una fila per persona, eleccions, rebuigs, totes les respostes (també a les preguntes que no hi compten) i els equips, si s'han fet. |
+| **Còpia completa** | Tot el sociograma, per continuar en un altre ordinador. |
+
+Els noms es poden substituir per números a la pantalla, a la projecció, a les imatges, a l'informe i al full de càlcul. La còpia completa sempre els conserva.
+
+**Per comparar:** «Torna'l a passar» repeteix el qüestionari amb la mateixa classe al cap d'uns mesos i mostra què ha canviat, si almenys mitja classe ha respost totes dues vegades.
 
 ## Privacitat
 
 - Els noms i les respostes només es desen al navegador del docent (`localStorage`), on es queden encara que s'apagui l'ordinador (en una finestra d'incògnit, no). No hi ha cap servidor nostre ni cap base de dades.
-- A l'ordinador de l'alumne només hi ha un esborrany mentre respon, per si es talla la connexió. Viu en aquella pestanya (`sessionStorage`) i s'esborra en enviar-lo, en tancar-se la sala o al cap de tres hores sense tocar-lo.
+- A l'ordinador de l'alumne només hi ha un esborrany mentre respon, per si es talla la connexió. Viu en aquella pestanya (`sessionStorage`) i s'esborra en enviar-lo, quan li arriba l'avís que la sala s'ha tancat o al cap de tres hores sense tocar-lo.
 - En la recollida amb codi, el servidor públic de [PeerJS](https://peerjs.com) només posa en contacte els navegadors: hi arriba el codi de la sala i les dades tècniques de la connexió, però no els noms, les preguntes ni les respostes. Si la xarxa del centre no permet la connexió directa, les dades passen, sempre xifrades, per un servidor de pas de PeerJS.
 - L'enllaç curt passa per [ja.cat](https://ja.cat), que només redirigeix cap a l'app. El codi de la sala no hi arriba: va darrere del `#`, i el navegador no envia mai aquesta part.
 - Mentre la sala és oberta, qui té el codi veu la llista de noms i les preguntes. Per això l'app proposa deixar només el nom i la inicial, i convé tancar la sala en acabar.
@@ -91,7 +108,7 @@ Al costat dels dibuixos hi ha **el que convé mirar primer**: a qui no ha triat 
 
 ## Com es calcula
 
-Per a cada persona es compten **quantes persones diferents** l'han triat o l'eviten. Després es compara amb el que sortiria si tothom hagués triat a l'atzar la mateixa quantitat de persones que ha triat de debò (distribució de Poisson-binomial). «Moltes» vol dir que per atzar passaria com a màxim un 5 % de les vegades. És la idea del mètode de Newcomb i Bukowski (1983), adaptada al nombre real d'eleccions de cadascú.
+Per a cada persona es compten **quantes persones diferents** l'han triat, i quantes l'han posat en una pregunta negativa. D'això darrer l'app en diu «rebuig», però només vol dir que hi ha alguna dificultat, no que algú caigui malament. Després es compara amb el que sortiria si tothom hagués triat a l'atzar la mateixa quantitat de persones que ha triat de debò (distribució de Poisson-binomial). «Moltes» vol dir que per atzar passaria com a màxim un 5 % de les vegades. És la idea del mètode de Newcomb i Bukowski (1983), adaptada al nombre real d'eleccions de cadascú.
 
 El llindar es calcula per a cada classe, com recomanen Muñoz Tinoco i altres (2008), perquè depèn de quanta gent hi ha, de quanta ha respost i de quantes persones ha triat cadascú. Per exemple, si tothom en tria tres, és de set eleccions en una classe de 26 (el valor publicat per a grups de 13 a 50) i de sis en una de 10.
 
@@ -102,7 +119,7 @@ El llindar es calcula per a cada classe, com recomanen Muñoz Tinoco i altres (2
 | Força eleccions i força rebuigs | Més eleccions o més rebuigs que per atzar, i l'altre valor també per sobre de la mitjana. |
 | Ningú no l'ha triat | Cap elecció. S'avisa si amb tan poques eleccions podria ser casualitat. |
 | Rep una sola elecció | L'ha triat una sola persona, en una classe on se'n reben més de dues de mitjana. Si hi ha preguntes negatives, a més rep menys rebuigs que la mitjana. És una adaptació de García Bacete i Cillessen (2017), que ajunten els casos de zero i una elecció: separar-los i demanar més de dues eleccions de mitjana és cosa de l'app. |
-| Tria algú que l'evita | Ha triat una persona que, en una pregunta negativa, l'ha assenyalat. |
+| Elecció d'una banda, rebuig de l'altra | Ha triat una persona que l'ha posat en una pregunta negativa. |
 | Elecció mútua | Totes dues persones es trien en el mateix àmbit: per treballar o per amistat. |
 | Fa de pont | Eleccions mútues dins del seu grup i també amb algú d'un altre. |
 | Grup tancat | De tres persones fins a un quart de la classe (o cinc), amb un 80 % o més de les eleccions que fa a dins i, de les que rep, com a màxim un 20 % de fora. |
@@ -114,9 +131,9 @@ Els grups es detecten per modularitat: una relació mútua hi pesa 3 i una d'una
 
 **Quantes preguntes cal fer.** Dues o més per àmbit. En 77 classes de sisè curs, Babcock i altres (2014) van trobar que una sola pregunta amb un nombre limitat d'eleccions sovint no és prou fiable, i que ajuntar-ne unes quantes dona un resultat bastant més estable.
 
-**Les preguntes fora del dibuix** es compten igual (tres mencions o més, i més que per atzar), però no intervenen en cap altre càlcul: ni en les posicions, ni en els grups, ni en els equips.
+**Les preguntes de qualitats** es compten igual (tres mencions o més, i més que per atzar), però no intervenen en cap altre càlcul: ni en les posicions, ni en els grups, ni en els equips.
 
-**Què no diu un sociograma.** No explica el perquè, descriu un moment concret i no diagnostica res. Si ha respost menys del 70 % de la classe, l'app ho avisa. Les pistes són propostes generals que cal contrastar amb l'observació i amb l'equip docent.
+**Què no diu un sociograma.** No explica el perquè, descriu un moment concret i no diagnostica res. Si ha respost menys del 70 % de la classe, l'app ho avisa; si menys de la meitat ha triat algú, no en treu cap lectura ni hi dibuixa cap grup. Les pistes són propostes generals que cal contrastar amb l'observació i amb l'equip docent.
 
 ### Fonts
 
@@ -140,8 +157,10 @@ python -m http.server 8000
 I, en un altre terminal, per passar les proves:
 
 ```bash
-node --test tests/domini.test.mjs tests/dibuix.test.mjs tests/connexio.test.mjs tests/dades.test.mjs tests/mida.test.mjs
+node --test tests/domini.test.mjs tests/dibuix.test.mjs tests/connexio.test.mjs tests/dades.test.mjs tests/pestanyes.test.mjs tests/mida.test.mjs tests/seients.test.mjs tests/idiomes.test.mjs
 ```
+
+**Traduccions.** Cada llengua és un fitxer de `js/idiomes`, on el text en català fa de clau. S'han fet amb assistència de la IA: si hi trobes cap error, [digues-ho](https://github.com/felipsarroca/util-apps/issues/new?template=sociograma.yml).
 
 Les decisions i l'estat del projecte són a [AGENTS.md](AGENTS.md).
 

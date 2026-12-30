@@ -6,9 +6,17 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { crc32 } from 'node:zlib';
 import { llibre, lletraCol, E } from '../js/xlsx.js';
 import * as D from '../js/domini.js';
-import { creaExemple, exempleIntacte } from '../js/plantilles.js';
+import { creaExemple, exempleIntacte, preguntesDe } from '../js/plantilles.js';
 
 const arrel = new URL('../', import.meta.url);
+
+/* Un navegador de mentida, que es pot omplir. Cal que hi sigui abans d'importar magatzem.js. */
+const dins = new Map();
+let ple = false;
+globalThis.localStorage = new Proxy({
+  getItem: k => dins.get(k) ?? null, removeItem: k => dins.delete(k),
+  setItem: (k, v) => { if (ple) throw new Error('QuotaExceededError'); dins.set(k, v); }
+}, { ownKeys: () => [...dins.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) });
 
 async function obreZip(blob) {
   const b = Buffer.from(await blob.arrayBuffer());
@@ -47,20 +55,16 @@ test('el llibre conserva accents, símbols i números, i no deixa passar fórmul
 });
 
 test('si el navegador no deixa desar, avisa i no perd el que ja hi havia', async () => {
-  const dins = new Map();
-  let ple = false;
-  globalThis.localStorage = new Proxy({
-    getItem: k => dins.get(k) ?? null, removeItem: k => dins.delete(k),
-    setItem: (k, v) => { if (ple) throw new Error('QuotaExceededError'); dins.set(k, v); }
-  }, { ownKeys: () => [...dins.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) });
   const M = await import('../js/magatzem.js');
   assert.ok(M.esDesa());
   assert.ok(M.desa({ id: 'a', titol: 'Primer', alumnes: [] }));
   dins.set('una-altra-app', 'x');
   dins.set('sociograma:trencat', '{');
   assert.deepEqual(M.llista().map(s => s.id), ['a']);
+  assert.equal(M.esPle(), false);
   ple = true;
   assert.equal(M.desa({ id: 'a', titol: 'Segon', alumnes: [] }), false);
+  assert.ok(M.esPle());
   assert.equal(M.obre('a').titol, 'Primer');
   M.esborra('a');
   assert.equal(M.obre('a'), null);
@@ -94,6 +98,72 @@ test('si el navegador no deixa desar, avisa i no perd el que ja hi havia', async
   assert.equal(desaResposta(altra, 'C', { q: ['A'] }, 'paper'), 'error');
   assert.equal(altra.respostes.C, undefined);
   assert.deepEqual(M.llista().map(s => s.id), ['b'], 'encara que sigui ple, el que hi ha es continua veient');
+  ple = false;
+  M.esborra('b');
+});
+
+test('dues pestanyes obertes: es conserva el que ha canviat cadascuna i el que s’ha tret no torna', async () => {
+  const M = await import('../js/magatzem.js');
+  const { desaResposta } = await import('../js/recull.js');
+  const { id } = creaExemple();
+  const exemple = { ...creaExemple(), id };
+  M.desa(exemple);
+  const [una, altra] = [M.obre(id), M.obre(id)];
+  /* A la primera es canvia el títol i, abans que es desi, a l'altra es treu algú i es fa un plànol. */
+  una.titol = '3r B';
+  const [fora, queda] = altra.alumnes.map(a => a.id);
+  D.treuAlumne(altra, fora);
+  const pla = { mida: 1, cols: 6, llista: altra.alumnes.map(a => a.id), fixos: [], llavor: 1, tocat: true };
+  altra.seients = { ambit: 'tot', tot: pla };
+  M.desa(altra);
+  M.desa(una);
+  const fi = M.obre(id);
+  assert.deepEqual([fi.titol, fi.alumnes.length, fi.seients.tot], ['3r B', exemple.alumnes.length - 1, pla]);
+  assert.ok(!JSON.stringify({ ...fi, trets: [] }).includes(`"${fora}"`), 'ni a la llista ni a les respostes de ningú');
+  /* Una resposta esborrada tampoc no torna, i la que arriba a l'altra pestanya s'hi afegeix. */
+  const sense = fi.alumnes.find(a => !fi.respostes[a.id]).id;
+  delete altra.respostes[queda];
+  M.desa(altra);
+  assert.equal(desaResposta(una, sense, Object.fromEntries(una.preguntes.map(q => [q.id, [queda]])), 'paper'), null);
+  assert.deepEqual([M.obre(id).respostes[queda], M.obre(id).respostes[sense].via], [undefined, 'paper']);
+  /* Si totes dues canvien el mateix, val l'últim que es desa. */
+  una.titol = '3r C';
+  altra.titol = '3r D';
+  M.desa(una);
+  M.desa(altra);
+  assert.equal(M.obre(id).titol, '3r D');
+  M.esborra(id);
+  assert.equal(M.posaAlDia(una), false, 'esborrat en una altra pestanya');
+});
+
+test('les primeres respostes fixen les preguntes, encara que una altra pestanya les estigui canviant', async () => {
+  const M = await import('../js/magatzem.js');
+  const { desaResposta } = await import('../js/recull.js');
+  const nou = () => { const s = D.nouSociograma({ alumnes: ['A', 'B', 'C'].map(x => ({ id: x, nom: x })), preguntes: preguntesDe('basica') }); M.desa(s); return [M.obre(s.id), M.obre(s.id)]; };
+  const totes = (s, qui) => Object.fromEntries(s.preguntes.map(q => [q.id, [qui]]));
+  /* Arriba una resposta mentre a l'altra pestanya hi ha un canvi per desar. */
+  const [sala, prepara] = nou();
+  const abans = structuredClone(sala.preguntes);
+  prepara.preguntes[0].max = 1;
+  prepara.preguntes.pop();
+  prepara.titol = '3r B';
+  assert.equal(desaResposta(sala, 'A', totes(sala, 'B'), 'xarxa', { clau: 'k' }), null);
+  M.desa(prepara);
+  assert.deepEqual([M.obre(sala.id).preguntes, M.obre(sala.id).titol, M.obre(sala.id).respostes.A.tries], [abans, '3r B', totes(sala, 'B')]);
+  /* Si el canvi ja s'havia desat, la resposta és d'un altre qüestionari i no s'hi barreja. */
+  const [vella, nova] = nou();
+  const tries = totes(vella, 'B');
+  nova.preguntes[0].text = 'Amb qui vols seure?';
+  nova.preguntes[0].ca = null;
+  M.desa(nova);
+  assert.equal(desaResposta(vella, 'A', tries, 'xarxa', { clau: 'k' }), 'error');
+  assert.deepEqual([M.obre(nova.id).respostes, vella.preguntes[0].text], [{}, 'Amb qui vols seure?']);
+  assert.equal(desaResposta(vella, 'A', tries, 'aqui', { versio: D.empremta(vella) }), null, 'amb les preguntes noves, sí');
+  /* Ni tampoc si han tret algú que s'havia triat. */
+  D.treuAlumne(nova, 'C');
+  M.desa(nova);
+  assert.equal(desaResposta(vella, 'B', totes(vella, 'C'), 'xarxa', { clau: 'k' }), 'error');
+  [sala, nova].forEach(s => M.esborra(s.id));
 });
 
 test('per passar-lo cal una pregunta positiva que entri al dibuix', async () => {
@@ -105,8 +175,7 @@ test('per passar-lo cal una pregunta positiva que entri al dibuix', async () => 
   assert.match(queFalta(soc), /pregunta positiva, acadèmica o d’amistat/);
 });
 
-test('un exemple antic només se substitueix si ningú no hi ha tocat res', () => {
-  const nou = creaExemple();
+test('un exemple antic només se substitueix si ningú no hi ha tocat res', async () => {
   /* El de la primera versió: les mateixes persones i quatre preguntes. */
   const antic = () => {
     const s = creaExemple();
@@ -115,7 +184,7 @@ test('un exemple antic només se substitueix si ningú no hi ha tocat res', () =
     return s;
   };
   assert.deepEqual(antic().preguntes.map(q => [q.ambit, q.signe].join(' ')), ['academic 1', 'amistat 1', 'academic -1', 'amistat -1']);
-  assert.equal(exempleIntacte(antic(), nou), true);
+  assert.equal(await exempleIntacte(antic()), true);
   const canvis = {
     'una classe amb uns quants dels mateixos noms': s => s.alumnes.slice(3).forEach(a => D.treuAlumne(s, a.id)),
     'un nom canviat': s => { s.alumnes[0].nom = 'Berta'; },
@@ -128,11 +197,11 @@ test('un exemple antic només se substitueix si ningú no hi ha tocat res', () =
   for (const [que, canvia] of Object.entries(canvis)) {
     const s = antic();
     canvia(s);
-    assert.equal(exempleIntacte(s, nou), false, que);
+    assert.equal(await exempleIntacte(s), false, que);
   }
 });
 
-test('el full de càlcul porta les preguntes fora del dibuix, sense barrejar-les amb les altres', async () => {
+test('el full de càlcul porta les preguntes de qualitats, sense barrejar-les amb les altres', async () => {
   const { llibreDe } = await import('../js/exporta.js');
   const soc = creaExemple();
   const R = { tot: D.calcula(soc), academic: D.calcula(soc, 'academic'), amistat: D.calcula(soc, 'amistat') };
@@ -149,10 +218,25 @@ test('el full de càlcul porta les preguntes fora del dibuix, sense barrejar-les
   assert.deepEqual(['Fatou', 'Jana', 'Vera'].map(n => cella(alumnat, col + fila(n))), ['11', '9', '7']);
   assert.match(alumnat, /Rep una sola elecció/);
   assert.match(fulls.Resum, /Hugo → Omar/, 'qui tria algú que l’evita, amb la direcció');
-  assert.match(fulls.Resum, />Preguntes</);
+  /* Totes les preguntes, amb de quina mena són i quantes persones es podien triar. */
+  const files = [...fulls.Preguntes.matchAll(/<row r="\d+">(.*?)<\/row>/g)].map(([, x]) => [...x.matchAll(/<t[^>]*>([^<]*)<|<v>([^<]*)</g)].map(([, a, b]) => a ?? b));
+  assert.deepEqual(files[1], ['1', 'Amb qui t’agradaria fer un treball en grup?', 'Acadèmic', 'Positiva', 'fins a 3 persones', 'Sí']);
+  assert.deepEqual(files[5].slice(2), ['Acadèmic', 'Negativa', 'fins a 3 persones', 'Sí']);
+  assert.deepEqual(files[7].slice(2), ['Qualitats', '–', 'fins a 3 persones', 'A part']);
+  assert.match(alumnat, /Per seure o fer equip, Laia, Dídac i Aina: són persones que ha triat\./, 'els consells de la fitxa');
 });
 
-test('si només hi compten unes quantes preguntes, el full ho diu i no hi posa les altres', async () => {
+test('amb menys de mitja classe, el full no en treu cap conclusió', async () => {
+  const { llibreDe } = await import('../js/exporta.js');
+  const soc = creaExemple();
+  for (const a of soc.alumnes.slice(5)) delete soc.respostes[a.id];
+  const R = { tot: D.calcula(soc), academic: D.calcula(soc, 'academic'), amistat: D.calcula(soc, 'amistat') };
+  const f = await obreZip(llibreDe({ soc, R, grups: D.detectaGrups(R.tot), noms: R.tot.persones.map(p => p.nom), vista: { noms: true, ambit: 'tot' } }));
+  const tot = Object.values(f).join('');
+  for (const t of ['A qui convé prestar atenció?', 'Ningú no l’ha triat', 'Rep molts rebuigs', 'Reben moltes eleccions']) assert.ok(!tot.includes(t), t);
+});
+
+test('si només hi compten unes quantes preguntes, el full ho diu i les altres no entren als càlculs', async () => {
   const { llibreDe, textCompten } = await import('../js/exporta.js');
   const tot = creaExemple();
   const [, pati, , autocar] = tot.preguntes;
@@ -162,16 +246,29 @@ test('si només hi compten unes quantes preguntes, el full ho diu i no hi posa l
   const sense = JSON.parse(JSON.stringify(tot));
   D.treuPregunta(sense, pati.id);
   assert.deepEqual(R.amistat.persones, D.calcula(sense, 'amistat').persones);
-  const f = await obreZip(llibreDe({ soc, R, grups: D.detectaGrups(R.tot), noms: R.tot.persones.map(p => p.nom), vista: { noms: true, ambit: 'tot', compten: [5, 6] } }));
-  const resum = f['xl/worksheets/sheet1.xml'];
-  assert.ok(resum.includes(autocar.text));
-  assert.ok(!resum.includes(pati.text));
-  /* N'anuncia cinc i n'hi ha cinc: la de fora del dibuix va sota el seu títol. */
-  const [, primeres, segones] = resum.split(/Preguntes que hi compten \(5 de 6\)|>Fora del dibuix<\/t><\/is><\/c><c[^>]*><is><t[^>]*>Àmbit/);
-  const quantes = (tros) => soc.preguntes.filter(q => tros.split('Què s’hi veu')[0].includes(q.text)).length;
-  assert.deepEqual([quantes(primeres), quantes(segones)], [5, 1]);
-  assert.equal(textCompten([1, 6]), 'compta 1 de 6 preguntes');
-  assert.equal(textCompten([5, 6]), 'compten 5 de 6 preguntes');
+  const f = await obreZip(llibreDe({ soc, totes: tot.preguntes, R, grups: D.detectaGrups(R.tot), noms: R.tot.persones.map(p => p.nom), vista: { noms: true, ambit: 'tot', compten: [5, 6] } }));
+  const fulls = [...f['xl/workbook.xml'].matchAll(/<sheet name="([^"]+)" sheetId="(\d+)"/g)].map(([, nom, n]) => [nom, f[`xl/worksheets/sheet${n}.xml`]]);
+  assert.ok(fulls[0][1].includes('Hi compten 5 de 6 preguntes'));
+  /* La que no hi compta surt a la llista de preguntes, on es diu, i a les respostes, que hi són totes. */
+  assert.deepEqual(fulls.filter(([, x]) => x.includes(pati.text)).map(([nom]) => nom), ['Preguntes', 'Respostes']);
+  assert.ok(fulls.find(([nom]) => nom === 'Respostes')[1].includes(autocar.text));
+  const compta = [...fulls[1][1].matchAll(/<row r="\d+">(.*?)<\/row>/g)].slice(1).map(([, x]) => [...x.matchAll(/<t[^>]*>([^<]*)</g)].at(-1)[1]);
+  assert.deepEqual(compta, ['Sí', 'Ara no', 'Sí', 'Sí', 'Sí', 'Sí', 'A part']);
+  assert.equal(textCompten([1, 6]), 'Hi compta 1 de 6 preguntes');
+  assert.equal(textCompten([5, 6]), 'Hi compten 5 de 6 preguntes');
+});
+
+test('cada dibuix diu quines preguntes hi ha al darrere', async () => {
+  const { preguntesDe } = await import('../js/exporta.js');
+  const soc = creaExemple();
+  const quines = (v) => preguntesDe(soc, { tipus: 'diana', ambit: 'tot', signe: 'pos', ...v }).map(q => soc.preguntes.indexOf(q) + 1);
+  assert.deepEqual(quines({}), [1, 2, 3, 4, 5, 6], 'les negatives hi són perquè hi ha els cercles de «molts rebuigs»');
+  assert.deepEqual(quines({ ambit: 'academic' }), [1, 3, 5]);
+  assert.deepEqual(quines({ signe: 'neg' }), [5, 6]);
+  assert.deepEqual(quines({ tipus: 'grups', signe: 'neg' }), [1, 2, 3, 4, 5, 6], 'els grups surten de les eleccions, i les línies, dels rebuigs');
+  assert.deepEqual(quines({ tipus: 'grups', ambit: 'amistat', signe: 'neg' }), [2, 4, 6]);
+  assert.deepEqual(quines({ tipus: 'matriu' }), [1, 2, 3, 4]);
+  assert.deepEqual(quines({ tipus: 'matriu', ambit: 'amistat', signe: 'neg' }), [6]);
 });
 
 test('el full de càlcul porta els últims equips i diu de quines eleccions surten', async () => {
@@ -183,17 +280,17 @@ test('el full de càlcul porta els últims equips i diu de quines eleccions surt
   const fulls = (f) => [...f['xl/workbook.xml'].matchAll(/<sheet name="([^"]+)"/g)].map(x => x[1]);
   assert.ok(!fulls(await obreZip(llibreDe(d))).includes('Equips'));
   soc.equips = { ambit: D.clauEquips(soc, 'academic', [soc.preguntes[0].id]) };
-  const f = await obreZip(llibreDe({ ...d, equips: { llista: [ids.slice(0, 13), ids.slice(13)], origen: D.origenEquips(soc) } }));
+  const f = await obreZip(llibreDe({ ...d, equips: { llista: [ids.slice(0, 13), ids.slice(13)], origen: D.origen(soc, soc.equips.ambit) } }));
   const full = f[`xl/worksheets/sheet${fulls(f).indexOf('Equips') + 1}.xml`];
   assert.match(full, /Equip 2/);
-  assert.ok(full.includes(`Equips fets amb les eleccions per treballar, sense comptar-hi «${soc.preguntes[0].text}».`));
+  assert.ok(full.includes(`Fet amb les eleccions per treballar. Sense comptar-hi aquesta pregunta: «${soc.preguntes[0].text}».`));
   soc.alumnes.forEach(a => assert.ok(full.includes(`>${a.nom}<`), a.nom));
 });
 
 test('tots els fitxers de l’app són a la còpia per treballar sense internet', () => {
   const sw = readFileSync(new URL('sw.js', arrel), 'utf8');
   const llista = new Set(sw.match(/const FITXERS = \[([\s\S]*?)\];/)[1].match(/'[^']+'/g).map(t => t.slice(1, -1)));
-  const reals = ['css', 'js', 'js/vendor', 'assets', 'assets/fonts'].flatMap(c => readdirSync(new URL(`${c}/`, arrel), { withFileTypes: true }).filter(f => f.isFile() && !f.name.endsWith('.txt') && f.name !== 'desktop.ini').map(f => `${c}/${f.name}`));
+  const reals = ['css', 'js', 'js/idiomes', 'js/vendor', 'assets', 'assets/fonts'].flatMap(c => readdirSync(new URL(`${c}/`, arrel), { withFileTypes: true }).filter(f => f.isFile() && !f.name.endsWith('.txt') && f.name !== 'desktop.ini').map(f => `${c}/${f.name}`));
   assert.deepEqual(reals.filter(f => !llista.has(f)), []);
   assert.deepEqual([...llista].filter(f => f !== './' && f !== 'manifest.webmanifest' && !reals.includes(f)), []);
 });

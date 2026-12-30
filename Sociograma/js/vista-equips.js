@@ -2,7 +2,9 @@
 /* Equips a partir de les respostes. Es proposen sols i es poden retocar. */
 import { h, omple, boto, botoIcona, opcions, copia, dialeg, conserva, avis } from './ui.js';
 import { icona } from './icones.js';
+import { deSessio } from './magatzem.js';
 import { calcula, perVeure, equipsComplets, equipsActuals } from './domini.js';
+import { llistaDe, tr, trn } from './idioma.js';
 import { valoraEquip, quantsEquips, maxEquips, ambNombre, unaAltra, anterior, intercanvia } from './equips.js';
 
 /* Quantes columnes d'equips, i quantes de noms dins de cada equip gran, deixen la lletra més gran en una pantalla
@@ -28,17 +30,18 @@ export function projectaEquips(soc, ambNoms) {
   const llarg = Math.max(8, ...equips.flat().map(t => t.length));
   const { cols, dins, files, ample } = columnes(equips.length, gent, llarg);
   dialeg({
-    titol: 'Equips', classe: 'projeccio',
-    cos: h('div.equips-projectats', { translate: 'no', style: `--cols:${cols};--files:${Math.ceil(equips.length / cols)};--gent:${files};--llarg:${ample};--dins:${dins}` }, equips.map((e, k) => h('section', null, h('h3', `Equip ${k + 1}`), h('ul', e.map(t => h('li', t))))))
+    titol: tr('Equips'), classe: 'projeccio',
+    cos: h('div.equips-projectats', { translate: 'no', style: `--cols:${cols};--files:${Math.ceil(equips.length / cols)};--gent:${files};--llarg:${ample};--dins:${dins}` }, equips.map((e, k) => h('section', null, h('h3', tr('Equip {n}', { n: k + 1 })), h('ul', e.map(t => h('li', t))))))
   });
 }
 
-/* Les altres propostes que s'han mirat de cada sociograma i clau. Són aquí fora perquè no es perdin en amagar els
-   noms, canviar la mida de la finestra o mirar una altra vista. */
-const mirades = new Map();
+/* Les altres propostes que s'han mirat de cada sociograma i clau. No es perden en amagar els noms, mirar una altra vista o
+   recarregar la pàgina. */
+const mirades = deSessio('sociograma-equips');
 
-/* Cada àmbit i cada selecció de preguntes («clau») té la seva proposta, amb els seus retocs: canviar de filtre no en desfà cap. */
-export function vistaEquips(arrel, { soc, clau, res, grups, nom, ambNoms, desa, tria, projecta }) {
+/* Cada àmbit i cada selecció de preguntes («clau») té la seva proposta, amb els seus retocs: canviar de filtre no en desfà cap.
+   Qui té la fitxa oberta («sel») és qui s'ha agafat per canviar-lo. Retorna com dir-ho des de fora: agafa(i), o agafa(null). */
+export function vistaEquips(arrel, { soc, clau, res, grups, nom, ambNoms, sel, desa, tria, projecta }) {
   const aIds = (llista) => llista.map(e => e.map(i => res.persones[i].id));
   const aIndexs = (llista) => llista.map(e => e.map(id => res.index.get(id)));
   const desats = equipsComplets(soc, soc.equips?.[clau]) ? soc.equips[clau] : null;
@@ -48,7 +51,7 @@ export function vistaEquips(arrel, { soc, clau, res, grups, nom, ambNoms, desa, 
     altres: (mirades.get(`${soc.id} ${clau}`) || []).filter(llista => equipsComplets(soc, { llista })).map(aIndexs),
     llavor: desats?.llavor ?? 1
   };
-  let agafat = null;
+  let agafat = sel;
 
   const recorda = () => {
     soc.equips = { ...soc.equips, ambit: clau, [clau]: { llavor: estat.llavor, llista: aIds(estat.equips) } };
@@ -60,21 +63,21 @@ export function vistaEquips(arrel, { soc, clau, res, grups, nom, ambNoms, desa, 
 
   const posa = (nou) => {
     const canvia = nou.equips !== estat.equips;
+    if (canvia && estat.equips && agafat !== null) { agafat = null; tria(null); }
     estat = nou;
-    if (canvia) agafat = null;
     recorda();
     pinta();
     return canvia;
   };
   const reparteix = (q) => posa(ambNombre(estat, q, res, grups));
-  const altra = () => { if (!posa(unaAltra(estat, res, grups))) avis('No en surt cap altra d’igual de bona.'); };
+  const altra = () => { if (!posa(unaAltra(estat, res, grups))) avis(tr('No en surt cap altra d’igual de bona.')); };
   /* En un ordinador lent, buscar una bona proposta es fa notar: primer es veu que hi treballa. */
   const busca = (fes) => {
     const cap = arrel.firstChild;
     arrel.classList.add('buscant');
     requestAnimationFrame(() => setTimeout(() => { arrel.classList.remove('buscant'); if (cap.isConnected) fes(); }));
   };
-  const text = () => estat.equips.map((e, k) => `Equip ${k + 1}: ${veure(e).map(nom).join(', ')}`).join('\n');
+  const text = () => estat.equips.map((e, k) => `${tr('Equip {n}', { n: k + 1 })}: ${veure(e).map(nom).join(', ')}`).join('\n');
 
   const canvia = (i) => {
     const junts = agafat !== null && estat.equips.some(e => e.includes(agafat) && e.includes(i));
@@ -102,30 +105,30 @@ export function vistaEquips(arrel, { soc, clau, res, grups, nom, ambNoms, desa, 
     const mides = [2, 3, 4, 5, 6].filter((m, k, l) => surten(m) > 1 && l.findIndex(x => surten(x) === surten(m)) === k);
     omple(arrel, h('div.equips', null,
       h('div.equips-cap', null,
-        mides.length > 1 ? [h('span.etiqueta', 'Equips de'), opcions('Persones per equip', mides.map(m => ({ v: String(m), text: m })), String(mides.find(m => surten(m) === quants)), v => busca(() => reparteix(surten(Number(v)))), 'curt')] : null,
-        h('div.quants', { role: 'group', 'aria-label': 'Nombre d’equips' },
-          botoIcona('Un equip menys', 'menys', () => busca(() => reparteix(quants - 1)), 'clar', { disabled: quants <= 2, 'data-f': 'menys' }),
-          h('strong', { 'aria-live': 'polite' }, `${quants} ${quants === 1 ? 'equip' : 'equips'}`),
-          botoIcona('Un equip més', 'mes', () => busca(() => reparteix(quants + 1)), 'clar', { disabled: quants >= maxEquips(res.n), 'data-f': 'mes' })),
+        mides.length > 1 ? [h('span.etiqueta', tr('Equips de')), opcions(tr('Persones per equip'), mides.map(m => ({ v: String(m), text: m })), String(mides.find(m => surten(m) === quants)), v => busca(() => reparteix(surten(Number(v)))), 'curt')] : null,
+        h('div.quants', { role: 'group', 'aria-label': tr('Nombre d’equips') },
+          botoIcona(tr('Un equip menys'), 'menys', () => busca(() => reparteix(quants - 1)), 'clar', { disabled: quants <= 2, 'data-f': 'menys' }),
+          h('strong', { 'aria-live': 'polite' }, trn(quants, '{n} equip', '{n} equips')),
+          botoIcona(tr('Un equip més'), 'mes', () => busca(() => reparteix(quants + 1)), 'clar', { disabled: quants >= maxEquips(res.n), 'data-f': 'mes' })),
         h('div.fila.propostes', null,
-          altres.length ? botoIcona('Proposta anterior', 'enrere', () => posa(anterior(estat)), '', { 'data-f': 'anterior' }) : null,
-          boto('Una altra proposta', 'barreja', () => busca(altra), 'suau', { 'data-f': 'altra' })),
-        h('div.fila', null, botoIcona('Copia els equips', 'copia', () => copia(text(), 'Equips copiats')), boto('Projecta', 'amplia', projecta, 'suau'))),
+          altres.length ? botoIcona(tr('Proposta anterior'), 'enrere', () => posa(anterior(estat)), '', { 'data-f': 'anterior' }) : null,
+          boto(tr('Una altra proposta'), 'barreja', () => busca(altra), 'suau', { 'data-f': 'altra' })),
+        h('div.fila', null, botoIcona(tr('Copia els equips'), 'copia', () => copia(text(), tr('Equips copiats'))), boto(tr('Projecta'), 'amplia', projecta, 'suau'))),
       h('p.equips-resum', null,
-        punt(!sols.length, res.persones.every(p => p.emeses) ? 'Tothom té algú que ha triat' : 'Qui ha triat té algú de la seva tria', sols.length === 1 ? `${nom(sols[0])} no té ningú que hagi triat` : `${sols.length} persones sense ningú que hagin triat`),
-        res.hiHaNeg ? punt(!rebuigs, sense ? 'No consta cap rebuig dins d’un equip' : 'Cap rebuig dins d’un equip', rebuigs === 1 ? '1 rebuig dins d’un equip' : `${rebuigs} rebuigs dins d’equips`) : null,
-        h('span.ajuda-canvi', { 'aria-live': 'polite' }, agafat === null ? 'Per canviar, toca dues persones.' : `${nom(agafat)}: ara toca amb qui es canvia.`)),
+        punt(!sols.length, res.persones.every(p => p.emeses) ? tr('Tothom té algú que ha triat') : tr('Qui ha triat té algú de la seva tria'), trn(sols.length, '{nom} no té ningú que hagi triat', '{n} persones sense ningú que hagin triat', { nom: sols.length ? nom(sols[0]) : '' })),
+        res.hiHaNeg ? punt(!rebuigs, sense ? tr('No consta cap rebuig dins d’un equip') : tr('Cap rebuig dins d’un equip'), trn(rebuigs, '{n} rebuig dins d’un equip', '{n} rebuigs dins d’equips')) : null,
+        h('span.ajuda-canvi', { 'aria-live': 'polite' }, agafat === null ? tr('Per canviar, toca dues persones.') : tr('{nom}: ara toca amb qui es canvia.', { nom: nom(agafat) }))),
       h('div.equips-graella', { translate: 'no', style: `--cols:${cols}` }, equips.map((e, k) => {
         const v = notes[k];
         return h(`section.equip${v.rebuigs || v.sols.length ? '.revisa' : ''}${e.length > 8 ? '.gran' : ''}`, null,
-          h('h3', `Equip ${k + 1}`),
+          h('h3', tr('Equip {n}', { n: k + 1 })),
           h('ul', veure(e).map(i => {
             const evita = e.filter(j => j !== i && (res.neg.m[i][j] || res.neg.m[j][i]));
             const triats = e.filter(j => j !== i && res.pos.m[i][j]);
             const marca = evita.length ? 'mal' : v.sols.includes(i) ? 'sol' : '';
-            const peu = evita.length ? `Rebuig amb ${evita.map(nom).join(' i ')}` : marca === 'sol' ? 'No hi ha ningú que hagi triat' : triats.length ? `Ha triat ${triats.map(nom).join(' i ')}` : res.persones[i].respost ? 'No ha triat ningú' : 'No ha respost';
+            const peu = evita.length ? tr('Rebuig amb {noms}', { noms: llistaDe(evita.map(nom)) }) : marca === 'sol' ? tr('No hi ha ningú que hagi triat') : triats.length ? tr('Ha triat {noms}', { noms: llistaDe(triats.map(nom)) }) : res.persones[i].respost ? tr('No ha triat ningú') : tr('No ha respost');
             return h('li', null, h('button', { type: 'button', class: marca, title: peu, 'data-f': `p${i}`, 'aria-pressed': String(agafat === i), onclick: () => canvia(i) },
-              h('span', nom(i)), marca === 'mal' ? h('small', icona('rebuig', 15), evita.map(nom).join(', ')) : marca ? h('small', icona('trencat', 15), 'sense ningú') : triats.length ? h('small', `tria ${triats.map(nom).join(', ')}`) : h('small', res.persones[i].respost ? 'no tria ningú' : 'no ha respost')));
+              h('span', nom(i)), marca === 'mal' ? h('small', icona('rebuig', 15), evita.map(nom).join(', ')) : marca ? h('small', icona('trencat', 15), tr('sense ningú')) : triats.length ? h('small', tr('tria {noms}', { noms: triats.map(nom).join(', ') })) : h('small', res.persones[i].respost ? tr('no tria ningú') : tr('no ha respost'))));
           })));
       }))));
   });
@@ -136,4 +139,5 @@ export function vistaEquips(arrel, { soc, clau, res, grups, nom, ambNoms, desa, 
     if (soc.equips.ambit !== clau) recorda();
     pinta();
   }
+  return (i) => { if (i !== agafat) { agafat = i; pinta(); } };
 }

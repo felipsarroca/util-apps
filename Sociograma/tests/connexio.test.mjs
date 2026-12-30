@@ -52,10 +52,10 @@ const vius = [];
 after(() => vius.forEach(x => x.tanca()));
 
 /* «desat» i «claus» fan de magatzem: es poden passar a una sala nova, com quan el docent recarrega la pàgina. */
-function classe(codi, { desat = {}, claus = {}, questionari = { versio: 'v1', preguntes: [{ id: 'q', text: 'Amb qui?', max: 2 }] } } = {}) {
+function classe(codi, { desat = {}, claus = {}, questionari = { versio: 'v1', preguntes: [{ id: 'q', text: 'Amb qui?', max: 2 }] }, aPunt, llengua } = {}) {
   const alumnes = ['Alba', 'Biel', 'Carla'].map(nom => ({ id: nom[0], nom }));
   const sala = new Sala({
-    codi, alumnes: () => alumnes.map(a => ({ ...a, fet: a.id in desat, clau: claus[a.id] })), questionari: () => questionari,
+    codi, alumnes: () => alumnes.map(a => ({ ...a, fet: a.id in desat, clau: claus[a.id], tries: desat[a.id] })), questionari: () => questionari, aPunt, llengua,
     rep: (id, tries, clau) => { if (!Array.isArray(tries?.q)) return 'error'; if (desat[id]) return 'fet'; desat[id] = tries; claus[id] = clau; return null; }, canvia: () => {}
   });
   vius.push(sala);
@@ -75,7 +75,7 @@ test('un alumne entra, respon i queda desat una sola vegada', async () => {
   await fins(() => sala.estat === 'oberta');
   const a = alumne('100001');
   await fins(() => a.darrer('hola'));
-  assert.deepEqual(a.darrer('hola'), { t: 'hola', alumnes: [['A', 'Alba'], ['B', 'Biel'], ['C', 'Carla']].map(([id, nom]) => ({ id, nom, estat: 'lliure' })) });
+  assert.deepEqual(a.darrer('hola'), { t: 'hola', idioma: 'ca', alumnes: [['A', 'Alba'], ['B', 'Biel'], ['C', 'Carla']].map(([id, nom]) => ({ id, nom, estat: 'lliure' })) });
   a.c.envia({ t: 'soc', id: 'A', clau: 'k1' });
   await espera();
   assert.deepEqual(a.darrer('endavant'), { t: 'endavant', id: 'A', versio: 'v1', preguntes: [{ id: 'q', text: 'Amb qui?', max: 2 }] });
@@ -85,9 +85,14 @@ test('un alumne entra, respon i queda desat una sola vegada', async () => {
   assert.ok(a.darrer('rebut'));
   assert.deepEqual(desat, { A: { q: ['B'] } });
   /* Si torna a enviar perquè no li ha arribat la confirmació, la rep però no canvia res. */
+  a.c.envia({ t: 'respostes', id: 'A', clau: 'k1', versio: 'v1', tries: { q: ['B'] } });
+  await espera();
+  assert.equal(a.rebut.filter(d => d.t === 'rebut').length, 2);
+  /* Una pestanya duplicada té la mateixa clau: si hi ha triat una altra cosa, no es pot dir que s'ha rebut. */
   a.c.envia({ t: 'respostes', id: 'A', clau: 'k1', versio: 'v1', tries: { q: ['C'] } });
   await espera();
   assert.equal(a.rebut.filter(d => d.t === 'rebut').length, 2);
+  assert.equal(a.darrer('no').per, 'fet');
   assert.deepEqual(desat, { A: { q: ['B'] } });
 });
 
@@ -112,7 +117,25 @@ test('la confirmació perduda arriba encara que el docent hagi recarregat, però
   assert.ok(torna.darrer('rebut'));
   assert.equal(altre.darrer('rebut'), undefined);
   assert.equal(altre.darrer('no').per, 'fet');
+  /* Una pestanya duplicada porta la mateixa clau: si li quedava per enviar una resposta diferent, no se li diu que ha arribat. */
+  const [igual, diferent] = [alumne('100012'), alumne('100012')];
+  await fins(() => igual.darrer('hola') && diferent.darrer('hola'));
+  igual.c.envia({ t: 'soc', id: 'A', clau: 'k1', tries: { q: ['B'] } });
+  diferent.c.envia({ t: 'soc', id: 'A', clau: 'k1', tries: { q: ['C'] } });
+  await fins(() => igual.darrer('rebut') && diferent.darrer('no'));
+  assert.deepEqual([diferent.darrer('rebut'), diferent.darrer('no').per], [undefined, 'fet']);
   assert.deepEqual(segona.desat, { A: { q: ['B'] } });
+});
+
+test('si han tret de la llista el nom que es toca, es rep la llista nova', async () => {
+  const { sala, alumnes } = classe('100031');
+  await fins(() => sala.estat === 'oberta');
+  const a = alumne('100031');
+  await fins(() => a.darrer('hola'));
+  alumnes.splice(1, 1);
+  a.c.envia({ t: 'soc', id: 'B', clau: 'k' });
+  await fins(() => a.darrer('no'));
+  assert.deepEqual([a.darrer('no').per, a.darrer('no').alumnes.map(x => x.nom)], ['noms', ['Alba', 'Carla']]);
 });
 
 test('si algú altre ja ha desat la resposta (en paper, per torns), no es diu que s’ha rebut', async () => {
@@ -182,6 +205,36 @@ test('si el docent toca la llista mentre algú respon, cap elecció no es perd s
   await espera();
   assert.equal(c.darrer('no').per, 'noms');
   assert.deepEqual(Object.keys(desat), ['A']);
+});
+
+test('mentre al qüestionari hi falta alguna cosa, ningú no el rep ni hi pot respondre', async () => {
+  let be = true;
+  const { sala, desat } = classe('100016', { aPunt: () => be });
+  await fins(() => sala.estat === 'oberta');
+  const [a, b] = [alumne('100016'), alumne('100016')];
+  await fins(() => a.darrer('hola') && b.darrer('hola'));
+  a.c.envia({ t: 'soc', id: 'A', clau: 'k1' });
+  await fins(() => a.darrer('endavant'));
+  be = false;
+  b.c.envia({ t: 'soc', id: 'B', clau: 'k2' });
+  a.c.envia({ t: 'respostes', id: 'A', clau: 'k1', versio: 'v1', tries: { q: ['B'] } });
+  await fins(() => a.darrer('no') && b.darrer('no'));
+  assert.deepEqual([b.darrer('no').per, b.darrer('endavant'), a.darrer('no').per, desat], ['espera', undefined, 'error', {}]);
+  assert.ok(!sala.responent('B'), 'no ocupa el nom');
+  /* Quan ja hi és tot, qui responia no ha perdut res. */
+  be = true;
+  b.c.envia({ t: 'soc', id: 'B', clau: 'k2' });
+  a.c.envia({ t: 'respostes', id: 'A', clau: 'k1', versio: 'v1', tries: { q: ['B'] } });
+  await fins(() => a.darrer('rebut') && b.darrer('endavant'));
+  assert.deepEqual(desat, { A: { q: ['B'] } });
+});
+
+test('qui entra rep la llengua del docent, encara que per torns la pantalla en tingui una altra', async () => {
+  const { sala } = classe('100017', { llengua: () => 'eu' });
+  await fins(() => sala.estat === 'oberta');
+  const a = alumne('100017');
+  await fins(() => a.darrer('hola'));
+  assert.equal(a.darrer('hola').idioma, 'eu');
 });
 
 test('ningú no pot respondre en nom d’un altre ni agafar un nom ocupat', async () => {

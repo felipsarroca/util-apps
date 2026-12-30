@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* Dibuix del sociograma en SVG. Tot són atributs (no classes) perquè la imatge exportada sigui idèntica. */
 import { espai, diana, xarxa, mapa, radi, corba, esquiva } from './disposicio.js';
-import { abreuja, perVeure } from './domini.js';
+import { AMBITS, abreuja, esPotLlegir, perVeure } from './domini.js';
+import { llistaDe, tr, trn } from './idioma.js';
 import { pocMoviment } from './ui.js';
 
 export const C = {
@@ -72,7 +73,8 @@ function tracat(p, q, rp, rq, g) {
 
 /* ---------- fons de cada vista ---------- */
 
-export const textFranja = (f, que) => (f.de === f.a ? `${f.de} ${f.de === 1 ? que[0] : que[1]}` : `${f.de}–${f.a} ${que[1]}`);
+const quantes = (n, neg) => (neg ? trn(n, '{n} rebuig', '{n} rebuigs') : trn(n, '{n} elecció', '{n} eleccions'));
+const textFranja = (f, neg) => (f.de === f.a ? quantes(f.de, neg) : neg ? tr('{de}–{a} rebuigs', f) : tr('{de}–{a} eleccions', f));
 
 function fonsDiana(l, signe) {
   const g = s('g');
@@ -87,8 +89,7 @@ function fonsDiana(l, signe) {
 /* Les etiquetes dels anells van per sobre de les línies, amb un halo del color de l'anell. */
 function etiquetesDiana(l, signe) {
   const colors = signe === 'neg' ? C.anellsNeg : C.anells;
-  const que = signe === 'neg' ? ['rebuig', 'rebuigs'] : ['elecció', 'eleccions'];
-  return s('g', { 'pointer-events': 'none' }, l.anells.map((a, k) => text(l.cx, f1(l.cy - a.ry + 16), textFranja(a, que), {
+  return s('g', { 'pointer-events': 'none' }, l.anells.map((a, k) => text(l.cx, f1(l.cy - a.ry + 16), textFranja(a, signe === 'neg'), {
     'font-size': 11.5, 'font-weight': 600, fill: signe === 'neg' ? '#8a2a3b' : '#6f5a92',
     stroke: colors[Math.min(3, k + (4 - l.anells.length))], 'stroke-width': 5, 'stroke-linejoin': 'round', 'paint-order': 'stroke'
   })));
@@ -139,10 +140,12 @@ function persona(p, l, vista, R, nom, curt) {
   const valor = neg ? p.rebuigs : p.rebudes;
   const max = neg ? res.maxNeg : res.maxPos;
   const r = petit ? 12 : radi(valor, max);
-  const destacat = neg ? p.altNeg : p.altPos;
+  /* Amb poques respostes hi surt el recompte, però ningú no hi destaca: encara no es pot dir què és «molt». */
+  const llegible = esPotLlegir(res);
+  const destacat = llegible && (neg ? p.altNeg : p.altPos);
   const color = neg ? C.rebuig : C.tinta;
-  const g = s('g', { 'data-i': p.i, tabindex: 0, role: 'button', 'aria-label': `${nom}: ${valor} ${neg ? (valor === 1 ? 'rebuig' : 'rebuigs') : valor === 1 ? 'elecció' : 'eleccions'}` });
-  if (!neg && p.altNeg) g.append(s('circle', { r: f1(r + 4), fill: '#fff', stroke: C.rebuig, 'stroke-width': 3 }));
+  const g = s('g', { 'data-i': p.i, tabindex: 0, role: 'button', 'aria-label': `${nom}: ${quantes(valor, neg)}` });
+  if (!neg && p.altNeg && llegible) g.append(s('circle', { r: f1(r + 4), fill: '#fff', stroke: C.rebuig, 'stroke-width': 3 }));
   g.append(
     s('circle', {
       r: f1(r), fill: destacat ? color : C.paper, stroke: p.respost ? color : C.suau,
@@ -187,36 +190,35 @@ export function elementsLlegenda(R, vista) {
 
   if (vista.tipus === 'matriu') {
     if (neg) {
-      afegeix(17, 'Rebuig mutu', quadre(C.rebuig));
-      afegeix(17, 'Només d’un costat', quadre(C.rebuig, 0.45));
+      afegeix(17, tr('Rebuig mutu'), quadre(C.rebuig));
+      afegeix(17, tr('Només d’un costat'), quadre(C.rebuig, 0.45));
       return surt;
     }
-    if (treball) afegeix(17, 'Per treballar', quadre(C.academic));
-    if (amistat) afegeix(17, 'Per amistat', quadre(C.amistat));
-    if (treball && amistat) afegeix(17, 'Per a tot', s('path', { d: 'M1,-7.5H16L1,7.5Z', fill: C.academic }), s('path', { d: 'M16,-7.5V7.5H1Z', fill: C.amistat }));
-    afegeix(17, 'Color suau: no és mutu', quadre(treball ? C.academic : C.amistat, 0.42));
+    if (treball) afegeix(17, tr('Per treballar'), quadre(C.academic));
+    if (amistat) afegeix(17, tr('Per amistat'), quadre(C.amistat));
+    if (treball && amistat) afegeix(17, tr('Per treballar i per amistat'), s('path', { d: 'M1,-7.5H16L1,7.5Z', fill: C.academic }), s('path', { d: 'M16,-7.5V7.5H1Z', fill: C.amistat }));
+    afegeix(17, tr('Color suau: no és mutu'), quadre(treball ? C.academic : C.amistat, 0.42));
     return surt;
   }
-  afegeix(18, neg ? 'L’eviten 3 persones' : 'L’han triat 3 persones', ...ambNumero(neg ? C.rebuig : C.tinta, 3));
+  afegeix(18, neg ? tr('Rep 3 rebuigs') : tr('L’han triat 3 persones'), ...ambNumero(neg ? C.rebuig : C.tinta, 3));
   if (vista.tipus !== 'mapa') {
     if (neg) {
-      afegeix(26, 'S’eviten mútuament', linia(C.rebuig));
-      afegeix(28, 'L’evita', ...fletxa(C.rebuig, '5 4'));
+      afegeix(26, tr('Rebuig mutu'), linia(C.rebuig));
+      afegeix(28, tr('Rebuig d’un sol costat'), ...fletxa(C.rebuig, '5 4'));
     } else {
-      if (treball) afegeix(26, 'Es trien per treballar', linia(C.academic));
-      if (amistat) afegeix(26, 'Es trien per amistat', linia(C.amistat));
-      if (quantesPreguntes(R, vista) > 1) afegeix(26, 'Més gruixuda: es trien més vegades', s('path', { d: 'M1,-4H25', stroke: C.tinta2, 'stroke-width': 2.4, 'stroke-linecap': 'round' }), s('path', { d: 'M1,4H25', stroke: C.tinta2, 'stroke-width': 5.6, 'stroke-linecap': 'round' }));
-      if (vista.linies === 'totes' || vista.viu) afegeix(28, 'Només d’un costat', ...fletxa(C.tinta2));
+      if (treball) afegeix(26, tr('Es trien per treballar'), linia(C.academic));
+      if (amistat) afegeix(26, tr('Es trien per amistat'), linia(C.amistat));
+      if (quantesPreguntes(R, vista) > 1) afegeix(26, tr('Més gruixuda: es trien més vegades'), s('path', { d: 'M1,-4H25', stroke: C.tinta2, 'stroke-width': 2.4, 'stroke-linecap': 'round' }), s('path', { d: 'M1,4H25', stroke: C.tinta2, 'stroke-width': 5.6, 'stroke-linecap': 'round' }));
+      if (vista.linies === 'totes' || vista.viu) afegeix(28, tr('Només d’un costat'), ...fletxa(C.tinta2));
     }
   }
-  if (!neg) {
-    if (res.persones.some(p => p.altPos)) afegeix(18, 'Moltes eleccions', cercle({ fill: C.tinta }));
-    if (res.persones.some(p => p.altNeg)) afegeix(18, 'Molts rebuigs', cercle({ stroke: C.rebuig, 'stroke-width': 3 }));
-  } else if (res.persones.some(p => p.altNeg)) afegeix(18, 'Molts rebuigs', cercle({ fill: C.rebuig, stroke: C.rebuig }));
-  if (res.persones.some(p => !p.respost)) afegeix(18, 'No ha respost', cercle({ stroke: C.suau, 'stroke-dasharray': '4 3.5' }));
-  if (vista.tipus === 'grups' && neg) afegeix(26, 'Grups segons les eleccions', s('rect', { x: 1.5, y: -7, width: 23, height: 14, rx: 7, fill: C.taca }));
-  if (vista.canvis) afegeix(26, 'Eleccions guanyades o perdudes', s('rect', { x: 1, y: -8, width: 24, height: 16, rx: 8, fill: '#1b7f5c' }), text(13, 4, '+2', { 'font-size': 11, 'font-weight': 700, fill: '#fff' }));
-  if (vista.tipus === 'grups' && vista.tancats) afegeix(26, 'Grup tancat', s('rect', { x: 1.5, y: -7, width: 23, height: 14, rx: 7, fill: C.taca, stroke: C.tinta, 'stroke-width': 2 }));
+  const llegible = esPotLlegir(res);
+  if (!neg && llegible && res.persones.some(p => p.altPos)) afegeix(18, tr('Moltes eleccions'), cercle({ fill: C.tinta }));
+  if (llegible && res.persones.some(p => p.altNeg)) afegeix(18, tr('Molts rebuigs'), cercle(neg ? { fill: C.rebuig, stroke: C.rebuig } : { stroke: C.rebuig, 'stroke-width': 3 }));
+  if (res.persones.some(p => !p.respost)) afegeix(18, tr('No ha respost'), cercle({ stroke: C.suau, 'stroke-dasharray': '4 3.5' }));
+  if (vista.tipus === 'grups' && neg) afegeix(26, tr('Grups segons les eleccions'), s('rect', { x: 1.5, y: -7, width: 23, height: 14, rx: 7, fill: C.taca }));
+  if (vista.canvis) afegeix(26, tr('Eleccions guanyades o perdudes'), s('rect', { x: 1, y: -8, width: 24, height: 16, rx: 8, fill: '#1b7f5c' }), text(13, 4, '+2', { 'font-size': 11, 'font-weight': 700, fill: '#fff' }));
+  if (vista.tipus === 'grups' && vista.tancats) afegeix(26, tr('Grup tancat'), s('rect', { x: 1.5, y: -7, width: 23, height: 14, rx: 7, fill: C.taca, stroke: C.tinta, 'stroke-width': 2 }));
   return surt;
 }
 
@@ -234,10 +236,33 @@ export function llegenda(R, vista, maxim = Infinity) {
   return { g, ample, alt: y + 22 };
 }
 
-export const TEXTOS_MAPA = {
-  ambits: { x: 'Eleccions per treballar', y: 'Eleccions per amistat', dd: 'Moltes eleccions per a tot', ed: 'Més per amistat', db: 'Més per treballar', eb: 'Poques eleccions', comunes: true, colorX: C.academic, colorY: '#8a5200' },
-  signes: { x: 'Eleccions rebudes', y: 'Rebuigs rebuts', dd: 'Força eleccions i força rebuigs', ed: 'Més rebuigs que eleccions', db: 'Més eleccions que rebuigs', eb: 'Poques mencions', colorX: C.tinta, colorY: C.rebuig }
-};
+const textosMapa = (mapa) => (mapa === 'signes'
+  ? { x: tr('Eleccions rebudes'), y: tr('Rebuigs rebuts'), dd: tr('Força eleccions i força rebuigs'), ed: tr('Més rebuigs que eleccions'), db: tr('Més eleccions que rebuigs'), eb: tr('Poques mencions'), colorX: C.tinta, colorY: C.rebuig }
+  : { x: tr('Eleccions per treballar'), y: tr('Eleccions per amistat'), dd: tr('Moltes eleccions per a tot'), ed: tr('Més per amistat'), db: tr('Més per treballar'), eb: tr('Poques eleccions'), comunes: true, colorX: C.academic, colorY: '#8a5200' });
+
+/* Què es mira en cada dibuix, en una frase. Surt a la pantalla i a l'informe. */
+export function frase({ tipus, signe, mapa }) {
+  const neg = signe === 'neg';
+  if (tipus === 'grups') return tr('Cada taca és un grup de gent que es tria. El lloc que ocupa al dibuix no vol dir res.');
+  if (tipus === 'mapa') return mapa === 'signes' ? tr('A la dreta, qui rep més eleccions; a dalt, qui rep més rebuigs.') : tr('A la dreta, qui rep més eleccions per treballar; a dalt, qui en rep més per amistat.');
+  if (tipus === 'matriu') return neg ? tr('A cada fila, els rebuigs que fa cada persona; a cada columna, els que rep.') : tr('A cada fila, a qui ha triat cada persona; a cada columna, qui l’ha triat.');
+  return neg ? tr('Com més al centre, més rebuigs rep. A fora, qui no en rep cap.') : tr('Com més al centre, més eleccions rep. A fora, qui no en rep cap.');
+}
+
+export const nomVista = (tipus) => ({ diana: tr('Diana'), grups: tr('Grups'), mapa: tr('Mapa'), matriu: tr('Taula'), equips: tr('Equips'), seients: tr('Seients') })[tipus];
+
+/* De què és un dibuix: la vista, l'àmbit i què hi surt. Per al subtítol de les imatges, els peus de l'informe i els fitxers. */
+export function descriuVista(R, { tipus, ambit, signe, linies, mapa }) {
+  const neg = signe === 'neg';
+  const signes = tipus === 'mapa' && mapa === 'signes';
+  if (tipus === 'mapa' && !signes) return [nomVista(tipus), tr('Eleccions per treballar i per amistat')];
+  const hiSon = Object.keys(AMBITS).filter(a => (ambit === 'tot' || ambit === a) && (signes ? R[a].hiHaPos || R[a].hiHaNeg : neg ? R[a].hiHaNeg : R[a].hiHaPos));
+  return [
+    nomVista(tipus),
+    hiSon.length > 1 ? tr('Acadèmic i amistat') : AMBITS[hiSon[0] ?? 'academic'].nom,
+    signes ? tr('Eleccions i rebuigs') : neg ? tr('Rebuigs') : tipus === 'matriu' ? tr('Eleccions') : linies === 'totes' ? tr('Totes les eleccions') : tr('Eleccions mútues')
+  ];
+}
 
 /* Calcula on va cadascú. Es desa perquè canviar de vista sigui immediat. */
 /* Les posicions calculades es guarden amb els resultats d'on surten: mai no passen d'un sociograma a un altre. */
@@ -254,7 +279,7 @@ export function disposa(R, grups, vista, W, H) {
     const v = vista.mapa === 'signes'
       ? res.persones.map(p => ({ x: p.rebudes, y: p.rebuigs }))
       : R.tot.persones.map((_, i) => ({ x: R.academic.persones[i].rebudes, y: R.amistat.persones[i].rebudes }));
-    l = mapa(res, v, { W, H, comunes: TEXTOS_MAPA[vista.mapa].comunes });
+    l = mapa(res, v, { W, H, comunes: vista.mapa !== 'signes' });
   } else l = diana(res, grups, { W, H, camp: vista.signe === 'neg' ? 'rebuigs' : 'rebudes' });
   if (fetes.size > 40) fetes.clear();
   fetes.set(k, l);
@@ -266,7 +291,7 @@ export function disposa(R, grups, vista, W, H) {
 /* vista: { tipus, ambit, signe, linies, mapa, sel, canvis } */
 export class Escena {
   constructor(tria) {
-    this.svg = s('svg', { xmlns: NS, role: 'group', 'aria-label': 'Sociograma' });
+    this.svg = s('svg', { xmlns: NS, role: 'group', 'aria-label': tr('Sociograma') });
     this.capaFons = s('g');
     this.capaLinies = s('g', { fill: 'none' });
     this.capaTextos = s('g');
@@ -292,7 +317,7 @@ export class Escena {
     const l = disposa(R, grups, vista, W, H);
     Object.assign(this, { R, vista, l, res });
     this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    const fons = vista.tipus === 'grups' ? fonsGrups(l) : vista.tipus === 'mapa' ? fonsMapa(l, TEXTOS_MAPA[vista.mapa]) : fonsDiana(l, vista.signe);
+    const fons = vista.tipus === 'grups' ? fonsGrups(l) : vista.tipus === 'mapa' ? fonsMapa(l, textosMapa(vista.mapa)) : fonsDiana(l, vista.signe);
     this.capaFons.replaceChildren(fons);
     this.capaTextos.replaceChildren(...(l.anells && !vista.senseTextos ? [etiquetesDiana(l, vista.signe)] : []));
 
@@ -408,10 +433,19 @@ export function matriu(R, grups, { ambit = 'tot', signe = 'pos', ordre: com = 'g
   const curts = abreuja(sencers);
   const nom = (i) => curts[i];
   const m0 = signe === 'neg' ? res.neg.m : res.pos.m;
-  const quins = (f) => perVeure(res, res.persones.filter(p => f(p.i)).map(p => p.i), ambNoms).map(i => sencers[i]).join(', ') || 'ningú';
-  const descriu = (i) => `${sencers[i]}. ${!res.persones[i].respost ? 'No ha respost' : `${signe === 'neg' ? 'Evita' : 'Ha triat'}: ${quins(j => m0[i][j])}`}. ${signe === 'neg' ? 'L’eviten' : 'L’han triat'}: ${quins(j => m0[j][i])}.`;
-  const llarg = Math.max(8, ...res.persones.map(p => nom(p.i).length)); /* «Ha triat» va a la mateixa fila que els noms */
-  const llargEsq = Math.max(11, llarg); /* «L’han triat» també hi ha de cabre */
+  const quins = (f) => {
+    const l = perVeure(res, res.persones.filter(p => f(p.i)).map(p => p.i), ambNoms).map(i => sencers[i]);
+    return l.length ? llistaDe(l) : tr('ningú');
+  };
+  const descriu = (i) => {
+    const d = { nom: sencers[i], fets: quins(j => m0[i][j]), rebuts: quins(j => m0[j][i]) };
+    if (signe === 'neg') return res.persones[i].respost ? tr('{nom}. Rebuigs que fa: {fets}. Rebuigs que rep: {rebuts}.', d) : tr('{nom}. No ha respost. Rebuigs que rep: {rebuts}.', d);
+    return res.persones[i].respost ? tr('{nom}. Ha triat: {fets}. L’han triat: {rebuts}.', d) : tr('{nom}. No ha respost. L’han triat: {rebuts}.', d);
+  };
+  /* Els títols dels totals van a la mateixa columna i a la mateixa fila que els noms, i també hi han de cabre. */
+  const [titolRebuts, titolFets] = signe === 'neg' ? [tr('Rebuigs rebuts'), tr('Rebuigs fets')] : [tr('Eleccions rebudes'), tr('Eleccions fetes')];
+  const llarg = Math.max(titolFets.length, ...res.persones.map(p => nom(p.i).length));
+  const llargEsq = Math.max(titolRebuts.length, llarg);
   const c = Math.max(9, Math.min(34, (W - 50) / (n + 0.6 + llargEsq * 0.36), (H - 30) / (n + 0.6 + llarg * 0.27)));
   const lletra = Math.min(13, Math.max(8, c * 0.62));
   const esq = llargEsq * lletra * 0.55 + 12;
@@ -420,7 +454,7 @@ export function matriu(R, grups, { ambit = 'tot', signe = 'pos', ordre: com = 'g
   const alt = dalt + n * c + 30;
   const x0 = Math.max(0, (W - ample) / 2) + esq;
   const y0 = dalt + Math.max(0, Math.min(14, (H - alt) / 2));
-  const svg = s('svg', { xmlns: NS, viewBox: `0 0 ${f1(Math.max(W, ample))} ${f1(Math.max(alt + 8, Math.min(H, alt + 28)))}`, role: 'group', 'aria-label': `Matriu: a cada fila, ${signe === 'neg' ? 'a qui evita' : 'a qui tria'} cada persona` });
+  const svg = s('svg', { xmlns: NS, viewBox: `0 0 ${f1(Math.max(W, ample))} ${f1(Math.max(alt + 8, Math.min(H, alt + 28)))}`, role: 'group', 'aria-label': frase({ tipus: 'matriu', signe }) });
   const talls = com === 'grups' ? grups.grups.reduce((l, g) => [...l, (l.at(-1) || 0) + g.membres.length], []) : [];
 
   ordre.forEach((i, k) => {
@@ -462,15 +496,15 @@ export function matriu(R, grups, { ambit = 'tot', signe = 'pos', ordre: com = 'g
   const campE = signe === 'neg' ? 'rebuigsEmesos' : 'emeses';
   ordre.forEach((i, k) => {
     const p = res.persones[i];
-    const fort = signe === 'neg' ? p.altNeg : p.altPos;
+    const fort = esPotLlegir(res) && (signe === 'neg' ? p.altNeg : p.altPos);
     svg.append(
       text(f1(x0 + k * c + c / 2), f1(y0 + n * c + lletra + 5), p[camp], { 'font-size': f1(lletra + 0.5), 'font-weight': fort || p[camp] === 0 ? 800 : 500, fill: signe === 'neg' ? C.rebuig : C.tinta }),
       text(f1(x0 + n * c + 14), f1(y0 + k * c + c / 2 + lletra * 0.35), p.respost ? p[campE] : '–', { 'font-size': f1(lletra), fill: C.tinta2 })
     );
   });
   svg.append(
-    text(x0 - 7, f1(y0 + n * c + lletra + 5), signe === 'neg' ? 'Rebuigs' : 'L’han triat', { 'text-anchor': 'end', 'font-size': f1(lletra), 'font-weight': 700, fill: C.tinta2 }),
-    text(0, 0, signe === 'neg' ? 'Evita' : 'Ha triat', { 'text-anchor': 'start', 'font-size': f1(lletra), 'font-weight': 700, fill: C.tinta2, transform: `translate(${f1(x0 + n * c + 14 + lletra * 0.3)},${y0 - 6}) rotate(-58)` })
+    text(x0 - 7, f1(y0 + n * c + lletra + 5), titolRebuts, { 'text-anchor': 'end', 'font-size': f1(lletra), 'font-weight': 700, fill: C.tinta2 }),
+    text(0, 0, titolFets, { 'text-anchor': 'start', 'font-size': f1(lletra), 'font-weight': 700, fill: C.tinta2, transform: `translate(${f1(x0 + n * c + 14 + lletra * 0.3)},${y0 - 6}) rotate(-58)` })
   );
   return svg;
 }

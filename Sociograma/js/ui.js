@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 import { icona } from './icones.js';
+import { IDIOMES, idioma, tr } from './idioma.js';
 
 /* Crea elements: h('button.primari', { onclick }, 'Text'). El text sempre s'escapa. */
 export function h(sel, attrs, ...fills) {
@@ -109,12 +110,19 @@ export function menu(botoEl, elements) {
   return ancora;
 }
 
+/* A la portada, a la capçalera del docent i a la pantalla de l'alumnat. Cada llengua es diu pel seu nom. */
+export function triaIdioma(canvia) {
+  const llista = h('select', { 'aria-label': tr('Idioma'), 'data-f': 'idioma', onchange: () => canvia(llista.value) },
+    Object.entries(IDIOMES).map(([codi, nom]) => h('option', { value: codi, lang: codi, selected: codi === idioma() }, nom)));
+  return h('label.idiomes', { title: tr('Idioma'), translate: 'no' }, icona('globus', 17), llista);
+}
+
 /* Finestra emergent. Es resol amb el valor del botó triat o amb null si es tanca. */
 export function dialeg({ titol, cos, botons = [], classe = '' }) {
   return new Promise(resol => {
     let valor = null;
     const d = h(`dialog.finestra${classe ? `.${classe.split(' ').join('.')}` : ''}`, { 'aria-label': titol },
-      h('div.finestra-cap', null, h('h2', titol), botoIcona('Tanca', 'tanca', () => d.close(), 'clar')),
+      h('div.finestra-cap', null, h('h2', titol), botoIcona(tr('Tanca'), 'tanca', () => d.close(), 'clar')),
       h('div.finestra-cos', null, cos),
       botons.length ? h('div.finestra-peu', null, botons.map(b => boto(b.text, b.ico, () => {
         const r = b.fes ? b.fes() : b.valor;
@@ -136,11 +144,11 @@ export function dialeg({ titol, cos, botons = [], classe = '' }) {
 
 /* PIN de quatre xifres. No es veu mentre s'escriu: la pantalla es pot estar projectant. */
 export function campPin() {
-  const camp = h('input.pin.amagat', { type: 'text', inputmode: 'numeric', maxlength: 4, autocomplete: 'off', placeholder: '0000', 'aria-label': 'PIN de quatre xifres', autofocus: true });
+  const camp = h('input.pin.amagat', { type: 'text', inputmode: 'numeric', maxlength: 4, autocomplete: 'off', placeholder: '0000', 'aria-label': tr('PIN de quatre xifres'), autofocus: true });
   camp.addEventListener('input', () => { camp.value = camp.value.replace(/\D/g, ''); });
-  const ull = botoIcona('Mostra el PIN', 'veu', () => {
+  const ull = botoIcona(tr('Mostra el PIN'), 'veu', () => {
     const amagat = camp.classList.toggle('amagat');
-    ull.title = amagat ? 'Mostra el PIN' : 'Amaga el PIN';
+    ull.title = amagat ? tr('Mostra el PIN') : tr('Amaga el PIN');
     ull.setAttribute('aria-label', ull.title);
     omple(ull, icona(amagat ? 'veu' : 'amaga', 18));
     camp.focus();
@@ -151,7 +159,7 @@ export function campPin() {
 export async function confirma(titol, text, accio, classe = 'perill') {
   return (await dialeg({
     titol, cos: h('p', text),
-    botons: [{ text: 'Cancel·la', valor: false, classe: 'suau' }, { text: accio, valor: true, classe }]
+    botons: [{ text: tr('Cancel·la'), valor: false, classe: 'suau' }, { text: accio, valor: true, classe }]
   })) === true;
 }
 
@@ -169,12 +177,12 @@ export function avis(text, tipus = '') {
   rellotge = setTimeout(() => { try { el.hidePopover(); } catch { el.remove(); } }, 3400);
 }
 
-export async function copia(text, fet = 'Copiat') {
+export async function copia(text, fet = tr('Copiat')) {
   try {
     await navigator.clipboard.writeText(text);
     avis(fet);
   } catch {
-    dialeg({ titol: 'Copia-ho a mà', cos: h('textarea.copia-ma', { readonly: true, rows: 5, onfocus: e => e.target.select() }, text) });
+    dialeg({ titol: tr('Copia-ho a mà'), cos: h('textarea.copia-ma', { readonly: true, rows: 5, onfocus: e => e.target.select() }, text) });
   }
 }
 
@@ -187,8 +195,8 @@ export function baixa(blob, nom) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-export const nomFitxer = (text) => (text || 'Sociograma').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(.{60}).*$/u, '$1');
+export const nomFitxer = (text) => (text || tr('Sociograma')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(.{60}).*$/u, '$1');
 
-export const dataCurta = (iso) => new Intl.DateTimeFormat('ca', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
+export { dataCurta } from './idioma.js';
 
 export const pocMoviment = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

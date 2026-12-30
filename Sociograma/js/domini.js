@@ -5,7 +5,8 @@
    Mètode
    - Eleccions i rebuigs rebuts: quantes persones diferents han triat algú.
    - Elecció mútua: dues persones que es trien en el mateix àmbit (totes dues per
-     treballar o totes dues per amistat). Rebuig mutu: s'eviten, sigui per al que sigui.
+     treballar o totes dues per amistat). Rebuig: sortir en una pregunta negativa, encara
+     que només digui que costa treballar-hi. Mutu, si és de totes dues, sigui per al que sigui.
    - Molt o poc triat: es compara amb el que sortiria per atzar (p ≤ 0,05),
      segons Newcomb i Bukowski (1983). La probabilitat es calcula per a cada
      classe amb les respostes reals (distribució de Poisson-binomial).
@@ -17,6 +18,7 @@
    - Tipus: criteris resumits i adaptats a l'adolescència per Muñoz Tinoco,
      Moreno i Jiménez (2008), Psicothema 20(4), 665-671, taula 1.
    - Índexs de grup: Martínez-Olmo (2021), Universitat de Barcelona. */
+import { esUn, llistaDe, perTraduir, tr, trn } from './idioma.js';
 
 export const ALFA = 0.05;
 const MINIM = 3;
@@ -24,13 +26,13 @@ export const SENSE_LIMIT = 0;
 export const MAX_ALUMNES = 45;
 
 export const AMBITS = {
-  academic: { nom: 'Acadèmic', per: 'per treballar' },
-  amistat: { nom: 'Amistat', per: 'per amistat' }
+  academic: { get nom() { return tr('Acadèmic'); }, get per() { return tr('per treballar'); } },
+  amistat: { get nom() { return tr('Amistat'); }, get per() { return tr('per amistat'); } }
 };
-/* Una pregunta «fora del dibuix» parla de com és algú («Qui ajuda els altres?»), no d'amb qui es vol estar.
-   Es respon igual i es consulta a part, però no compta a cap vista, ni als grups, ni als equips. */
+/* Una pregunta de qualitats queda fora del dibuix: parla de com és algú («Qui ajuda els altres?»), no d'amb qui es
+   vol estar. Es respon igual i es consulta a part, però no compta a cap vista, ni als grups, ni als equips. */
 export const FORA = 'fora';
-export const nomAmbit = (ambit) => AMBITS[ambit]?.nom ?? 'Fora del dibuix';
+export const nomAmbit = (ambit) => AMBITS[ambit]?.nom ?? tr('Qualitats');
 export const esPositiva = (q) => q.signe === 1 && q.ambit !== FORA;
 
 /* ---------- utilitats ---------- */
@@ -63,7 +65,7 @@ export function llavorDe(text) {
 const comparador = new Intl.Collator('ca', { sensitivity: 'base', numeric: true });
 /* Les lletres tal com es veuen: una bandera o un emoji compost en són una de sola, i no s'han de partir mai. */
 const segments = globalThis.Intl?.Segmenter ? new Intl.Segmenter('ca', { granularity: 'grapheme' }) : null;
-const lletres = (t) => (segments ? Array.from(segments.segment(t), x => x.segment) : [...t]);
+export const lletres = (t) => (segments ? Array.from(segments.segment(t), x => x.segment) : [...t]);
 /* La més llarga de les habituals ocupa una vintena de posicions: no cal mirar gaire més enllà del tall. */
 export const retalla = (t, n) => lletres(t.slice(0, n * 20)).slice(0, n).join('');
 /* Un emoji al costat del nom, per a qui encara no llegeix, no compta per ordenar ni fa de cognom. */
@@ -184,11 +186,12 @@ export function nouSociograma(dades = {}) {
   };
 }
 
-export const novaPregunta = (dades = {}) => ({ id: creaId('q'), text: '', ambit: 'academic', signe: 1, max: 3, ...dades });
+/* «ca»: el text original en català, si la pregunta és de l'app; si l'ha escrita el docent, null. */
+export const novaPregunta = (dades = {}) => ({ id: creaId('q'), text: '', ca: null, ambit: 'academic', signe: 1, max: 3, ...dades });
 
-/* Canvia si canvien les preguntes o quantes persones es poden triar: unes respostes fetes amb un
-   qüestionari antic no es barregen mai amb les del nou. L'ordre, l'àmbit i el sentit no hi compten. */
-export const empremta = (soc) => String(llavorDe(JSON.stringify(soc.preguntes.map(q => [q.id, q.text.trim(), q.max]).sort((a, b) => (a[0] < b[0] ? -1 : 1)))));
+/* Canvia si canvien les preguntes o quantes persones es poden triar: unes respostes fetes amb un qüestionari antic no
+   es barregen mai amb les del nou. L'ordre, l'àmbit, el sentit i la llengua d'una pregunta de l'app no hi compten. */
+export const empremta = (soc) => String(llavorDe(JSON.stringify(soc.preguntes.map(q => [q.id, q.ca ?? q.text.trim(), q.max]).sort((a, b) => (a[0] < b[0] ? -1 : 1)))));
 
 /* Mateixa classe i mateixes preguntes, sense respostes, per comparar-les més endavant. */
 export function tornaAPassar(soc, titol) {
@@ -230,13 +233,81 @@ export function treuPregunta(soc, id) {
   for (const r of Object.values(soc.respostes)) delete r.tries[id];
 }
 
+/* ---------- dues pestanyes amb el mateix sociograma ---------- */
+
+/* El que es pot treure d'un sociograma: persones, preguntes i respostes (cada una, amb la data en què es va desar). */
+const peces = (s) => [...[...s.alumnes, ...s.preguntes].map(x => x.id), ...Object.entries(s.respostes).map(([id, r]) => `${id} ${r.quan}`)];
+
+/* Apunta a «trets» el que hi havia abans i ja no hi és. Així, quan en una pestanya falta una cosa, se sap si s'ha tret o si
+   encara no li havia arribat. */
+export function apuntaTrets(soc, abans) {
+  const hiEs = new Set(peces(soc));
+  const trets = [...new Set([...(abans.trets ?? []), ...(soc.trets ?? []), ...peces(abans)])].filter(x => !hiEs.has(x));
+  if (trets.length) soc.trets = trets; else delete soc.trets;
+}
+
+/* Afegeix a «soc» el que ha desat una altra pestanya («desat»), a partir de l'última versió que tenien en comú («base»).
+   Cada cosa és de qui l'ha canviada i, si l'han canviada totes dues, val la d'aquí; de dues respostes de la mateixa persona,
+   l'última. El que s'ha tret en una no torna. Retorna cert si en el que hi ha desat hi falta o hi sobra res que aquí ja
+   s'havia desat o tret, perquè totes dues han desat alhora: s'ha de tornar a desar. */
+export function fusiona(soc, base, desat) {
+  const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  apuntaTrets(soc, base);
+  const trets = new Set([...(soc.trets ?? []), ...(desat.trets ?? [])]);
+  const vives = (s) => Object.fromEntries(Object.entries(s.respostes).filter(([id, r]) => !trets.has(id) && !trets.has(`${id} ${r.quan}`)));
+  const [meu, seu] = [soc, desat].map(({ preguntes, contestat }, i) => ({ preguntes, contestat, respostes: vives([soc, desat][i]) }));
+
+  for (const k of new Set([...Object.keys(base), ...Object.keys(desat)])) {
+    if (['alumnes', 'preguntes', 'respostes', 'trets'].includes(k) || igual(desat[k], base[k]) || !igual(soc[k], base[k])) continue;
+    if (k in desat) soc[k] = desat[k]; else delete soc[k];
+  }
+  /* Les primeres respostes fixen les preguntes: han de ser les que es van contestar. Si totes dues pestanyes n'han recollit
+     alhora amb preguntes diferents, valen les de la que va començar primer: no es poden barrejar. */
+  const quantes = (x) => Object.keys(x.respostes).length;
+  const primera = (x) => `${Object.values(x.respostes).map(r => r.quan).sort()[0]} ${x.contestat}`;
+  const xoquen = quantes(meu) && quantes(seu) && meu.contestat !== seu.contestat;
+  const mana = xoquen ? [meu, seu].sort((a, b) => (primera(a) < primera(b) ? -1 : 1))[0] : !quantes(seu) ? (quantes(meu) ? meu : null) : quantes(meu) ? null : seu;
+  if (mana) soc.contestat = mana.contestat;
+
+  for (const k of ['alumnes', 'preguntes']) {
+    const [aqui, abans, alla] = [soc, base, desat].map(s => new Map(s[k].filter(x => !trets.has(x.id)).map(x => [x.id, x])));
+    /* L'ordre, de qui l'ha canviat. */
+    const ordre = igual(soc[k].map(x => x.id), base[k].map(x => x.id)) ? [...alla.keys(), ...aqui.keys()] : [...aqui.keys(), ...alla.keys()];
+    let bons = [...new Set(ordre)].map(id => (!aqui.has(id) || (alla.has(id) && igual(aqui.get(id), abans.get(id))) ? alla : aqui).get(id));
+    if (k === 'preguntes' && mana && empremta(mana) !== empremta({ preguntes: bons })) bons = mana.preguntes;
+    /* Es conserven els objectes d'aquí: la pantalla hi pot estar escrivint. */
+    const vells = new Map(soc[k].map(x => [x.id, x]));
+    soc[k] = bons.map(b => {
+      const a = vells.get(b.id);
+      if (!a || a === b) return b;
+      Object.keys(a).forEach(c => { if (!(c in b)) delete a[c]; });
+      return Object.assign(a, b);
+    });
+  }
+
+  const bones = xoquen ? { ...mana.respostes } : { ...seu.respostes };
+  if (!xoquen) for (const [id, r] of Object.entries(meu.respostes)) if (!(bones[id]?.quan > r.quan)) bones[id] = r;
+
+  /* Qui s'ha tret, o una pregunta que ja no hi és, tampoc no pot quedar a les respostes. */
+  soc.respostes = {};
+  for (const [id, r] of Object.entries(bones)) {
+    const tries = netejaRespostes(soc, id, r.tries);
+    if (tries) soc.respostes[id] = igual(tries, r.tries) ? r : { ...r, tries };
+  }
+  const queden = new Set(peces(soc));
+  soc.trets = [...trets].filter(x => !queden.has(x));
+  if (!soc.trets.length) delete soc.trets;
+  const desades = new Set(peces(desat));
+  return peces(base).some(x => queden.has(x) && !desades.has(x)) || (base.trets ?? []).some(x => desades.has(x) && !queden.has(x));
+}
+
 /* Comprova un fitxer importat. Una còpia malmesa es rebutja sencera: no se'n perd cap dada sense dir-ho. */
 export function validaFitxer(dades) {
   const objecte = (x) => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
-  if (!objecte(dades) || dades.tipus !== 'sociograma' || !objecte(dades.sociograma)) throw new Error('Aquest fitxer no és una còpia d’un sociograma.');
-  if ((dades.versio ?? 1) !== 1) throw new Error('Aquesta còpia és d’una versió més nova. Recarrega la pàgina i torna-ho a provar.');
+  if (!objecte(dades) || dades.tipus !== 'sociograma' || !objecte(dades.sociograma)) throw new Error(tr('Aquest fitxer no és una còpia d’un sociograma.'));
+  if ((dades.versio ?? 1) !== 1) throw new Error(tr('Aquesta còpia és d’una versió més nova. Recarrega la pàgina i torna-ho a provar.'));
   const s = dades.sociograma;
-  const cal = (cond) => { if (!cond) throw new Error('La còpia està malmesa i no s’ha obert. Prova-ho amb una altra.'); };
+  const cal = (cond) => { if (!cond) throw new Error(tr('La còpia està malmesa i no s’ha obert. Prova-ho amb una altra.')); };
   /* Ni identificadors repetits ni noms reservats de JavaScript («constructor»…). */
   const idBo = (x) => typeof x === 'string' && /^[a-z0-9]{1,24}$/i.test(x) && !(x in {});
   const unics = (l) => new Set(l).size === l.length;
@@ -250,7 +321,7 @@ export function validaFitxer(dades) {
     id: s.id,
     titol: text(s.titol, 80),
     alumnes: s.alumnes.map(a => ({ id: a.id, nom: text(a.nom, 60) })),
-    preguntes: s.preguntes.map(q => ({ id: q.id, text: text(q.text, 300), ambit: q.ambit, signe: q.signe, max: q.max })),
+    preguntes: s.preguntes.map(q => ({ id: q.id, text: text(q.text, 300), ...(q.ca === null || typeof q.ca === 'string' ? { ca: q.ca && text(q.ca, 300) } : {}), ambit: q.ambit, signe: q.signe, max: q.max })),
     origen: idBo(s.origen) ? s.origen : null
   });
   if (!Number.isNaN(Date.parse(s.creat))) net.creat = text(s.creat, 30);
@@ -259,7 +330,7 @@ export function validaFitxer(dades) {
     const tries = netejaRespostes(net, id, r.tries);
     /* Hi ha d'haver totes les preguntes: si en falta una, no se sap si es va deixar en blanc o s'ha perdut. */
     cal(tries && net.preguntes.every(q => Object.hasOwn(r.tries, q.id)));
-    cal(Object.entries(r.tries).every(([q, l]) => Array.isArray(l) && tries[q]?.length === l.length));
+    cal(Object.entries(r.tries).every(([q, l]) => Array.isArray(l) && Object.hasOwn(tries, q) && tries[q].length === l.length));
     net.respostes[id] = { quan: text(r.quan, 30), via: ['xarxa', 'aqui', 'paper'].includes(r.via) ? r.via : '', tries };
   }
   if (Array.isArray(s.numeros) && s.numeros.length <= 200 && s.numeros.every(idBo) && unics(s.numeros)) net.numeros = [...s.numeros];
@@ -271,6 +342,20 @@ export function validaFitxer(dades) {
   if (claus.length) {
     net.equips = { ambit: claus.includes(s.equips.ambit) ? s.equips.ambit : claus[0] };
     for (const k of claus) net.equips[k] = { llavor: Number(s.equips[k].llavor) || 1, llista: s.equips[k].llista.map(e => [...e]) };
+  }
+  /* Un plànol: taules de «mida» persones en «cols» columnes, qui seu a cada lloc i qui té el lloc fixat. Pot ser d'abans
+     d'un canvi a la classe: s'hi adapta, com a la pantalla. */
+  const enter = (x, max) => Number.isInteger(x) && x >= 1 && x <= max;
+  const idsBons = (l) => Array.isArray(l) && l.every(idBo) && unics(l);
+  const planBo = (p) => objecte(p) && enter(p.mida, 6) && enter(p.cols, 10) && idsBons(p.llista) && idsBons(p.fixos) && p.fixos.every(id => p.llista.includes(id));
+  const plans = objecte(s.seients) ? Object.keys(s.seients).filter(k => clauBona(k) && planBo(s.seients[k])) : [];
+  if (plans.length) {
+    net.seients = { ambit: plans.includes(s.seients.ambit) ? s.seients.ambit : plans[0], gir: s.seients.gir === true };
+    for (const k of plans) {
+      const { mida, cols, llavor, tocat } = s.seients[k];
+      const { llista, fixos } = seientsDe({ ...net, seients: s.seients }, k);
+      net.seients[k] = { mida, cols, llista, fixos, llavor: Number(llavor) || 1, tocat: tocat === true };
+    }
   }
   return net;
 }
@@ -296,11 +381,31 @@ export function equipsActuals(soc) {
   return equipsComplets(soc, e) ? e.llista : null;
 }
 
-/* De quines eleccions surten. */
-export function origenEquips(soc) {
-  const [ambit, ...tretes] = soc.equips.ambit.split(' ');
+/* Si la classe canvia, el plànol no es perd: qui és nou ocupa els llocs que queden buits o els últims, i si en sobren,
+   hi passa qui era al final. La resta no es mou. */
+export function seientsDe(soc, clau) {
+  const p = clau && soc.seients?.[clau];
+  if (!p) return null;
+  const hiEs = new Set(soc.alumnes.map(a => a.id));
+  const llista = p.llista.map(id => (hiEs.has(id) ? id : null));
+  const nous = [...hiEs].filter(id => !llista.includes(id));
+  for (let k = 0; k < llista.length; k++) {
+    if (llista[k] !== null) continue;
+    if (nous.length) llista[k] = nous.shift();
+    else {
+      while (llista.length && llista.at(-1) === null) llista.pop();
+      if (k < llista.length) llista[k] = llista.pop();
+    }
+  }
+  return { ...p, llista: [...llista, ...nous], fixos: p.fixos.filter(id => hiEs.has(id)) };
+}
+
+/* De quines eleccions surten els equips o els seients. */
+export function origen(soc, clau) {
+  const [ambit, ...tretes] = clau.split(' ');
   const sense = soc.preguntes.filter(q => tretes.includes(q.id)).map(q => `«${q.text}»`);
-  return `Equips fets amb ${ambit === 'tot' ? 'totes les eleccions' : `les eleccions ${AMBITS[ambit].per}`}${sense.length ? `, sense comptar-hi ${sense.join(' ni ')}` : ''}.`;
+  const amb = { tot: tr('Fet amb totes les eleccions.'), academic: tr('Fet amb les eleccions per treballar.'), amistat: tr('Fet amb les eleccions per amistat.') }[ambit];
+  return sense.length ? `${amb} ${trn(sense.length, 'Sense comptar-hi aquesta pregunta: {preguntes}.', 'Sense comptar-hi aquestes preguntes: {preguntes}.', { preguntes: llistaDe(sense) })}` : amb;
 }
 
 /* Números del full de paper: un cop imprès, cadascú conserva el seu encara que la llista canviï. */
@@ -439,7 +544,8 @@ export function calcula(soc, ambit = 'tot') {
     hiHaPos: qPos.length > 0,
     preguntes: { pos: qPos, neg: qNeg },
     participacio: { fets: contestats, total: n, pct: n ? Math.round((100 * contestats) / n) : 0 },
-    correspostes: { parelles: corresp / 2, pct: eleccions ? Math.round((100 * corresp) / eleccions) : 0 },
+    /* El 100 % només hi surt si ho són totes, i el 0 % si no n'hi ha cap. */
+    correspostes: { parelles: corresp / 2, pct: !corresp ? 0 : corresp === eleccions ? 100 : Math.min(99, Math.max(1, Math.round((100 * corresp) / eleccions))) },
     eleccions,
     maxPos: Math.max(0, ...pos.rebudes),
     maxNeg: Math.max(0, ...neg.rebudes)
@@ -466,13 +572,14 @@ function pesos(res) {
   return w;
 }
 
-/* Comunitats per modularitat, amb moviments locals, fusions i diversos inicis. */
+/* Comunitats per modularitat, amb moviments locals, fusions i diversos inicis. Amb menys de mitja classe no se'n busquen:
+   semblarien grups només perquè els altres encara no han respost. */
 export function detectaGrups(res) {
   const { n } = res;
   const w = pesos(res);
   const grau = w.map(suma);
   const total = suma(grau);
-  if (!total) return { de: new Array(n).fill(-1), grups: [], modularitat: 0 };
+  if (!total || !esPotLlegir(res)) return { de: new Array(n).fill(-1), grups: [] };
   const rnd = atzar(llavorDe(res.alumnes.map(a => a.id).join('') + total));
 
   const modularitat = (de) => {
@@ -553,7 +660,7 @@ export function detectaGrups(res) {
     const mida = gr.membres.length;
     gr.tancat = mida >= 3 && mida < n && mida <= Math.max(5, Math.round(n / 4)) && gr.intern >= 0.8 && gr.extern <= 0.2;
   });
-  return { de, grups, modularitat: millorQ };
+  return { de, grups };
 }
 
 /* Persones amb eleccions correspostes en més d'un grup. */
@@ -571,32 +678,40 @@ export function detectaPonts(res, { de, grups }) {
 /* ---------- lectura automàtica ---------- */
 
 export const NOMS_TIPUS = {
-  preferit: { curt: 'Rep moltes eleccions', tecnic: 'preferit' },
-  rebutjat: { curt: 'Rep molts rebuigs', tecnic: 'rebutjat' },
-  controvertit: { curt: 'Força eleccions i força rebuigs', tecnic: 'controvertit' },
-  ningu: { curt: 'Ningú no l’ha triat', tecnic: 'ignorat' },
-  una: { curt: 'Rep una sola elecció', tecnic: 'ignorat' },
-  mitja: { curt: 'Posició intermèdia', tecnic: 'mitjà' }
+  preferit: { get curt() { return tr('Rep moltes eleccions'); } },
+  rebutjat: { get curt() { return tr('Rep molts rebuigs'); } },
+  controvertit: { get curt() { return tr('Força eleccions i força rebuigs'); } },
+  ningu: { get curt() { return tr('Ningú no l’ha triat'); } },
+  una: { get curt() { return tr('Rep una sola elecció'); } },
+  mitja: { get curt() { return tr('Posició intermèdia'); } }
 };
 
-/* Qui és molt més triat en un àmbit que en l'altre. Només compta si es veu en els números tal com són
-   i també en proporció, perquè un àmbit pot tenir més preguntes que l'altre. */
+/* Si menys de mitja classe ha triat algú, qualsevol conclusió parlaria només d'una part del grup: no se'n treu cap.
+   Un qüestionari lliurat en blanc no compta. Si l'àmbit només té preguntes negatives, el blanc també és una resposta. */
+export const esPotLlegir = (res) => 2 * (res.hiHaPos ? res.persones.filter(p => p.emeses).length : res.participacio.fets) >= res.n;
+
+/* Qui és molt més triat en un àmbit que en l'altre: almenys el doble i amb tres eleccions de diferència. Ho ha de ser en
+   els números tal com són i també en proporció, perquè un àmbit pot tenir més preguntes que l'altre: el que rep més
+   eleccions es redueix fins a la mitjana de l'altre. Tant és quin dels dos sigui. */
 export function diferencies(acad, amis) {
   if (!acad.hiHaPos || !amis.hiHaPos) return [];
-  const factor = acad.pos.mitjana && amis.pos.mitjana ? acad.pos.mitjana / amis.pos.mitjana : 1;
+  const [ma, mb] = [acad.pos.mitjana, amis.pos.mitjana];
+  const [fa, fb] = ma && mb ? [Math.min(1, mb / ma), Math.min(1, ma / mb)] : [1, 1];
+  /* La proporció pot donar 2,9999999999999996 en lloc de 3. */
+  const gairebe = 1e-9;
+  const clara = (a, b) => (Math.abs(a - b) >= 3 - gairebe && Math.max(a, b) >= 2 * Math.min(a, b) - gairebe ? a - b : 0);
   return acad.persones
     .map((p, i) => {
       const academic = p.rebudes;
       const amistat = amis.persones[i].rebudes;
-      const crua = academic - amistat;
-      const justa = academic - amistat * factor;
+      const [crua, justa] = [clara(academic, amistat), clara(academic * fa, amistat * fb)];
       return { i, academic, amistat, dif: crua * justa <= 0 ? 0 : Math.abs(crua) < Math.abs(justa) ? crua : justa };
     })
-    .filter(d => Math.abs(d.dif) >= 3 && (Math.max(d.academic, d.amistat) >= 2 * Math.min(d.academic, d.amistat)))
+    .filter(d => d.dif)
     .sort((a, b) => Math.abs(b.dif) - Math.abs(a.dif));
 }
 
-/* Preguntes fora del dibuix: quants esments té cadascú i qui en té més dels que sortirien per atzar. */
+/* Preguntes de qualitats: quants esments té cadascú i qui en té més dels que sortirien per atzar. */
 export function esments(soc, res) {
   return soc.preguntes.filter(q => q.ambit === FORA).map(q => {
     const { rebudes, dist, mitjana } = relacions(soc, res.index, [q]);
@@ -609,15 +724,26 @@ export function esments(soc, res) {
 
 /* Avisos per interpretar bé el resultat. */
 export function fiabilitat(res) {
+  const { fets, total } = res.participacio;
+  const falten = total - fets;
+  if (!fets) return [{ nivell: 'alt', text: tr('Encara no hi ha cap resposta.') }];
+  if (2 * fets < total) return [{ nivell: 'alt', text: trn(fets, 'Només hi ha {n} resposta de {total}. Amb menys de mitja classe no es pot treure cap conclusió: passa’l a qui falta.', 'Només hi ha {n} respostes de {total}. Amb menys de mitja classe no es pot treure cap conclusió: passa’l a qui falta.', { total }), falten }];
   const avisos = [];
-  const falten = res.participacio.total - res.participacio.fets;
-  if (!res.participacio.fets) return [{ nivell: 'alt', text: 'Encara no hi ha cap resposta.' }];
-  if (res.participacio.fets / res.participacio.total < 0.7) avisos.push({ nivell: 'alt', text: `Només hi ha ${res.participacio.fets} de ${res.participacio.total} respostes. Amb menys del 70 % de la classe, la imatge pot canviar molt: passa’l a qui falta.`, falten });
-  else if (falten) avisos.push({ nivell: 'baix', text: `${falten === 1 ? 'Falta 1 resposta' : `Falten ${falten} respostes`}. De qui no ha respost se sap qui l’ha triat, però no a qui triaria.`, falten });
-  if (res.n < 10) avisos.push({ nivell: 'baix', text: 'En grups de menys de 10 persones, les diferències poden ser casuals.' });
+  if (!esPotLlegir(res)) return [{ nivell: 'alt', text: tr('Menys de mitja classe ha triat algú: no es pot treure cap conclusió.'), falten }];
+  if (fets / total < 0.7) avisos.push({ nivell: 'alt', text: tr('Només hi ha {n} respostes de {total}. Amb menys del 70 % de la classe, la imatge pot canviar molt: passa’l a qui falta.', { n: fets, total }), falten });
+  else if (falten) avisos.push({ nivell: 'baix', text: trn(falten, 'Falta {n} resposta. De qui no ha respost se sap qui l’ha triat, però no a qui triaria.', 'Falten {n} respostes. De qui no ha respost se sap qui l’ha triat, però no a qui triaria.'), falten });
+  if (res.n < 10) avisos.push({ nivell: 'baix', text: tr('En grups de menys de 10 persones, les diferències poden ser casuals.') });
   const dubte = (quins) => res.persones.some(p => quins(p) && !p.pocSegur);
-  const casual = [res.hiHaPos && dubte(p => !p.rebudes) && 'quedar-se sense cap elecció', dubte(p => p.tipus === 'una') && 'rebre’n una de sola'].filter(Boolean);
-  if (casual.length) avisos.push({ nivell: 'baix', text: `Amb tan poques eleccions per persona, ${casual.join(' o ')} pot ser casualitat. Contrasta-ho amb el que observes.` });
+  const cap = res.hiHaPos && dubte(p => !p.rebudes);
+  const una = dubte(p => p.tipus === 'una');
+  if (cap || una) {
+    avisos.push({
+      nivell: 'baix',
+      text: cap && una ? tr('Amb tan poques eleccions per persona, quedar-se sense cap elecció o rebre’n una de sola pot ser casualitat. Contrasta-ho amb el que observes.')
+        : cap ? tr('Amb tan poques eleccions per persona, quedar-se sense cap elecció pot ser casualitat. Contrasta-ho amb el que observes.')
+          : tr('Amb tan poques eleccions per persona, rebre’n una de sola pot ser casualitat. Contrasta-ho amb el que observes.')
+    });
+  }
   return avisos;
 }
 
@@ -633,87 +759,165 @@ export function potenciaQuestionari(preguntes, n) {
   return surt;
 }
 
-/* Cada punt té dues redaccions, per a una persona o per a diverses, sense marca de gènere. */
-export function lectura(soc, res, grups) {
+/* La lectura, en l'ordre en què es mira una classe. Les qualitats («esments») van amb els punts forts. */
+const BLOCS = [
+  ['atencio', perTraduir('A qui convé prestar atenció?'), ['ningu', 'una', 'rebuig', 'controvertit', 'sols']],
+  ['relacions', perTraduir('Quines relacions hi ha a la classe?'), ['rebuig-mutu', 'oposades', 'tancat', 'mes-treball', 'mes-amistat']],
+  ['forts', perTraduir('Quins punts forts té el grup?'), ['preferit', 'pont']]
+];
+export const perBlocs = (punts) => BLOCS.map(([clau, titol, claus]) => ({ clau, titol: tr(titol), punts: claus.map(c => punts.find(p => p.clau === c)).filter(Boolean) }));
+
+/* Cada punt té dues redaccions, per a una persona o per a diverses, sense marca de gènere. «amb» és el mateix resultat
+   amb tots els rebuigs, també els d'un altre àmbit o els que ara no hi compten. */
+export function lectura(soc, res, grups, amb = res) {
+  if (!esPotLlegir(res)) return [];
   const punts = [];
   const P = res.persones;
   const segons = (llista, camp) => [...llista].sort((a, b) => b[camp] - a[camp]).map(p => p.i);
+  /* Els tres punts que recomanen una companyia: si entre les tries hi ha algun rebuig, també s'ha de dir. */
+  const ambCompanyia = ['ningu', 'una', 'sols'];
+  const topen = (i) => companyia(amb, i).vigila.some(({ j }) => res.pos.m[i][j] || res.pos.m[j][i]);
   /* «rang»: l'ordre de la llista diu alguna cosa (de més a menys). */
   const afegeix = (clau, qui, una, diverses) => {
     if (!qui.length) return;
     const [titol, text, accio] = qui.length === 1 ? una : diverses;
-    punts.push({ clau, titol, qui, text, accio, rang: !['ningu', 'una', 'sols'].includes(clau) });
+    const acosta = ambCompanyia.includes(clau);
+    punts.push({ clau, titol, qui, text, accio: acosta && qui.some(topen) ? `${accio} ${tr('Evita, però, les persones amb qui hi hagi algun rebuig.')}` : accio, rang: !acosta });
   };
-  const atzarNeg = 'Més rebuigs dels que sortirien per atzar i eleccions que no superen la mitjana.';
-  const prudencia = 'El sociograma no diu el perquè: parla-hi i contrasta-ho amb l’equip docent. Si hi ha indicis d’assetjament, activa el protocol del centre.';
+  const atzarNeg = tr('Més rebuigs dels que sortirien per atzar i eleccions que no superen la mitjana.');
+  const prudencia = tr('El sociograma no diu el perquè: parla-hi i contrasta-ho amb l’equip docent. Si hi ha indicis d’assetjament, activa el protocol del centre.');
 
-  if (res.hiHaPos && res.participacio.fets) {
+  if (res.hiHaPos) {
     afegeix('ningu', P.filter(p => p.rebudes === 0).map(p => p.i),
-      ['Ningú no l’ha triat', 'Això no vol dir que caigui malament.', 'Observa què fa al pati i en grup. Busca-li un equip amb algú que hagi triat i que tingui bona acceptació, i un paper on pugui destacar.'],
-      ['Ningú no els ha triat', 'Això no vol dir que caiguin malament.', 'Observa què fan al pati i en grup. Busca’ls un equip amb algú que hagin triat i que tingui bona acceptació, i un paper on puguin destacar.']);
-    /* Que passa desapercebut només es pot dir si se sap que gairebé ningú no l'evita. */
-    const pocs = (rep) => (res.hiHaNeg ? ` i ${rep} menys rebuigs que la mitjana: és fàcil passar-ho per alt.` : '.');
+      [tr('Ningú no l’ha triat'), tr('Això no vol dir que caigui malament.'), tr('Observa què fa al pati i en grup. Busca-li un equip amb algú que hagi triat i que tingui bona acceptació, i un paper on pugui destacar.')],
+      [tr('Ningú no els ha triat'), tr('Això no vol dir que caiguin malament.'), tr('Observa què fan al pati i en grup. Busca’ls un equip amb algú que hagin triat i que tingui bona acceptació, i un paper on puguin destacar.')]);
+    /* Que passa desapercebut només es pot dir si se sap que té pocs rebuigs. */
     afegeix('una', P.filter(p => p.tipus === 'una').map(p => p.i),
-      ['Rep una sola elecció', `Només l’ha triat una persona${pocs('rep')}`, 'Acosta-li qui l’ha triat i algú més amb bona acceptació: així no dependrà d’una sola persona.'],
-      ['Reben una sola elecció', `A cadascú només l’ha triat una persona${pocs('reben')}`, 'Acosta’ls qui els ha triat i algú més amb bona acceptació: així no dependran d’una sola persona.']);
+      [tr('Rep una sola elecció'), res.hiHaNeg ? tr('Només l’ha triat una persona i rep menys rebuigs que la mitjana: és fàcil passar-ho per alt.') : tr('Només l’ha triat una persona.'),
+        tr('Acosta-li qui l’ha triat i algú més amb bona acceptació: així no dependrà d’una sola persona.')],
+      [tr('Reben una sola elecció'), res.hiHaNeg ? tr('A cadascú només l’ha triat una persona i reben menys rebuigs que la mitjana: és fàcil passar-ho per alt.') : tr('A cadascú només l’ha triat una persona.'),
+        tr('Acosta’ls qui els ha triat i algú més amb bona acceptació: així no dependran d’una sola persona.')]);
   }
   if (res.hiHaNeg) {
-    afegeix('rebuig', segons(P.filter(p => p.tipus === 'rebutjat'), 'rebuigs'), ['Rep molts rebuigs', atzarNeg, prudencia], ['Reben molts rebuigs', atzarNeg, prudencia]);
+    afegeix('rebuig', segons(P.filter(p => p.tipus === 'rebutjat'), 'rebuigs'), [tr('Rep molts rebuigs'), atzarNeg, prudencia], [tr('Reben molts rebuigs'), atzarNeg, prudencia]);
     afegeix('controvertit', segons(P.filter(p => p.tipus === 'controvertit'), 'rebudes'),
-      ['Força eleccions i força rebuigs', 'Té eleccions i rebuigs per sobre de la mitjana.', 'Mira amb qui s’entén i amb qui no, i dona-li responsabilitats que beneficiïn tothom.'],
-      ['Força eleccions i força rebuigs', 'Tenen eleccions i rebuigs per sobre de la mitjana.', 'Mira amb qui s’entenen i amb qui no, i dona’ls responsabilitats que beneficiïn tothom.']);
+      [tr('Força eleccions i força rebuigs'), tr('Té eleccions i rebuigs per sobre de la mitjana.'), tr('Mira amb qui s’entén i amb qui no, i dona-li responsabilitats que beneficiïn tothom.')],
+      [tr('Força eleccions i força rebuigs'), tr('Tenen eleccions i rebuigs per sobre de la mitjana.'), tr('Mira amb qui s’entenen i amb qui no, i dona’ls responsabilitats que beneficiïn tothom.')]);
   }
-  if (res.hiHaPos && res.participacio.fets) {
-    const mateix = new Set(res.preguntes.pos.map(q => q.ambit)).size > 1 ? 'mai la mateixa persona per al mateix' : 'mai la mateixa persona';
+  if (res.hiHaPos) {
+    const ambits = new Set(res.preguntes.pos.map(q => q.ambit)).size > 1;
     afegeix('sols', P.filter(p => p.respost && p.rebudes > 0 && p.emeses > 0 && !p.mutues.length).map(p => p.i),
-      ['Cap elecció corresposta', `Ha triat i l’han triat, però ${mateix}.`, 'Fes que coincideixi amb algú que ha triat, per exemple en una parella estable de treball.'],
-      ['Cap elecció corresposta', `Han triat i els han triat, però ${mateix}.`, 'Fes que coincideixin amb algú que han triat, per exemple en una parella estable de treball.']);
+      [tr('Cap elecció corresposta'), ambits ? tr('Ha triat i l’han triat, però mai la mateixa persona per al mateix.') : tr('Ha triat i l’han triat, però mai la mateixa persona.'),
+        tr('Fes que coincideixi amb algú que ha triat, per exemple en una parella estable de treball.')],
+      [tr('Cap elecció corresposta'), ambits ? tr('Han triat i els han triat, però mai la mateixa persona per al mateix.') : tr('Han triat i els han triat, però mai la mateixa persona.'),
+        tr('Fes que coincideixin amb algú que han triat, per exemple en una parella estable de treball.')]);
     afegeix('preferit', segons(P.filter(p => p.tipus === 'preferit'), 'rebudes'),
-      ['Rep moltes eleccions', 'Més eleccions de les que sortirien per atzar.', 'Pot ajudar a acollir algú nou o que ha quedat fora.'],
-      ['Reben moltes eleccions', 'Més eleccions de les que sortirien per atzar.', 'Poden ajudar a acollir algú nou o que ha quedat fora. Reparteix-los entre els equips.']);
+      [tr('Rep moltes eleccions'), tr('Més eleccions de les que sortirien per atzar.'), tr('Pot ajudar a acollir algú nou o que ha quedat fora.')],
+      [tr('Reben moltes eleccions'), tr('Més eleccions de les que sortirien per atzar.'), tr('Poden ajudar a acollir algú nou o que ha quedat fora. Reparteix-los entre els equips.')]);
   }
   afegeix('pont', detectaPonts(res, grups).map(x => x.i),
-    ['Fa de pont', 'Té eleccions mútues en més d’un grup.', 'Compta-hi per connectar grups que es relacionen poc.'],
-    ['Fan de pont', 'Tenen eleccions mútues en més d’un grup.', 'Compta-hi per connectar grups que es relacionen poc.']);
+    [tr('Fa de pont'), tr('Té eleccions mútues en més d’un grup.'), tr('Compta-hi per connectar grups que es relacionen poc.')],
+    [tr('Fan de pont'), tr('Tenen eleccions mútues en més d’un grup.'), tr('Compta-hi per connectar grups que es relacionen poc.')]);
   const tancats = grups.grups.filter(g => g.tancat);
   if (tancats.length) {
     const un = tancats.length === 1;
     punts.push({
-      clau: 'tancat', titol: un ? 'Un grup tancat' : `${tancats.length} grups tancats`,
+      clau: 'tancat', titol: un ? tr('Un grup tancat') : tr('{n} grups tancats', { n: tancats.length }),
       qui: tancats.flatMap(g => g.membres), grups: tancats.map(g => g.g),
-      text: 'Gairebé només es trien entre ells i quasi ningú de fora els tria.',
-      accio: `${un ? 'No cal trencar-lo: amplia’l' : 'No cal trencar-los: amplia’ls'}. Suma-hi una o dues persones de fora en els treballs en equip.`
+      text: tr('Gairebé només es trien entre ells i quasi ningú de fora els tria.'),
+      accio: un ? tr('No cal trencar-lo: amplia’l. Suma-hi una o dues persones de fora en els treballs en equip.')
+        : tr('No cal trencar-los: amplia’ls. Suma-hi una o dues persones de fora en els treballs en equip.')
     });
   }
   if (res.ambit === 'tot') {
-    const dif = diferencies(calcula(soc, 'academic'), calcula(soc, 'amistat'));
+    const [treball, amistat] = ['academic', 'amistat'].map(a => calcula(soc, a));
+    const dif = esPotLlegir(treball) && esPotLlegir(amistat) ? diferencies(treball, amistat) : [];
     afegeix('mes-treball', dif.filter(d => d.dif > 0).map(d => d.i),
-      ['Més eleccions per treballar que per amistat', 'L’han triat sobretot per treballar.', 'Mira si també té companyia al pati i a les sortides.'],
-      ['Més eleccions per treballar que per amistat', 'Els han triat sobretot per treballar.', 'Mira si també tenen companyia al pati i a les sortides.']);
+      [tr('Més eleccions per treballar que per amistat'), tr('L’han triat sobretot per treballar.'), tr('Mira si també té companyia al pati i a les sortides.')],
+      [tr('Més eleccions per treballar que per amistat'), tr('Els han triat sobretot per treballar.'), tr('Mira si també tenen companyia al pati i a les sortides.')]);
     afegeix('mes-amistat', dif.filter(d => d.dif < 0).map(d => d.i),
-      ['Més eleccions per amistat que per treballar', 'L’han triat sobretot per amistat.', 'Dona-li un paper clar dins de l’equip perquè la seva feina es vegi.'],
-      ['Més eleccions per amistat que per treballar', 'Els han triat sobretot per amistat.', 'Dona’ls un paper clar dins de l’equip perquè la seva feina es vegi.']);
+      [tr('Més eleccions per amistat que per treballar'), tr('L’han triat sobretot per amistat.'), tr('Dona-li un paper clar dins de l’equip perquè la seva feina es vegi.')],
+      [tr('Més eleccions per amistat que per treballar'), tr('Els han triat sobretot per amistat.'), tr('Dona’ls un paper clar dins de l’equip perquè la seva feina es vegi.')]);
   }
   if (res.hiHaNeg) {
     const oposades = P.flatMap(p => p.opostes.filter(j => res.pos.m[p.i][j] && res.neg.m[j][p.i]).map(j => [p.i, j]));
     if (oposades.length) {
       punts.push({
-        clau: 'oposades', titol: oposades.every(([i]) => i === oposades[0][0]) ? 'Tria algú que l’evita' : 'Trien algú que els evita', qui: [...new Set(oposades.flat())], parelles: oposades, sentit: true,
-        text: 'La primera persona ha triat la segona, però la segona l’evita.',
-        accio: 'No les ajuntis només perquè una ho demana: observa com es tracten i busca una altra companyia per a qui ha triat.'
+        clau: 'oposades', titol: tr('Elecció d’una banda, rebuig de l’altra'), qui: [...new Set(oposades.flat())], parelles: oposades, sentit: true,
+        text: tr('La primera persona ha triat la segona, però la segona l’ha posada en una pregunta negativa.'),
+        accio: tr('No les ajuntis només perquè una ho demana: observa com es tracten i busca una altra companyia per a qui ha triat.')
       });
     }
     const parelles = [];
     P.forEach(p => p.mutuesNeg.forEach(j => { if (p.i < j) parelles.push([p.i, j]); }));
     if (parelles.length) {
       punts.push({
-        clau: 'rebuig-mutu', titol: 'Rebuig mutu', qui: [...new Set(parelles.flat())], parelles,
-        text: 'S’eviten mútuament.',
-        accio: 'De moment, millor que no comparteixin equip ni seguin de costat.'
+        clau: 'rebuig-mutu', titol: tr('Rebuig mutu'), qui: [...new Set(parelles.flat())], parelles,
+        text: tr('Cadascuna ha posat l’altra en una pregunta negativa.'),
+        accio: tr('De moment, millor que no comparteixin equip ni seguin de costat.')
       });
     }
   }
   return punts;
+}
+
+/* El percentatge d'eleccions mútues, en paraules: la fracció senzilla que hi queda més a prop, mai a més de cinc punts.
+   No se'n diu si és molt o poc: no hi ha cap valor de referència. */
+const FRACCIONS = [[1, 10], [1, 5], [1, 4], [1, 3], [2, 5], [1, 2], [3, 5], [2, 3], [3, 4], [4, 5], [9, 10]];
+export function mutuesEnParaules(pct) {
+  if (pct === 100) return tr('Totes les eleccions són mútues.');
+  if (pct > 95) return tr('Gairebé totes les eleccions són mútues.');
+  if (pct < 5) return pct ? tr('Poques eleccions són mútues.') : tr('Cap elecció no és mútua.');
+  const lluny = ([a, b]) => Math.abs((100 * a) / b - pct);
+  const [a, b] = FRACCIONS.reduce((millor, f) => (lluny(f) < lluny(millor) ? f : millor));
+  return a === 1 ? tr('Aproximadament, 1 de cada {b} eleccions és mútua.', { b }) : tr('Aproximadament, {a} de cada {b} eleccions són mútues.', { a, b });
+}
+
+/* Què es pot fer per una persona, només amb el que diuen les dades: ni causes ni suposicions. A «text» hi queda l'espai
+   {noms}, que cada pantalla omple a la seva manera amb «noms» i, si n'hi ha més dels que hi caben, «mes» («i 9 persones més»).
+   «bones» i «vigila» són de «companyia», amb tots els rebuigs. */
+export function consells(R, res, aPart, i, { bones, vigila }) {
+  const p = res.persones[i];
+  if (!esPotLlegir(res)) return [];
+  const surt = [];
+  const afegeix = (text, noms = [], mes = 0) => surt.push({ text, noms, mes: mes ? trn(mes, '{n} persona més', '{n} persones més') : null });
+  if (!p.respost) afegeix(tr('Encara no ha respost: quan ho faci, se sabrà a qui triaria.'));
+  if (['rebutjat', 'controvertit'].includes(p.tipus)) afegeix(tr('Parla-hi abans de treure conclusions: el sociograma no diu el perquè.'));
+
+  const [treball, amistat] = [R.academic, R.amistat].map(r => (r.hiHaPos && esPotLlegir(r) ? r.persones[i].rebudes : null));
+  if (res.ambit === 'tot' && treball !== null && amistat !== null) {
+    if (treball >= 2 && !amistat) afegeix(tr('L’han triat per treballar, però ningú per amistat: mira si té companyia al pati.'));
+    if (amistat >= 2 && !treball) afegeix(tr('L’han triat per amistat, però ningú per treballar: dona-li un paper clar dins de l’equip.'));
+  }
+
+  /* La millor companyia que hi hagi: primer, elecció mútua; després, qui ha triat; si no, qui l'ha triat. */
+  const mena = [(x) => x.mutu, (x) => !x.mutu && x.feta, (x) => !x.mutu && !x.feta].map(f => bones.filter(f)).findIndex(l => l.length);
+  const amb = bones.filter(x => (mena === 0 ? x.mutu : mena === 1 ? !x.mutu && x.feta : true)).slice(0, 3).map(x => x.j);
+  if (mena === 0) afegeix(tr('Per seure o fer equip, {noms}: es trien mútuament.'), amb);
+  else if (mena === 1) afegeix(esUn(amb.length) ? tr('Per seure o fer equip, {noms}: és algú que ha triat.') : tr('Per seure o fer equip, {noms}: són persones que ha triat.'), amb);
+  else if (mena === 2) afegeix(esUn(amb.length) ? tr('Per seure o fer equip, {noms}: l’ha triat.') : tr('Per seure o fer equip, {noms}: l’han triat.'), amb);
+  else if (p.respost && res.hiHaPos) {
+    const lliures = res.persones.filter(x => x.i !== i && x.rebudes > res.pos.mitjana && !vigila.some(v => v.j === x.i)).sort((a, b) => b.rebudes - a.rebudes).slice(0, 3).map(x => x.i);
+    if (lliures.length) afegeix(tr('No ha triat ningú que hi pugui anar bé. Prova amb gent que rep força eleccions, com ara {noms}.'), lliures);
+  }
+
+  /* Qui només té una persona que l'hagi triat en necessita més d'una al costat. */
+  if (p.tipus === 'una') {
+    const mes = bones.filter(x => x.feta && !amb.includes(x.j)).map(x => x.j).sort((a, b) => res.persones[b].rebudes - res.persones[a].rebudes).slice(0, 2);
+    if (mes.length) afegeix(tr('Acosta-li també {noms}: així no dependrà d’una sola persona.'), mes);
+  }
+
+  /* Qui té bona acceptació pot acollir qui l'ha triat i no rep cap elecció. */
+  if (p.rebudes > res.pos.mitjana) {
+    const acull = res.persones.filter(x => !x.rebudes && res.pos.m[x.i][i] && !vigila.some(v => v.j === x.i)).map(x => x.i);
+    if (acull.length) afegeix(esUn(acull.length) ? tr('Pot ajudar a acollir {noms}, que no rep cap elecció.') : tr('Pot ajudar a acollir {noms}, que no reben cap elecció.'), acull);
+  }
+  for (const e of aPart) if (e.qui.includes(i)) afegeix(trn(e.rebudes[i], 'A «{pregunta}» hi surt {n} vegada: dona-li un paper on això es vegi.', 'A «{pregunta}» hi surt {n} vegades: dona-li un paper on això es vegi.', { pregunta: e.q.text }));
+  if (vigila.length) {
+    const lluny = vigila.slice(0, 3).map(x => x.j);
+    afegeix(tr('Millor que no faci equip amb {noms}: hi ha algun rebuig.'), lluny, vigila.length - lluny.length);
+  }
+  return surt;
 }
 
 /* En quantes preguntes ha triat algú, per àmbits. Si és mútua, en quantes s'han triat totes dues persones com a mínim:
@@ -735,7 +939,7 @@ export function companyia(res, i) {
     const a = pos.m[i][j];
     const b = pos.m[j][i];
     if (!a && !b) continue;
-    bones.push({ j, mutu: pos.mutu[i][j], punts: (pos.mutu[i][j] ? 10 : 0) + a * 2 + b * 2 + persones[j].rebudes / 10 });
+    bones.push({ j, mutu: pos.mutu[i][j], feta: a > 0, punts: (pos.mutu[i][j] ? 10 : 0) + a * 2 + b * 2 + persones[j].rebudes / 10 });
   }
   bones.sort((x, y) => y.punts - x.punts);
   vigila.sort((x, y) => Number(y.mutu) - Number(x.mutu));
@@ -744,8 +948,9 @@ export function companyia(res, i) {
 
 /* ---------- evolució ---------- */
 
-/* Compara dues vegades de la mateixa classe (tothom conserva l'identificador). Només es fan servir
-   les respostes de qui ha contestat totes dues vegades: si no, un canvi de participació semblaria un canvi de relacions. */
+/* Compara dues vegades de la mateixa classe (tothom conserva l'identificador). Només es fan servir les respostes de qui
+   ha contestat totes dues vegades: si no, un canvi de participació semblaria un canvi de relacions. «prou»: són almenys
+   tres persones i mitja classe. */
 export function evolucio(vell, soc, ambit = 'tot') {
   const hi = new Set(vell.alumnes.map(a => a.id));
   const comuns = soc.alumnes.map(a => a.id).filter(id => hi.has(id) && vell.respostes[id] && soc.respostes[id]);
@@ -759,5 +964,5 @@ export function evolucio(vell, soc, ambit = 'tot') {
     const vell = abans.persones[k];
     canvis.push({ i: p.i, abans: vell.rebudes, ara: p.rebudes, dif: p.rebudes - vell.rebudes });
   });
-  return { canvis, comuns: comuns.length, tothom: comuns.length === Object.keys(vell.respostes).length && comuns.length === Object.keys(soc.respostes).length, abans: abans.correspostes.pct, ara: ara.correspostes.pct };
+  return { canvis, comuns: comuns.length, prou: comuns.length >= MINIM && esPotLlegir(abans) && esPotLlegir(ara), tothom: comuns.length === Object.keys(vell.respostes).length && comuns.length === Object.keys(soc.respostes).length, abans: abans.correspostes.pct, ara: ara.correspostes.pct };
 }
