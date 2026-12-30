@@ -15,7 +15,8 @@ self.addEventListener('install', e => e.waitUntil(caches.open(CAU).then(c => c.a
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  /* El que hi ha a video/ no és de l'app: no cal guardar-ho. */
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.href.startsWith(new URL('video/', self.registration.scope).href)) return;
   e.respondWith((async () => {
     const cau = await caches.open(CAU);
     try {

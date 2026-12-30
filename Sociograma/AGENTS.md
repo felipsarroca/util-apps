@@ -62,6 +62,7 @@ App per fer sociogrames de classe: preparar, recollir i veure els resultats de m
 | `js/exporta.js`, `js/xlsx.js` | Imatges, full de càlcul i menú d'exportar. |
 | `js/informe.js`, `css/informe.css` | Informe per imprimir o desar en PDF, i estils del full de paper. |
 | `js/app.js` | Rutes, capçalera i bloqueig del mode per torns. |
+| `video/` | El vídeo promocional i totes les captures de pantalla, amb una classe inventada; com es fa, a `video/GUIO.md`. No és part de l'app (no va a `sw.js`), però en fa servir el codi: si canvien les pantalles, s'han de refer les captures. |
 
 En afegir un fitxer, posa'l també a la llista de `sw.js` (una prova ho vigila).
 
@@ -76,7 +77,7 @@ Després, al navegador: recorregut sencer amb dos navegadors separats, torns, pa
 ## Pendent
 
 - Provar la sala a la xarxa de l'escola. Si algun Chromebook no s'hi pot connectar, l'app ja ofereix respondre des de l'ordinador del docent; també es pot posar un servidor TURN propi a `SERVIDORS_ICE`.
-- **Vídeo promocional en català**, quan tota la resta estigui tancada (encàrrec de Felip del 30-12-2026: «al final de tot de tot, però cal recordar-ho»).
+- **Vídeo promocional en català.** Tot preparat (30-12-2026) i pendent del vistiplau de Felip al guió: abans no s'ha de gravar la veu ni fer el vídeo. S'ha de poder veure també des de la portada de l'app. Com es continua, a `video/GUIO.md`.
 - Decisions de Felip, d'una en una:
   1. **Desar al Drive.** Valorat a fons amb ChatGPT el 30-12-2026. Recomanació: primer, una carpeta comprimida amb tot (informe, imatges, full de càlcul i còpia), sense iniciar sessió; després, si cal, desar directament en una carpeta de l'ordinador que se sincronitzi amb el Drive; i entrar amb el compte de Google (permís `drive.file`) només si hi ha prou demanda, perquè demana la verificació de Google, pot topar amb l'administració de cada escola i deixa dades de menors en carpetes que poden ser compartides.
   2. **Recollir amb un Google Forms:** respondre qualsevol dia i des de casa, sense l'ordinador del docent engegat. No cal si es passa a classe. Convé esperar a haver provat la sala a la xarxa de l'escola: si no hi funcionés, passaria al davant.

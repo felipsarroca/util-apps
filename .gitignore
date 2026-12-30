@@ -43,3 +43,7 @@ dist-demo/
 
 # Proves de navegador
 .playwright-mcp/
+
+# Vídeos: el que es genera
+Sociograma/video/sortida/
+__pycache__/

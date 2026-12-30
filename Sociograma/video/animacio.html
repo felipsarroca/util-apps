@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later AND CC-BY-NC-SA-4.0 -->
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width">
+<title>Vídeo de Sociograma: esborrany</title>
+<link rel="icon" href="../assets/favicon.svg">
+<style>
+@font-face { font-family: "Bricolage Grotesque"; src: url(../assets/fonts/bricolage-latin.woff2) format("woff2"); font-weight: 200 800; }
+@font-face { font-family: Figtree; src: url(../assets/fonts/figtree-latin.woff2) format("woff2"); font-weight: 300 900; }
+body { margin: 0; background: #2b1b3d; color: #fff; font: 500 16px Figtree, system-ui, sans-serif; }
+canvas { display: block; width: min(100%, (100dvh - 72px) * 16 / 9); margin: 0 auto; }
+form { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px max(16px, 50vw - (100dvh - 72px) * 8 / 9); }
+form[hidden] { display: none; }
+input[type=range] { flex: 1 1 200px; min-width: 0; height: 32px; accent-color: #f6a21c; }
+label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+input[type=checkbox] { width: 20px; height: 20px; accent-color: #f6a21c; }
+button { font: inherit; font-weight: 700; min-width: 5.5em; min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: #8450f5; color: #fff; cursor: pointer; }
+output { min-width: 4em; font-variant-numeric: tabular-nums; }
+p { margin: 0; color: #cfc2e4; }
+@media (max-height: 500px) { p { display: none; } }
+</style>
+</head>
+<body>
+<canvas width="1920" height="1080"></canvas>
+<form hidden>
+  <button type="button">Mira</button>
+  <input type="range" min="0" step="0.01" value="0" aria-label="Segon">
+  <output></output>
+  <label><input type="checkbox" checked> Subtítols</label>
+  <p>Esborrany sense veu</p>
+</form>
+<script>addEventListener('unhandledrejection', () => { window.haFallat = true; }); addEventListener('error', () => { window.haFallat = true; });</script>
+<script type="module" src="animacio.js"></script>
+</body>
+</html>
