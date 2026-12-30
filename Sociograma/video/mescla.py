@@ -19,7 +19,7 @@ from captures import serveix
 from renderitza import FINAL, SORTIDA, Pinta
 
 SR = 48000
-PULS = 60 / 92
+PULS = 60 / 104
 atzar = np.random.default_rng(26)
 
 # Re major. Dos compassos per acord: re, si menor, sol i la suspès.
@@ -27,14 +27,14 @@ ACORDS = [[50, 57, 62, 66, 69], [47, 54, 59, 62, 66], [43, 50, 55, 59, 62], [45,
 ARPEGI = [0, 2, 3, 4, 3, 2, 1, 2]
 TEMA = [[(0, 78), (1.5, 76), (3, 74), (4.5, 69), (6, 71)], [(0, 74), (1.5, 71), (3, 69), (5, 66)],
         [(0, 71), (1.5, 74), (3, 76), (4.5, 78)], [(0, 76), (2, 74), (4, 76), (6, 81)]]
-# Quant sona cada cosa a cada escena: a la 1, la 7 i la 9 la música es fa petita i deixa parlar.
+# Quant sona cada cosa a cada escena: a la 7 i la 9 la música es fa petita i deixa parlar.
 CAPES = {
     #          1    2    3    4    5    6    7    8    9    10   11
     "coixi":  [.45, .7,  .5,  .5,  .5,  .6,  1,   .5,  1,   .6,  .9],
-    "arpegi": [0,   .45, .8,  1,   1,   1,   .35, 1,   .22, .9,  .7],
-    "baix":   [0,   .3,  .9,  1,   1,   1,   .2,  1,   0,   .9,  .6],
-    "tema":   [0,   0,   .3,  .8,  .5,  1,   0,   .9,  0,   .8,  1],
-    "ritme":  [0,   0,   .6,  .8,  .8,  1,   0,   1,   0,   .8,  .3],
+    "arpegi": [.5,  .8,  1,  1,   1,   1,   .35, 1,   .22, .9,  .7],
+    "baix":   [0,   .7,  1,  1,   1,   1,   .2,  1,   0,   .9,  .6],
+    "tema":   [0,   0,   .6,  .9,  .6,  1,   0,   .9,  0,   .8,  1],
+    "ritme":  [.3,  .7,  .9,  .9,  .9,  1,   0,   1,   0,   .8,  .3],
 }
 
 

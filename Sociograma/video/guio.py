@@ -15,17 +15,17 @@ ESBORRANY = "https://felipsarroca.github.io/util-apps/Sociograma/video/animacio.
 # Títol, què s'hi veu i en quins moments: (frase, paraula, segons de més o de menys).
 ESCENES = [
     ("A qui triaria?", "Els seients de la classe, amb el nom de cadascú. Del lloc de Vera surt una goma que busca algú.",
-     [(1, "cadascú", 0), (2, "saps", 0.75), (2, "triaria", 0.4)]),
-    ("Què és un sociograma", "Les eleccions s'emboliquen damunt de les taules i volen fins a formar la diana. Al centre, Dídac; a fora, Sergi i Vera. I tornen a seure.",
-     [(2, "l'estona", 0.45), (3, "eleccions", 0.35), (5, "teva", -0.35)]),
-    ("A mà o amb l'app", "Les respostes d'una sola pregunta, buidades a mà en paper quadriculat, i encara en falten sis. El full marxa i queden els tres passos de l'app.",
-     [(1, "feinada", 0.35), (2, "aquí", 0.16), (2, "passos", 0.5)]),
+     [(1, "alumnes", 0), (2, "triaria", 0.4)]),
+    ("Ho veus de seguida", "Les eleccions s'emboliquen damunt de les taules i volen fins a formar la diana.",
+     [(1, "l'estona", 0.45), (2, "seguida", 0.35)]),
+    ("Tres passos", "Prepara, Recull i Resultats.",
+     [(1, "passos", 0.5)]),
     ("Preparar", "La llista s'enganxa i el qüestionari recomanat ja hi és. S'hi remarca el que es pot canviar: l'àmbit, si és positiva o negativa i quantes persones es trien.",
      [(1, "classe", 0.1), (1, "ve", 0.35), (2, "respostes", 0.45)]),
     ("Recollir", "El codi projectat i l'ordinador de Vera, que tria tres noms mentre puja el recompte. Després, per torns i en paper. Al final només falta Ismael.",
      [(1, "ordinador", 0.6), (2, "internet", 0.3), (3, "respondrà", 0.3)]),
     ("Els resultats", "Els noms de la llista es converteixen en la diana i s'hi dibuixen les línies. Treball i amistat per separat. Grups, mapa i taula. Al costat, la lectura en tres blocs.",
-     [(3, "treballar", 0.35), (4, "grups", 0.3), (5, "treballar", 0.3), (8, "relacions", 0.9)]),
+     [(2, "centre", 0.6), (3, "treballar", 0.35), (4, "grups", 0.3), (5, "treballar", 0.3), (8, "relacions", 0.9)]),
     ("La fitxa de Vera", "Ningú no l'ha triat, però s'il·luminen les set persones que diuen que ajuda els altres. El consell de l'app surt de la fitxa i es fa gran.",
      [(2, "treballar", 0.3), (3, "ajuda", 0.2), (4, "començar", 0.45)]),
     ("Equips i seients", "Els noms formen set equips i després seuen a classe, amb una goma des de cadascú fins a algú que ha triat i té a prop. Una altra proposta, i dues persones canviades a mà.",
@@ -86,7 +86,7 @@ def fes_guio(base):
   <img class="logo" src="{base}assets/favicon.svg" alt="">
   <h1>El vídeo de Sociograma</h1>
   <p style="font-size:16pt">Guió il·lustrat, escena per escena.</p>
-  <img class="pla" src="{foto(a, moment(dades, 1, 5, 'teva', -0.35))}" alt="">
+  <img class="pla" src="{foto(a, moment(dades, 5, 2, 'fora', 0.8))}" alt="">
   <dl>
     <div><dt>Per a qui</dt><dd>Tutores i tutors que ja saben que un sociograma va bé i volen veure què hi guanyen fent-lo amb l'app.</dd></div>
     <div><dt>Com ho explica</dt><dd>Una classe inventada de 26 i una persona, Vera, que ningú no ha triat. El que es mou són els dibuixos de l'app, amb les mateixes respostes.</dd></div>

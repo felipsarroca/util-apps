@@ -87,13 +87,25 @@ def temps(mots=None, veu=None):
     a.tanca()
 
 
+def parteix(f, llarg=64):
+    """Un subtítol de més de dues línies es parteix en dos, per la puntuació més propera al mig."""
+    (a, b), text, paraules = f["sub"], f["text"], f["text"].split()
+    talls = [k for k, m in enumerate(paraules[:-1], 1) if m[-1] in ",.:;!?"]
+    if len(text) <= llarg or not talls or len(paraules) != len(f["mots"]):
+        return [{"ini": a, "fi": b, "text": text}]
+    k = min(talls, key=lambda q: abs(len(" ".join(paraules[:q])) - len(text) / 2))
+    mig = round(f["mots"][k][1] - 0.05, 3)
+    return [{"ini": a, "fi": round(mig - 0.04, 3), "text": " ".join(paraules[:k])}, {"ini": mig, "fi": b, "text": " ".join(paraules[k:])}]
+
+
 def posa_subtitols(escenes):
     """De quan a quan es veu cada subtítol: els mateixos segons al vídeo i al fitxer a part."""
     frases = [f for e in escenes for f in e["frases"]]
     for f, seguent in zip(frases, frases[1:] + [None]):
         fi = min(f["fi"] + 0.6, seguent["ini"] - 0.09) if seguent else f["fi"] + 1.5
         f["sub"] = [round(max(0, f["ini"] - 0.05), 3), round(fi, 3)]
-        if f["sub"][1] - f["sub"][0] < 0.4:
+        f["subs"] = parteix(f)
+        if min(s["fi"] - s["ini"] for s in f["subs"]) < 0.4:
             sys.exit(f"El subtítol «{f['text']}» no tindria temps de llegir-se: repassa la veu i la transcripció.")
 
 
@@ -229,8 +241,8 @@ def subtitols():
         return f"{int(t // 3600):02d}:{int(t // 60) % 60:02d}:{t % 60:06.3f}"
     dades = json.loads((AQUI / "temps.json").read_text(encoding="utf-8"))
     linies = ["WEBVTT", ""]
-    for f in (f for e in dades["escenes"] for f in e["frases"]):
-        linies += [" --> ".join(map(hora, f["sub"])), f["text"], ""]
+    for s in (s for e in dades["escenes"] for f in e["frases"] for s in f["subs"]):
+        linies += [f"{hora(s['ini'])} --> {hora(s['fi'])}", s["text"], ""]
     SORTIDA.mkdir(exist_ok=True)
     (SORTIDA / "subtitols.ca.vtt").write_text("\n".join(linies), encoding="utf-8")
     print(SORTIDA / "subtitols.ca.vtt")

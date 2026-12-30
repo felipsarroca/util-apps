@@ -5,7 +5,7 @@ import {
   AMBRE, CAMPS, COLORS, H, LILA, PAGINA, TINTA, TINTA2, TITOL, VERD, VIOLETA, W, amb, ample, banda, c, caixa, color, dibuixaIcona,
   elastic, enBloc, enquadra, entra, escriu, goma, llenc, mescla, midaImatge, obre, ombra, pantalla, persona, present, punter, sencera, situa, suau, tram, vaive
 } from './dibuix.js';
-import { AJUDA, ALFABETIC, CANVI, N, POSA, PREGUNTES, PRIMERA, VERA, aplegades, casella, etiquetes, gent, qui } from './poses.js';
+import { AJUDA, CANVI, N, POSA, VERA, aplegades, casella, etiquetes, gent, qui } from './poses.js';
 
 const [temps, CAIXES] = await Promise.all(['temps.json', 'captures/caixes.json'].map(async f => (await fetch(f)).json()));
 
@@ -37,21 +37,18 @@ const zonaFinal = [796, 52, 484, 272.25];
 
 const LOGO = { x: 960, y: 300, k: 6.2 };
 const clavilla = (a, b) => [LOGO.x + (a - 32) * LOGO.k, LOGO.y + (b - 32) * LOGO.k];
-/* La diana amb Vera de prop s'ha de poder mirar un moment: la classe no torna a seure fins que la veu diu «la teva taula». */
-const SEUEN = mot(2, 5, 'teva') - 0.2;
 /* El canvi de seients a mà: es toca una persona, se'n toca una altra i es canvien. */
 const CANVIA = mot(8, 3, 'canvia');
 const TOCS = [0.1, 0.55].map(q => CANVIA + q * Math.min(1.25, comenca(9) - CANVIA));
 /* «quiet»: quants segons s'ha de veure el dibuix acabat, com a mínim, perquè s'entengui. */
 const POSES = [
   { t: -1, posa: POSA.aula, dur: 0.1 },
-  { t: mot(2, 2, 'treballaria') - 0.1, posa: POSA.treball, dur: 0.1, gomes: 0.5 },
-  { t: mot(2, 2, 'passaria') - 0.1, posa: POSA.amistat, dur: 0.1, gomes: 0.6 },
-  { t: ini(2, 3) - 0.35, posa: POSA.diana, dur: 1, escalona: 0.4 },
-  { t: SEUEN, posa: POSA.aula, dur: 0.8, escalona: 0.25, quiet: 0.5, nom: 'la classe, asseguda' },
+  { t: mot(2, 1, 'treballaria') - 0.1, posa: POSA.treball, dur: 0.1, gomes: 0.5 },
+  { t: mot(2, 1, 'passaria') - 0.1, posa: POSA.amistat, dur: 0.1, gomes: 0.6 },
+  { t: ini(2, 2) - 0.3, posa: POSA.diana, dur: 0.85, escalona: 0.35 },
   /* Mentre es veuen les pantalles, la classe ja es posa on hi ha els noms de la llista. */
   { t: comenca(5), posa: etiquetes(CAIXES, b => situa(b, GRAN, zonaFinal)), dur: 0.01 },
-  { t: ini(6, 1) + 0.05, posa: POSA.diana, dur: 0.85, escalona: 0.4, linies: mot(6, 2, 'línia') - 0.15 },
+  { t: ini(6, 1) + 0.05, posa: POSA.diana, dur: 0.85, escalona: 0.4, linies: mot(6, 3, 'línia') - 0.15 },
   { t: mot(6, 3, 'blau') - 0.35, posa: POSA.dianaTreball, dur: 0.5, escalona: 0.08, quiet: 0.6, nom: 'la diana de treball' },
   { t: mot(6, 3, 'ambre') - 0.35, posa: POSA.dianaAmistat, dur: 0.5, escalona: 0.08, quiet: 0.6, nom: 'la diana d’amistat' },
   { t: ini(6, 4) - 0.2, posa: POSA.grups, dur: 0.55, escalona: 0.08, quiet: 1, nom: 'els grups' },
@@ -147,10 +144,7 @@ const CAMERA = [
   [0, [960, 510, 1.02], 3.2],
   [mot(1, 2, 'saps') - 0.5, [960, 640, 1.22], 1.3],
   [ini(2, 1) - 0.3, [960, 500, 1.02], 0.9],
-  /* «Al centre» i «a fora» s'entenen amb la diana sencera; la càmera només s'acosta quan es parla de Vera. */
-  [ini(2, 3) - 0.35, [...MIG_DIANA, 1.04], 1.3],
-  [mot(2, 4, 'vera') - 0.75, [D[VERA].x - 300, D[VERA].y + 165, 1.5], 1.2],
-  [SEUEN, [960, 500, 1.02], 0.95],
+  [ini(2, 2) - 0.3, [...MIG_DIANA, 1.04], 1.1],
   [comenca(6) - 0.02, [960, 540, 1], 0.01],
   [ini(6, 7) - 0.3, COSTAT, 0.9],
   [comenca(8) - 0.1, [960, 540, 1], 0.7],
@@ -180,9 +174,8 @@ const veu = (t) => 1 - Math.max(...FINESTRES.map(([a, b]) => suau(tram(t, a, 0.4
 
 /* Qui es ressalta i quan: la goma violeta l'encercla. */
 const MIRA = [
-  [mot(2, 3, 'més') - 0.1, ini(2, 4) - 0.05, [qui('Dídac')]],
-  [mot(2, 4, 'cap') - 0.4, mot(2, 4, 'vera') - 0.2, [qui('Sergi')]],
-  [mot(2, 4, 'cap') - 0.25, SEUEN + 0.05, [VERA]],
+  [mot(6, 2, 'centre') - 0.1, mot(6, 2, 'fora') - 0.25, [qui('Dídac')]],
+  [mot(6, 2, 'fora') - 0.1, ini(6, 3) - 0.1, [qui('Sergi'), VERA]],
   [mot(9, 2, 'vera') - 0.6, mot(9, 3, 'maig') - 0.2, [VERA]],
   [mot(11, 2, 'mirar') - 0.45, ini(11, 3) - 0.35, ['Vera', 'Sergi', 'Hugo'].map(qui)]
 ];
@@ -233,6 +226,9 @@ function mon(t) {
     if (e.abans.posa.davant) amb(1 - tram(t, e.ara.t, 0.12), () => e.abans.posa.davant());
     vinclesDeSeients(t, e);
     marques(t, e);
+    /* A la taula, una fila sencera: a qui ha triat una persona. */
+    const [fa, fb] = [mot(6, 6, 'triat') - 0.1, mot(6, 7, 'entendre') - 0.15];
+    if (t > fa && t < fb + 0.25) banda(POSA.taula.fila(qui('Aina')), tram(t, fa, 0.6), { rad: 14, marge: 5, gruix: 6, alfa: 1 - tram(t, fb, 0.2) });
     for (const [a, b, quins] of MIRA) {
       if (t < a || t > b + 0.3) continue;
       quins.forEach((i, k) => {
@@ -261,7 +257,7 @@ function pintaCaselles(t, { ara, abans }) {
 
 /* La pregunta de l'inici: des del lloc de Vera, una goma busca a qui s'ha d'agafar. */
 function marques(t, e) {
-  const [a, b] = [mot(1, 2, 'saps') + 0.1, mot(2, 2, 'treballaria') - 0.15];
+  const [a, b] = [mot(1, 2, 'saps') + 0.1, mot(2, 1, 'treballaria') - 0.15];
   const alfa = present(t, a, b, 0.25);
   if (alfa <= 0) return;
   const p = e.persones[VERA];
@@ -369,57 +365,8 @@ function barra(t) {
 const llisca = (t, [a, b], [dx, dy], dur = 0.6) => { const u = 1 - entra(tram(t, a, dur)); const v = tram(t, b, 0.4) ** 2; return [dx * u + dx * v, dy * u + dy * v]; };
 
 const PASSOS = ['Prepara', 'Recull', 'Resultats'];
-function aMa(t) {
-  const [a, b] = [comenca(3), ini(3, 2) - 0.15];
-  if (t < a || t > b + 0.6) return;
-  const u = entra(tram(t, a, 0.5));
-  const v = tram(t, b, 0.5) ** 2;
-  c.save();
-  c.translate(W / 2 - v * 700, 540 + (1 - u) * 1100 - v * 1300);
-  c.rotate(-0.025 - v * 0.5);
-  c.translate(-790, -480);
-  ombra(20, 60, 0.28);
-  c.fillStyle = '#fffef9';
-  c.fillRect(0, 0, 1580, 960);
-  c.shadowColor = 'transparent';
-  c.lineWidth = 1.4;
-  c.strokeStyle = '#cfdcef';
-  c.beginPath();
-  for (let q = 1; q * 33 < 1580; q++) { c.moveTo(q * 33, 0); c.lineTo(q * 33, 960); }
-  for (let q = 1; q * 33 < 960; q++) { c.moveTo(0, q * 33); c.lineTo(1580, q * 33); }
-  c.stroke();
-  const llapis = '"Segoe Print", "Ink Free", cursive';
-  const gris = '#4a4a55';
-  const escrit = tram(t, a + 0.25, b - a - 0.3) * N;
-  escriu(PREGUNTES[0], 40, 44, { mida: 27, pes: 400, lletra: llapis, fons: gris, alinea: 'left' });
-  for (let i = 0; i < N; i++) {
-    const y = 66 + 33 * (i + 1);
-    const nom = gent[ALFABETIC[i]];
-    amb(0.92, () => {
-      escriu(nom, 40, y + 25, { mida: 21, pes: 400, lletra: llapis, fons: gris, alinea: 'left' });
-      escriu(nom.slice(0, 2), 214 + 33 * i, 90, { mida: 16, pes: 400, lletra: llapis, fons: gris });
-    });
-    if (i > escrit) continue;
-    c.strokeStyle = '#33415f';
-    c.lineWidth = 3;
-    c.lineCap = 'round';
-    const tries = PRIMERA[ALFABETIC[i]];
-    for (const j of tries) {
-      const [x, m] = [214 + 33 * ALFABETIC.indexOf(j) + ((i * 7 + j * 3) % 5) - 2, y + 16 + ((i + j * 5) % 5) - 2];
-      c.beginPath();
-      c.moveTo(x - 8, m - 8); c.lineTo(x + 8, m + 7);
-      c.moveTo(x + 7, m - 9); c.lineTo(x - 8, m + 8);
-      c.stroke();
-    }
-    escriu(String(tries.length), 1090, y + 26, { mida: 22, pes: 400, lletra: llapis, fons: '#b3203a' });
-  }
-  const notes = [[1250, 210, 'I la pregunta 2?', 0.3], [1250, 340, `${PREGUNTES.length} preguntes ×`, 0.5], [1250, 388, `${N} alumnes…`, 0.55], [1250, 540, 'I qui rep més?', 0.7], [1250, 690, 'Falta el dibuix!', 0.85]];
-  notes.forEach(([x, y, text, q]) => amb(tram(escrit / N, q, 0.05), () => escriu(text, x, y, { mida: 30, pes: 400, lletra: llapis, fons: '#33415f', alinea: 'left' })));
-  c.restore();
-}
-
 function tresPassos(t) {
-  const a = ini(3, 2) - 0.1;
+  const a = comenca(3) + 0.1;
   const b = comenca(4);
   if (t < a || t > b + 0.5) return;
   const surt = suau(tram(t, b, 0.4));
@@ -786,7 +733,7 @@ function rotol(t) {
 }
 
 function subtitol(t) {
-  const f = temps.escenes.flatMap(e => e.frases).find(q => t >= q.sub[0] && t < q.sub[1]);
+  const f = temps.escenes.flatMap(e => e.frases).flatMap(q => q.subs).find(q => t >= q.ini && t < q.fi);
   if (f) escriu(f.text, W / 2, 1046, { mida: Math.min(46, (46 * 1780) / ample(f.text, 46)), fons: '#fff' });
 }
 
@@ -796,7 +743,7 @@ function dibuixa(t) {
   c.fillRect(0, 0, W, H);
   mon(t);
   mesos(t);
-  aMa(t);
+  
   tresPassos(t);
   prepara(t);
   recull(t);

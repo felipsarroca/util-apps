@@ -1,16 +1,16 @@
 # Vídeo de Sociograma: guió i producció
 
-**Estat (30-12-2026): tot preparat, res gravat.** Falta el vistiplau de Felip al guió. Fins que no el doni, no s'ha de gravar la veu ni fer el vídeo. ChatGPT va revisar el guió i l'animació el mateix dia i s'han corregit; la versió corregida no l'ha tornada a revisar ningú: es farà amb el vídeo acabat.
+**Estat (30-12-2026): fet i pendent del vistiplau de Felip.** És a `sortida/sociograma.mp4` (1 min 52 s), amb la veu a `sortida/veu/` (presa 42, amb pauses afegides: `final.wav`). Va demanar menys motivació inicial, bona narració i dinamisme: per això s'han tret el buidatge a mà i la definició del principi. No es publica enlloc sense el seu sí.
 
 - Guió il·lustrat, per llegir-lo al mòbil: `python renderitza.py guio` el fa a `sortida/guio.pdf`.
 - Esborrany en moviment, sense veu i amb subtítols: <https://felipsarroca.github.io/util-apps/Sociograma/video/animacio.html?mira> (o `python renderitza.py mira`, en local).
 
 ## Plantejament
 
-- **Encàrrec de Felip:** no ha de convèncer de fer sociogrames, sinó ensenyar què s'hi guanya fent-los amb aquesta app: què fa i quins resultats dona. Al principi, una pinzellada de què és un sociograma i prou. Didàctic, perquè també pugui anar a la portada de l'app.
+- **Encàrrec de Felip:** no ha de convèncer de fer sociogrames, sinó ensenyar què s'hi guanya fent-los amb aquesta app: què fa i quins resultats dona. Gens de motivació al principi: una pregunta i cap a l'app. Didàctic, perquè també pugui anar a la portada de l'app.
 - **Públic:** tutores i tutors que han sentit a parlar dels sociogrames i no en fan perquè porten feina.
 - **On es veurà:** portada de l'app, YouTube (ocult) i xarxes. Horitzontal, 1920 × 1080.
-- **Durada:** una mica més de dos minuts. La fixarà la veu. L'app ha de sortir abans del segon 30.
+- **Durada:** 1 min 52 s. L'app ha de sortir abans del segon 12.
 - **Idea: el que no es veu des de la taula.** Comença amb els seients de la classe, el que tot docent té al davant. Les eleccions s'hi emboliquen al damunt i cada persona vola cap al seu lloc de la diana. Al final, la classe torna a seure, amb els seients que proposa l'app.
 - **Fil:** Vera. Ningú no l'ha triat, però set persones diuen que ajuda els altres; al maig ja la trien tres.
 - **Com s'assenyalen les coses:** amb el logo, una goma violeta agafada a dues clavilles ambre.
@@ -31,11 +31,11 @@ El text de la veu és a `veu.txt`: un paràgraf per escena i una línia per fras
 | # | Escena | Què s'hi veu |
 |---|---|---|
 | 1 | A qui triaria? | Els seients de la classe. Del lloc de Vera surt una goma que busca algú. |
-| 2 | Què és un sociograma | Les eleccions de treball i d'amistat s'emboliquen damunt de les taules i volen a formar la diana. Dídac, al centre; Sergi i Vera, a fora. I tornen a seure. |
-| 3 | A mà o amb l'app | El buidatge a mà d'una sola pregunta, en paper quadriculat. El full marxa i queden tres passos: Prepara, Recull, Resultats. |
+| 2 | Ho veus de seguida | Les eleccions de treball i d'amistat s'emboliquen damunt de les taules i volen a formar la diana. |
+| 3 | Tres passos | Prepara, Recull, Resultats. |
 | 4 | Preparar | La llista enganxada i el qüestionari recomanat. S'hi remarquen l'àmbit, el sentit i el nombre de respostes. |
 | 5 | Recollir | El codi projectat i l'ordinador de Vera, que tria tres noms mentre puja el recompte. Per torns i en paper, també sense internet. Al final falta Ismael. |
-| 6 | Els resultats | Els noms de la llista volen i fan la diana, i s'hi estiren les línies. En blau, treball; en ambre, amistat. Grups, mapa i taula, amb temps per mirar-los. Al costat, la lectura en tres blocs. |
+| 6 | Els resultats | Els noms de la llista volen i fan la diana, i s'hi assenyala qui és al centre i qui és a fora. S'hi estiren les línies: en blau, treball; en ambre, amistat. Grups, mapa i taula, amb temps per mirar-los. Al costat, la lectura en tres blocs. |
 | 7 | La fitxa de Vera | Zero eleccions i zero rebuigs, però s'il·luminen les set persones que diuen que ajuda. El consell surt de la fitxa i es fa gran. |
 | 8 | Equips i seients | Set equips que es converteixen en el plànol de la classe. Una altra proposta i un canvi a mà. |
 | 9 | Gener i maig | La mateixa classe uns mesos després. En el silenci, tres gomes s'agafen a Vera, d'una en una. |
@@ -51,11 +51,12 @@ El text de la veu és a `veu.txt`: un paràgraf per escena i una línia per fras
 | `veu.txt` | El text de la veu, amb les indicacions per a l'actor. D'aquí surten també els subtítols. |
 | `poses.js`, `dibuix.js`, `animacio.js`, `animacio.html` | L'animació: on és cadascú, com es dibuixa i quan passa cada cosa. |
 | `renderitza.py` | Temps, proves, guió, subtítols i vídeo. |
+| `pauses.py` | Afegeix silencis entre frases i mou igual els segons de la transcripció. |
 | `guio.py` | El guió il·lustrat en PDF. |
 | `mescla.py` | Música i efectes propis, de cordes pinçades, i la mescla amb la veu. |
 | `sortida/` | El que es genera. No va al repositori. |
 
-## Producció, quan Felip hi doni el vistiplau
+## Producció: com s'ha fet i com es refà
 
 Tot, des d'aquesta carpeta.
 
@@ -63,9 +64,9 @@ Tot, des d'aquesta carpeta.
    `python <skill>/scripts/genera.py --veu alex --text veu.txt --sortida sortida/veu --llavors 7,42 --maxim 4800`
    Felip tria la presa. Les frases que no li agradin es refan soltes i s'empalmen. **Després de cada empalmament cal transcriure la veu una altra vegada**, perquè tot el que ve després canvia de segon:
    `whisper-ctranslate2 sortida/veu/PRESA.mp3 --model large-v3 --language ca --word_timestamps True --output_format json --output_dir sortida/veu` (al Windows, amb la variable `PYTHONIOENCODING=utf-8`)
-2. **Temps de debò:** `python renderitza.py temps --mots sortida/veu/PRESA.json --veu sortida/veu/PRESA.mp3`. S'atura si la transcripció no és d'aquella veu, i avisa si algun dibuix no tindria prou temps per entendre's: llavors cal una pausa més llarga a la veu (`...` o `[long pause]`).
+2. **Temps de debò:** `python renderitza.py temps --mots sortida/veu/PRESA.json --veu sortida/veu/PRESA.mp3`. S'atura si la transcripció no és d'aquella veu, i avisa si algun dibuix no tindria prou temps per entendre's: llavors cal una pausa més llarga. No cal tornar a gravar: s'apunta a `pauses.py`, es fa `python pauses.py sortida/veu/PRESA.mp3` i es repeteix aquest pas amb `final.json` i `final.wav`, que són els que es fan servir a partir d'aquí.
 3. **Repàs:** `python renderitza.py mira` i `python renderitza.py proves 12 47.5 93`. Cal mirar sobretot les transicions i la pausa de l'escena 9.
-4. **So:** `python mescla.py --veu sortida/veu/PRESA.mp3`. La música no l'ha sentida ningú encara: Felip l'ha d'escoltar.
+4. **So:** `python mescla.py --veu sortida/veu/final.wav`.
 5. **Vídeo:** `python renderitza.py video --so sortida/so.wav` i, per a les xarxes, el mateix amb `--subtitols` (els subtítols van en una franja pròpia i no tapen res). Amb `--de` i `--a` només se'n fa un tros, amb un altre nom.
 6. **Subtítols a part:** `python renderitza.py subtitols` fa els catalans. Per a l'app, falten els de les altres set llengües: el mateix fitxer, amb els mateixos segons i el text traduït.
 7. **Revisió** amb ChatGPT i, després, Felip. No es publica res sense el seu sí.

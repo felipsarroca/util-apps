@@ -23,8 +23,6 @@ export const AJUDA = GENER.tot.persones.flatMap((p, i) => (gener.respostes[p.id]
 export const ALFABETIC = gent.map((_, i) => i).sort((a, b) => GENER.tot.persones[a].ordre - GENER.tot.persones[b].ordre);
 
 /* Què s'ha respost a la primera pregunta, com es buidaria a mà. */
-export const PRIMERA = GENER.tot.persones.map(p => (gener.respostes[p.id]?.tries[gener.preguntes[0].id] ?? []).map(id => GENER.tot.persones.findIndex(q => q.id === id)));
-export const PREGUNTES = gener.preguntes.map(q => q.text);
 
 /* De les mides del dibuix de l'app a les del vídeo. */
 const K = 1.92;
@@ -136,6 +134,7 @@ function taula(R) {
     valors: res.persones.map(p => p.rebudes),
     gomes: new Map(),
     cel,
+    fila: (i) => [x0 - 100, y0 + lloc.get(i) * s, N * s + 100, s],
     fons() {
       for (let k = 0; k < N; k++) {
         if (k % 2 === 0) { c.fillStyle = C.anells[3]; c.fillRect(x0, y0 + k * s, N * s, s); }
