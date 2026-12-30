@@ -29,6 +29,13 @@ document.addEventListener('DOMContentLoaded', () => {
             category: 'Aula i avaluació'
         },
         {
+            name: 'Sociograma',
+            path: 'Sociograma/',
+            icon: 'Sociograma/assets/favicon.svg',
+            description: 'Sociogrames de classe sense comptes ni base de dades: preguntes editables, recollida amb codi, per torns o en paper, i resultats en diana, grups, mapa, matriu i equips, a punt per exportar.',
+            category: 'Aula i avaluació'
+        },
+        {
             name: 'Subhasta',
             path: 'https://ja.cat/subhasta',
             icon: 'Subhasta/assets/favicon.svg',

@@ -1,0 +1,14 @@
+{
+  "name": "Sociograma",
+  "short_name": "Sociograma",
+  "lang": "ca",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f4fa",
+  "theme_color": "#2b1b3d",
+  "icons": [
+    { "src": "assets/icona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icona-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

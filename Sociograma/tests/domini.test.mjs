@@ -1,0 +1,341 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as D from '../js/domini.js';
+import { creaExemple, PLANTILLES } from '../js/plantilles.js';
+
+const binom = (n, p, k) => { let c = 1; for (let i = 0; i < k; i++) c = (c * (n - i)) / (i + 1); return c * p ** k * (1 - p) ** (n - k); };
+
+/* Classe petita feta a mà per comprovar els comptes un per un. */
+function classe(noms, preguntes, respostes) {
+  const alumnes = noms.map(n => ({ id: n, nom: n }));
+  const soc = D.nouSociograma({ alumnes, preguntes });
+  for (const [qui, tries] of Object.entries(respostes)) soc.respostes[qui] = { quan: '', via: 'paper', tries };
+  return soc;
+}
+const Q = (id, ambit, signe, max = 3) => ({ id, text: id, ambit, signe, max });
+
+test('la distribució de Poisson-binomial coincideix amb la binomial', () => {
+  const d = D.poissonBinomial(new Array(24).fill(3 / 24));
+  for (let k = 0; k <= 24; k++) assert.ok(Math.abs(d[k] - binom(24, 0.125, k)) < 1e-12);
+  assert.ok(Math.abs(d.reduce((a, b) => a + b, 0) - 1) < 1e-12);
+});
+
+test('amb tres eleccions, el llindar alt és 7 com a Newcomb i Bukowski (1983)', () => {
+  for (const n of [20, 25, 30, 35]) {
+    const d = D.poissonBinomial(new Array(n - 1).fill(3 / (n - 1)));
+    assert.ok(D.cuaAlta(d, 7) <= 0.05, `n=${n}`);
+    assert.ok(D.cuaAlta(d, 6) > 0.05, `n=${n}`);
+  }
+});
+
+test('amb tres eleccions i tres rebuigs, l’impacte baix és de dos o menys', () => {
+  for (const n of [20, 25, 30, 35]) {
+    const d = D.poissonBinomial(new Array(n - 1).fill(6 / (n - 1)));
+    assert.ok(D.cuaBaixa(d, 1) <= 0.05, `n=${n}`);
+    assert.ok(D.cuaBaixa(d, 3) > 0.05, `n=${n}`);
+  }
+});
+
+test('compta eleccions, reciprocitats i rebuigs', () => {
+  const soc = classe(['A', 'B', 'C', 'D'], [Q('t', 'academic', 1), Q('a', 'amistat', 1), Q('r', 'academic', -1)], {
+    A: { t: ['B', 'C'], a: ['B'], r: ['D'] },
+    B: { t: ['A'], a: [], r: [] },
+    C: { t: ['A'], a: ['D'], r: ['D'] },
+    D: { t: [], a: ['A'], r: ['A'] }
+  });
+  const r = D.calcula(soc);
+  const p = Object.fromEntries(r.persones.map(x => [x.nom, x]));
+  const noms = (l) => l.map(i => r.persones[i].nom).sort();
+  assert.deepEqual([p.A.rebudes, p.B.rebudes, p.C.rebudes, p.D.rebudes], [3, 1, 1, 1]);
+  assert.equal(p.B.mencions, 2, 'B té dues mencions de la mateixa persona');
+  assert.deepEqual([p.A.rebuigs, p.D.rebuigs], [1, 2]);
+  assert.deepEqual(noms(p.A.mutues), ['B', 'C']);
+  assert.deepEqual(noms(p.A.mutuesNeg), ['D']);
+  assert.deepEqual(noms(p.D.opostes), ['A']);
+  assert.equal(r.correspostes.parelles, 2);
+  assert.equal(r.correspostes.pct, Math.round((100 * 4) / 6));
+  const ac = D.calcula(soc, 'academic');
+  assert.equal(ac.persones.find(x => x.nom === 'D').rebudes, 0);
+  const am = D.calcula(soc, 'amistat');
+  assert.equal(am.hiHaNeg, false);
+  assert.equal(am.persones.find(x => x.nom === 'B').rebudes, 1);
+});
+
+test('mutu vol dir en el mateix àmbit; el rebuig mutu, per al que sigui', () => {
+  const soc = classe(['A', 'B', 'C'], [Q('t', 'academic', 1), Q('a', 'amistat', 1), Q('rt', 'academic', -1), Q('ra', 'amistat', -1)], {
+    A: { t: ['B'], a: [], rt: ['C'], ra: [] },
+    B: { t: [], a: ['A'], rt: [], ra: [] },
+    C: { t: [], a: [], rt: [], ra: ['A'] }
+  });
+  const r = D.calcula(soc);
+  const p = Object.fromEntries(r.persones.map(x => [x.nom, x]));
+  assert.deepEqual(p.A.mutues, [], 'l’un tria per treballar i l’altre per amistat: no és mutu');
+  assert.equal(r.correspostes.pct, 0);
+  assert.equal(p.A.mutuesNeg.length, 1);
+  const sols = D.lectura(soc, r, D.detectaGrups(r)).find(x => x.clau === 'sols');
+  assert.deepEqual([...sols.qui].sort(), [p.A.i, p.B.i].sort(), 'la lectura compta igual que els dibuixos');
+  assert.match(sols.text, /per al mateix/);
+  assert.equal(D.companyia(r, p.A.i).bones[0].mutu, false);
+});
+
+test('qui no té cap elecció, ni feta ni rebuda, no és de cap grup', () => {
+  const soc = classe(['A', 'B', 'C', 'D', 'Sol', 'Sola'], [Q('t', 'academic', 1)], {
+    A: { t: ['B'] }, B: { t: ['A'] }, C: { t: ['D'] }, D: { t: ['C'] }, Sol: { t: [] }, Sola: { t: [] }
+  });
+  const r = D.calcula(soc);
+  const g = D.detectaGrups(r);
+  assert.equal(g.grups.length, 2);
+  for (const nom of ['Sol', 'Sola']) assert.equal(g.de[r.persones.find(p => p.nom === nom).i], -1);
+});
+
+test('qui només tria gent d’un grup, sense que ningú l’hi hagi triat, queda fora del grup', () => {
+  const soc = classe(['A', 'B', 'C', 'D', 'E', 'Truca', 'Segueix'], [Q('t', 'academic', 1)], {
+    A: { t: ['B', 'C'] }, B: { t: ['A', 'C'] }, C: { t: ['A', 'B'] }, D: { t: ['E'] }, E: { t: ['D'] },
+    Truca: { t: ['A', 'B'] }, Segueix: { t: ['Truca'] }
+  });
+  const r = D.calcula(soc);
+  const g = D.detectaGrups(r);
+  const de = (nom) => g.de[r.persones.find(p => p.nom === nom).i];
+  assert.equal(g.grups.length, 2);
+  assert.ok(de('A') >= 0 && de('A') === de('B') && de('B') === de('C'));
+  for (const nom of ['Truca', 'Segueix']) assert.equal(de(nom), -1, nom);
+});
+
+test('els números no segueixen l’ordre alfabètic i les llistes es poden ordenar', () => {
+  const r = D.calcula(creaExemple());
+  const noms = r.persones.map(p => p.nom);
+  const alfabetic = D.ordenaPerNom(r.persones).map(p => p.nom);
+  assert.notDeepEqual(noms, alfabetic);
+  const tots = r.persones.map(p => p.i);
+  assert.deepEqual(D.perVeure(r, tots).map(i => noms[i]), alfabetic);
+  assert.deepEqual(D.perVeure(r, [...tots].reverse(), false), tots);
+});
+
+test('la participació del 70 % es mira amb el valor exacte', () => {
+  const noms = Array.from({ length: 23 }, (_, i) => `P${i}`);
+  const amb = (k) => D.fiabilitat(D.calcula(classe(noms, [Q('t', 'academic', 1)], Object.fromEntries(noms.slice(0, k).map((x, i) => [x, { t: [noms[(i + 1) % 23]] }])))));
+  assert.equal(amb(16)[0].nivell, 'alt', '16 de 23 són el 69,6 %, encara que s’arrodoneixi a 70');
+  assert.equal(amb(17)[0].nivell, 'baix');
+});
+
+test('la diferència entre àmbits s’ha de veure en els números tal com són', () => {
+  const persona = (x) => ({ rebudes: x });
+  const fals = (l) => ({ hiHaPos: true, persones: l.map(persona), pos: { mitjana: l.reduce((a, b) => a + b, 0) / l.length } });
+  /* Dues preguntes de treball i una d’amistat: 4 i 4 no és cap diferència encara que la mitjana sigui el doble. */
+  assert.deepEqual(D.diferencies(fals([4, 8, 8, 8, 8]), fals([4, 4, 4, 4, 0])).filter(d => d.i === 0), []);
+  const [d] = D.diferencies(fals([9, 1, 1, 1]), fals([2, 1, 1, 1]));
+  assert.equal(d.i, 0);
+  assert.ok(d.dif > 0);
+});
+
+test('un àmbit sense cap pregunta en positiu no diu que ningú no ha triat algú', () => {
+  const soc = classe(['A', 'B', 'C', 'D'], [Q('t', 'academic', 1), Q('r', 'amistat', -1)], { A: { t: ['B'], r: ['C'] }, B: { t: ['A'], r: [] } });
+  assert.ok(D.calcula(soc, 'amistat').persones.every(p => p.tipus !== 'ningu'));
+});
+
+test('l’empremta canvia amb les preguntes, no amb l’ordre, l’àmbit o el sentit', () => {
+  const soc = creaExemple();
+  const e = D.empremta(soc);
+  const amb = (f) => { const c = JSON.parse(JSON.stringify(soc)); f(c.preguntes); return D.empremta(c); };
+  assert.equal(amb(q => q.reverse()), e);
+  assert.equal(amb(q => { q[0].ambit = 'amistat'; q[0].signe = -1; }), e);
+  assert.notEqual(amb(q => { q[0].text = 'Una altra pregunta?'; }), e);
+  assert.notEqual(amb(q => { q[0].max = 1; }), e);
+  assert.notEqual(amb(q => q.pop()), e);
+});
+
+test('els noms llargs s’abreugen sense que dos quedin iguals', () => {
+  const noms = ['Aina', 'Maria del Carme Fernández Rodríguez', 'Maria del Carme Fernández Rodrigo', 'Joan Sebastià Puigdevall Casadevall', 'Joan Sebastià Puigdevall Casadevant'];
+  const curts = D.abreuja(noms);
+  assert.equal(curts[0], 'Aina');
+  assert.equal(new Set(curts).size, noms.length, curts.join(' | '));
+  assert.ok(curts.every(c => c.length <= 22), curts.join(' | '));
+  assert.deepEqual(D.abreuja(['1', '2']), ['1', '2']);
+});
+
+test('els números del full de paper no canvien quan s’afegeix o es treu algú', () => {
+  const soc = classe(['Biel', 'Aina', 'Carla'], [Q('t', 'academic', 1)], {});
+  soc.numeros = D.numeracio(soc);
+  assert.deepEqual(soc.numeros, ['Aina', 'Biel', 'Carla']);
+  soc.alumnes.push({ id: 'Abril', nom: 'Abril' });
+  D.treuAlumne(soc, 'Biel');
+  assert.deepEqual(D.numeracio(soc), ['Aina', 'Biel', 'Carla', 'Abril']);
+  assert.deepEqual(D.tornaAPassar(soc, 'x').numeros, soc.numeros);
+});
+
+test('les respostes es validen: ni un mateix, ni repetits, ni desconeguts, ni més del compte', () => {
+  const soc = classe(['A', 'B', 'C', 'D'], [Q('t', 'academic', 1, 2), Q('l', 'amistat', 1, D.SENSE_LIMIT)], {});
+  assert.deepEqual(D.netejaRespostes(soc, 'A', { t: ['A', 'B', 'B', 'X', 'C', 'D'], l: ['B', 'C', 'D'], z: ['B'] }), { t: ['B', 'C'], l: ['B', 'C', 'D'] });
+  assert.equal(D.netejaRespostes(soc, 'X', {}), null);
+  assert.deepEqual(D.netejaRespostes(soc, 'A', null), { t: [], l: [] });
+  assert.deepEqual(D.netejaRespostes(soc, 'A', { t: [{}, 3, null] }), { t: [], l: [] });
+});
+
+test('treure una persona o una pregunta no deixa restes', () => {
+  const soc = classe(['A', 'B', 'C'], [Q('t', 'academic', 1), Q('a', 'amistat', 1)], { A: { t: ['B', 'C'], a: ['B'] }, B: { t: ['A'], a: [] } });
+  D.treuAlumne(soc, 'B');
+  assert.deepEqual(Object.keys(soc.respostes), ['A']);
+  assert.deepEqual(soc.respostes.A.tries, { t: ['C'], a: [] });
+  D.treuPregunta(soc, 'a');
+  assert.deepEqual(soc.respostes.A.tries, { t: ['C'] });
+});
+
+test('la classe d’exemple mostra tots els casos', () => {
+  const soc = creaExemple();
+  const r = D.calcula(soc);
+  const t = (nom) => r.persones.find(p => p.nom === nom);
+  assert.equal(r.n, 26);
+  assert.equal(r.participacio.fets, 25);
+  assert.equal(t('Hugo').tipus, 'rebutjat');
+  assert.equal(t('Adam').tipus, 'controvertit');
+  assert.equal(t('Sergi').tipus, 'ningu');
+  assert.equal(t('Vera').tipus, 'ningu');
+  assert.equal(t('Ismael').respost, false);
+  const g = D.detectaGrups(r);
+  assert.ok(g.grups.length >= 4 && g.grups.length <= 6, `grups: ${g.grups.length}`);
+  assert.ok(g.modularitat > 0.4);
+  const de = (nom) => g.de[t(nom).i];
+  assert.equal(de('Abril'), de('Carla'));
+  assert.equal(de('Fatou'), de('Salma'));
+  assert.notEqual(de('Abril'), de('Omar'));
+  assert.ok(g.grups[de('Abril')].tancat || g.grups.some(x => x.tancat));
+  const punts = D.lectura(soc, r, g);
+  const claus = punts.map(p => p.clau);
+  for (const c of ['ningu', 'rebuig', 'controvertit', 'preferit', 'pont', 'tancat', 'mes-treball', 'mes-amistat']) assert.ok(claus.includes(c), `falta ${c}: ${claus}`);
+});
+
+test('els grups són estables: el mateix resultat cada vegada', () => {
+  const soc = creaExemple();
+  const a = D.detectaGrups(D.calcula(soc));
+  const b = D.detectaGrups(D.calcula(soc));
+  assert.deepEqual(a.de, b.de);
+});
+
+test('sense preguntes en negatiu no hi ha rebutjats ni controvertits', () => {
+  const soc = creaExemple();
+  soc.preguntes.filter(q => q.signe === -1).forEach(q => D.treuPregunta(soc, q.id));
+  const tipus = new Set(D.calcula(soc).persones.map(p => p.tipus));
+  assert.ok(!tipus.has('rebutjat') && !tipus.has('controvertit'));
+  assert.ok(tipus.has('preferit'));
+});
+
+test('casos límit: classe buida, sense respostes i de dues persones', () => {
+  const buida = D.nouSociograma();
+  assert.equal(D.calcula(buida).n, 0);
+  assert.deepEqual(D.detectaGrups(D.calcula(buida)).grups, []);
+  const sense = classe(['A', 'B', 'C'], [Q('t', 'academic', 1)], {});
+  const r = D.calcula(sense);
+  assert.equal(r.participacio.pct, 0);
+  assert.equal(D.fiabilitat(r)[0].nivell, 'alt');
+  assert.deepEqual(D.lectura(sense, r, D.detectaGrups(r)), []);
+  const dos = classe(['A', 'B'], [Q('t', 'academic', 1)], { A: { t: ['B'] }, B: { t: ['A'] } });
+  assert.equal(D.calcula(dos).correspostes.pct, 100);
+  const blanc = classe(['A', 'B', 'C'], [Q('t', 'academic', 1)], { A: { t: [] }, B: { t: [] }, C: { t: [] } });
+  assert.equal(D.calcula(blanc).persones[0].tipus, 'ningu');
+});
+
+test('neteja llistes enganxades', () => {
+  assert.deepEqual(D.netejaLlista('1. Marta Puig\n 2) Pau Riu\n\n3\tJan   Mas\n- Laia\n• Noa\n12\n'), ['Marta Puig', 'Pau Riu', 'Jan Mas', 'Laia', 'Noa']);
+  /* Un PDF pot portar l'accent separat de la lletra o caràcters que no es veuen. */
+  assert.deepEqual(D.netejaLlista('A\u0300lex\nNo\u200ba\u00ad'), ['Àlex', 'Noa']);
+  assert.equal(D.nomsRepetits([{ id: 'a', nom: 'Àlex' }, { id: 'b', nom: 'A\u0300lex' }, { id: 'c', nom: 'Alex' }]).length, 2);
+  assert.ok(D.semblaAmbCognoms(['Puig Vila, Marta', 'Riu Sants, Pau']));
+  assert.ok(!D.semblaAmbCognoms(['Marta', 'Pau']));
+});
+
+test('escurça noms sense repetir-ne cap', () => {
+  assert.deepEqual(D.escurcaNoms(['PUIG VILA, MARTA', 'de la Fuente Gil, Marc', 'Pons Serra, Marc', 'Prat Mas, Marc']), ['Marta P.', 'Marc F.', 'Marc Po.', 'Marc Pr.']);
+  assert.deepEqual(D.escurcaNoms(['Marta Puig Vila', 'Joan Marc Riu Sants', 'Laia']), ['Marta P.', 'Joan Marc R.', 'Laia']);
+  const iguals = D.escurcaNoms(['Puig Vila, Marta', 'Puig Mas, Marta']);
+  assert.notEqual(iguals[0], iguals[1]);
+});
+
+test('la còpia es valida abans d’obrir-la', () => {
+  const soc = creaExemple();
+  const copia = D.validaFitxer(JSON.parse(JSON.stringify({ tipus: 'sociograma', sociograma: soc })));
+  assert.deepEqual(D.calcula(copia).persones.map(p => p.rebudes), D.calcula(soc).persones.map(p => p.rebudes));
+  assert.throws(() => D.validaFitxer({}));
+  assert.throws(() => D.validaFitxer({ tipus: 'sociograma', sociograma: { alumnes: 3 } }));
+  assert.throws(() => D.validaFitxer({ tipus: 'sociograma', versio: 2, sociograma: soc }), /versió més nova/);
+});
+
+test('una còpia malmesa es rebutja sencera, sense perdre dades en silenci', () => {
+  const bona = creaExemple();
+  const [a, b] = bona.alumnes;
+  const q = bona.preguntes[0];
+  const qui = Object.keys(bona.respostes)[0];
+  const amb = (f) => { const c = JSON.parse(JSON.stringify(bona)); f(c); return () => D.validaFitxer({ tipus: 'sociograma', versio: 1, sociograma: c }); };
+  assert.doesNotThrow(amb(() => {}));
+  const trencades = {
+    'dues persones amb el mateix identificador': c => { c.alumnes[1].id = a.id; },
+    'dues preguntes amb el mateix identificador': c => { c.preguntes[1].id = q.id; },
+    'identificador reservat': c => { c.alumnes[0].id = 'constructor'; },
+    'respostes nul·les': c => { c.respostes = null; },
+    'respostes en una llista': c => { c.respostes = []; },
+    'resposta d’algú que no hi és': c => { c.respostes.zzz = { tries: {} }; },
+    'tria algú que no hi és': c => { c.respostes[qui].tries[q.id] = ['zzz']; },
+    'tria repetida': c => { c.respostes[qui].tries[q.id] = [b.id, b.id].map(() => c.alumnes.find(x => x.id !== qui).id); },
+    'es tria a si mateix': c => { c.respostes[qui].tries[q.id] = [qui]; },
+    'més tries de les permeses': c => { c.respostes[qui].tries[q.id] = c.alumnes.filter(x => x.id !== qui).slice(0, 5).map(x => x.id); },
+    'pregunta que no hi és': c => { c.respostes[qui].tries.zzz = []; },
+    'resposta a la qual falta una pregunta': c => { delete c.respostes[qui].tries[q.id]; },
+    'resposta buida': c => { c.respostes[qui].tries = {}; },
+    'sentit desconegut': c => { c.preguntes[0].signe = 0; },
+    'àmbit desconegut': c => { c.preguntes[0].ambit = 'toString'; },
+    'màxim que no és un nombre': c => { c.preguntes[0].max = '3'; },
+    'massa gent': c => { c.alumnes = Array.from({ length: 46 }, (_, i) => ({ id: `p${i}`, nom: `P${i}` })); }
+  };
+  for (const [que, f] of Object.entries(trencades)) assert.throws(amb(f), /malmesa/, que);
+});
+
+test('la còpia conserva els equips i els números, si són bons', () => {
+  const soc = creaExemple();
+  const ids = soc.alumnes.map(x => x.id);
+  const bons = { mida: 4, llavor: 3, llista: [ids.slice(0, 13), ids.slice(13)] };
+  soc.equips = { ambit: 'amistat', tot: bons, amistat: { ...bons, mida: 5, llista: [ids.slice(0, 10), ids.slice(10)] } };
+  soc.numeros = D.numeracio(soc);
+  const obre = (s) => D.validaFitxer(JSON.parse(JSON.stringify({ tipus: 'sociograma', versio: 1, sociograma: s })));
+  assert.deepEqual(obre(soc).equips, soc.equips);
+  assert.deepEqual(obre(soc).numeros, soc.numeros);
+  assert.deepEqual(D.equipsActuals(soc), soc.equips.amistat.llista, 'els últims que s’han vist');
+  const amb = (llista) => obre({ ...soc, equips: { ambit: 'tot', tot: { ...bons, llista } } }).equips;
+  assert.equal(amb([ids.slice(0, 13), ids.slice(12)]), undefined, 'algú surt dues vegades');
+  assert.equal(amb([ids.slice(1)]), undefined, 'hi falta algú');
+  assert.deepEqual(obre({ ...soc, equips: { ambit: 'constructor', tot: bons, amistat: 'x' } }).equips, { ambit: 'tot', tot: bons });
+  assert.equal(D.equipsActuals({ ...soc, alumnes: soc.alumnes.slice(1) }), null, 'si canvia la classe, ja no valen');
+});
+
+test('l’evolució compara la mateixa classe', () => {
+  const a = creaExemple();
+  const b = D.tornaAPassar(a, 'Segona');
+  assert.equal(Object.keys(b.respostes).length, 0);
+  b.respostes = JSON.parse(JSON.stringify(a.respostes));
+  const vera = b.alumnes.find(x => x.nom === 'Vera').id;
+  const q = b.preguntes[0].id;
+  Object.entries(b.respostes).slice(0, 3).forEach(([id, r]) => { if (id !== vera) r.tries[q] = [vera]; });
+  const ev = D.evolucio(a, b);
+  const canvi = ev.canvis.find(e => D.calcula(b).persones[e.i].nom === 'Vera');
+  assert.equal(canvi.abans, 0);
+  assert.ok(canvi.ara >= 3);
+  assert.equal(ev.tothom, true);
+});
+
+test('si la segona vegada falta gent, només es compara qui ha respost totes dues', () => {
+  const a = creaExemple();
+  const b = D.tornaAPassar(a, 'Segona');
+  b.respostes = JSON.parse(JSON.stringify(a.respostes));
+  Object.keys(b.respostes).slice(0, 8).forEach(id => delete b.respostes[id]);
+  const ev = D.evolucio(a, b);
+  assert.equal(ev.tothom, false);
+  assert.equal(ev.comuns, 17);
+  assert.ok(ev.canvis.every(c => c.dif === 0), 'les mateixes respostes no poden semblar cap canvi');
+  assert.equal(ev.abans, ev.ara);
+});
+
+test('les plantilles tenen prou eleccions per àmbit', () => {
+  for (const p of PLANTILLES) {
+    const pot = D.potenciaQuestionari(p.preguntes, 25);
+    for (const a of Object.values(pot)) if (a.hiEs) assert.ok(a.prou, p.nom);
+  }
+});
