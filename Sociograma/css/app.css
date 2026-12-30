@@ -118,7 +118,9 @@
 .sala { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; gap: 14px 40px; align-items: center; container-type: inline-size; }
 .sala-dades { min-width: 0; }
 .sala-pas { color: var(--tinta2); font-size: 21px; }
-.sala-adreca { font: 700 clamp(22px, 4.1cqw, 40px)/1.15 var(--titol); margin-bottom: 20px; }
+/* L'adreça curta fa la mateixa amplada que el codi: totes dues s'han de llegir des del fons de la classe. */
+.sala-adreca { font: 700 clamp(26.5px, 6.4cqw, 66px)/1.12 var(--titol); margin-bottom: 20px; }
+.sala-adreca.llarga { font-size: clamp(22px, 4.1cqw, 40px); }
 .sala-adreca span { white-space: nowrap; }
 .sala-codi { font: 800 clamp(60px, 14.5cqw, 150px)/1 var(--titol); letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .qr { width: clamp(150px, 32cqw, 330px); }

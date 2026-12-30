@@ -15,7 +15,8 @@ App per fer sociogrames de classe: preparar, recollir i veure els resultats de m
 - **Amb respostes, les preguntes es bloquegen.** Es poden corregir els textos; el màxim, les plantilles i les preguntes noves van a un sociograma nou («Fes-ne un de nou»).
 - **Cap resposta no se'n menja una altra.** Cada enviament porta la clau del navegador i la versió de les preguntes: només es confirma a qui l'ha enviat, i el paper pregunta abans de canviar una resposta desada. Si el docent toca la llista mentre algú respon, li arriba la nova i, si havia triat algú que ja no hi és, se li diu. Mentre s'envia, no s'hi pot tocar res. El que desa una altra pestanya entra per un sol lloc (`M.escolta`, a `app.js`), també per a la sala que continua oberta en segon pla. Els números del full imprès no canvien mai (`soc.numeros`).
 - **Equips, per ordre:** cap rebuig; ningú sense algú que hagi triat; grups barrejats (els tancats s'amplien, no es repeteixen), i bona companyia per a qui ningú no ha triat. Els dos primers passen davant de tota la resta junta (`REBUIG` i `SOL`, a `equips.js`), i una prova ho compara, en classes petites, amb totes les combinacions possibles. En una classe sencera és una cerca: gairebé sempre troba el mínim, però no el garanteix; per això la pantalla diu sempre qui ha quedat sol. Hi ha una proposta per àmbit, cadascuna amb els seus retocs; els rebuigs hi compten sempre, siguin de l'àmbit que siguin, i als consells de companyia també.
-- **Mètode:** comparació amb l'atzar (Poisson-binomial, p ≤ 0,05), calculada sobre persones diferents. Fonts i criteris, al README. Si es canvia res, primer les proves.
+- **Mètode:** comparació amb l'atzar (Poisson-binomial, p ≤ 0,05), calculada sobre persones diferents. Fonts i criteris, al README. Si es canvia res, primer les proves. Contrast fet el 30-12-2026 amb la classe d'exemple i el mètode clàssic de Coie i Dodge (el de l'eina de la Universitat de Sussex): coincideixen 26 de 26 persones a treball, 23 a amistat i 25 en el conjunt.
+- **L'enllaç curt, ja.cat/sociograma, només surt a la web pública.** Des d'una còpia de l'app o en local portaria a una altra banda, i la sala ensenya l'adreça real (`js/config.js`). A ja.cat no hi arriba el codi de la sala, perquè va darrere del `#`.
 - **Projecció segura:** la pantalla de recollida no ensenya cap resposta i, amb la sala oberta, entrar als resultats demana confirmació. Tot el que es pot arribar a projectar fa servir paraules neutres, i en tancar els equips projectats no tornen a sortir els resultats, ni recarregant la pàgina; si el navegador no ho deixa recordar, no es projecta. Els noms amagats tampoc no tornen a sortir en recarregar (`sessionStorage`).
 
 ## Identitat visual
@@ -54,4 +55,11 @@ Després, al navegador: recorregut sencer amb dos navegadors separats, torns, pa
 ## Pendent
 
 - Provar la sala a la xarxa de l'escola. Si algun Chromebook no s'hi pot connectar, l'app ja ofereix respondre des de l'ordinador del docent; també es pot posar un servidor TURN propi a `SERVIDORS_ICE`.
-- Enllaç curt de ja.cat: quan existeixi, posa'l a `ADRECA_CURTA` (`js/config.js`), al README, a la LICENSE i a la targeta del menú, i refés la captura de la sala.
+- Millores proposades a Felip el 30-12-2026, pendents que triï. Surten de comparar l'app amb Sociescuela, Sometics, el complement Sociogram de Google, Klassetrivsel, l'eina de la Universitat de Sussex i el CESC de Collell i Escudé:
+  1. Avisar també de les persones que només han rebut una elecció i tenen pocs rebuigs. Ho fan García Bacete i Cillessen (2017) i el mètode clàssic; ara l'app només avisa de qui no n'ha rebut cap.
+  2. Acabar sempre amb una pregunta positiva, com fa el CESC: ara la plantilla «Completa» acaba amb una de negativa.
+  3. Recomanar dues preguntes o més per àmbit, perquè el resultat és més estable (Babcock i altres, 2013).
+  4. Plànol de la classe amb una proposta de seients.
+  5. Poder escoltar les preguntes, per a l'alumnat nouvingut o amb dificultats de lectura.
+
+  No recomanades: importar la llista de Classroom (demana compte i permisos), fer equips per sexe, notes o origen (més dades personals) i afegir preguntes sobre assetjament (per a això hi ha el CESC i el protocol del centre).

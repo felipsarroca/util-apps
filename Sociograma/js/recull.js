@@ -158,12 +158,13 @@ export function recull(arrel, soc, { desa, va, torns }) {
         boto('Obre la sala', 'endavant', obreSala, 'primari gran'));
     }
     const enllac = adrecaSala(soc.codi);
+    const adreca = adrecaVisible();
     const qr = h('div.qr', { role: 'img', 'aria-label': 'Codi QR per entrar a la sala' });
     qr.innerHTML = renderQrSvg(enllac, '#2b1b3d', '#ffffff');
     pintaEstat();
     return h('div.sala', null,
       h('div.sala-dades', null,
-        h('p.sala-pas', 'Entra a'), h('p.sala-adreca', { translate: 'no' }, adrecaVisible().split(/(?<=\/)/).flatMap(t => [h('span', t), h('wbr')])),
+        h('p.sala-pas', 'Entra a'), h(`p.sala-adreca${adreca.length > 18 ? '.llarga' : ''}`, { translate: 'no' }, adreca.split(/(?<=\/)/).flatMap(t => [h('span', t), h('wbr')])),
         h('p.sala-pas', 'i escriu el codi'), h('p.sala-codi', { translate: 'no' }, codiBonic(soc.codi))),
       qr,
       h('div.sala-peu', null, estat, h('div.fila', null,

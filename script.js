@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         {
             name: 'Sociograma',
-            path: 'Sociograma/',
+            path: 'https://ja.cat/sociograma',
             icon: 'Sociograma/assets/favicon.svg',
             description: 'Sociogrames de classe sense comptes ni base de dades: preguntes editables, recollida amb codi, per torns o en paper, i resultats en diana, grups, mapa, matriu i equips, a punt per exportar.',
             category: 'Aula i avaluació'

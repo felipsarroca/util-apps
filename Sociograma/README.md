@@ -2,7 +2,7 @@
 
 Aplicació per fer sociogrames d'una classe de cap a peus: preparar les preguntes, recollir les respostes i veure'n els resultats en dibuixos que s'entenen d'un cop d'ull. **Sense comptes ni base de dades.**
 
-- **App:** <https://felipsarroca.github.io/util-apps/Sociograma/>
+- **App:** <https://ja.cat/sociograma>
 - **Prova-la sense preparar res:** botó «Mira un exemple» (una classe inventada de 26 persones).
 - **Llicència:** [LICENSE](LICENSE) (codi: AGPLv3 · continguts: CC BY-NC-SA 4.0)
 
@@ -22,7 +22,7 @@ Cada pregunta es pot editar i té tres ajustos: **acadèmica o d'amistat**, **po
 
 ### Recull
 
-- **Cadascú al seu ordinador.** Es projecta un codi de sis xifres; l'alumne hi entra, toca el seu nom i respon. Les respostes van directament i xifrades de navegador a navegador.
+- **Cadascú al seu ordinador.** Es projecta l'adreça, `ja.cat/sociograma`, i un codi de sis xifres; l'alumne hi entra, toca el seu nom i respon. Les respostes van directament i xifrades de navegador a navegador.
 - **Per torns.** Un sol ordinador que passa de mà en mà, amb els resultats protegits amb un PIN.
 - **En paper.** L'app imprimeix el full amb els noms numerats i després només cal escriure els números. Un cop imprès, cadascú conserva el seu número encara que la llista canviï.
 
@@ -61,6 +61,7 @@ Blau vol dir «per treballar» i ambre «per amistat». Les línies gruixudes s�
 - Els noms i les respostes només es desen al navegador del docent (`localStorage`). No hi ha cap servidor nostre ni cap base de dades.
 - A l'ordinador de l'alumne només hi ha un esborrany mentre respon, per si es talla la connexió. Viu en aquella pestanya (`sessionStorage`) i s'esborra en enviar-lo, en tancar-se la sala o al cap de tres hores sense tocar-lo.
 - En la recollida amb codi, el servidor públic de [PeerJS](https://peerjs.com) només posa en contacte els navegadors: hi arriba el codi de la sala i les dades tècniques de la connexió, però no els noms, les preguntes ni les respostes. Si la xarxa del centre no permet la connexió directa, les dades passen, sempre xifrades, per un servidor de pas de PeerJS.
+- L'enllaç curt passa per [ja.cat](https://ja.cat), que només redirigeix cap a l'app. El codi de la sala no hi arriba: va darrere del `#`, i el navegador no envia mai aquesta part.
 - Mentre la sala és oberta, qui té el codi veu la llista de noms i les preguntes. Per això l'app proposa deixar només el nom i la inicial, i convé tancar la sala en acabar.
 - El PIN del mode per torns evita mirades de passada; no és una protecció contra algú amb coneixements tècnics i accés a l'ordinador.
 - Les còpies, els informes i els fulls contenen dades personals de menors: cal desar-los en un espai del centre i esborrar-los quan ja no facin falta. Abans de fer-lo servir de manera habitual, consulta el delegat o delegada de protecció de dades del centre.
@@ -90,6 +91,7 @@ Els grups es detecten per modularitat: una relació mútua hi pesa 3 i una d'una
 
 - Martínez-Olmo, F. (2021). *Apunts sobre el test sociomètric*. Universitat de Barcelona. <https://hdl.handle.net/2445/179447> (CC BY 4.0). Disseny del qüestionari, índexs i criteris per formar equips.
 - Muñoz Tinoco, V., Moreno Rodríguez, M. C. i Jiménez Lagares, I. (2008). Las tipologías de estatus sociométrico durante la adolescencia: contraste de distintas técnicas y fórmulas para su cálculo. *Psicothema*, 20(4), 665-671. <http://www.redalyc.org/articulo.oa?id=72720424>. Criteris de classificació, amb 1.009 alumnes de 4t d'ESO.
+- García Bacete, F. J. i Cillessen, A. H. N. (2017). An adjusted probability method for the identification of sociometric status in classrooms. *Frontiers in Psychology*, 8, 1836. <https://doi.org/10.3389/fpsyg.2017.01836>. Compara tres mètodes amb 569 alumnes de primària: el que calcula els llindars per a cada classe, com fa l'app, dona les classificacions més vàlides.
 - Newcomb, A. F. i Bukowski, W. M. (1983), citat a l'article anterior. Mètode probabilístic.
 - Agència de Salut Pública de Barcelona, [*El sociograma*](https://www.aspb.cat/wp-content/uploads/2016/07/Parlem_ne-Sociograma.pdf), material de suport de «Parlem-ne; no et tallis!». Finalitat, rols i confidencialitat.
 - Xue, M. i altres, [*Target Netgrams*](https://hconhisway.github.io/publication/Target%20Netgrams.pdf): com dibuixar amb ordinador el sociograma de diana de Northway (1940).

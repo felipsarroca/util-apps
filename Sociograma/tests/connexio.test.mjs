@@ -251,3 +251,13 @@ test('una sala que no existeix s’avisa, i una sala tancada també', async () =
   await espera();
   assert.ok(a.darrer('adeu'));
 });
+
+test('l’enllaç curt només surt a la web pública; en una còpia, l’adreça real', async () => {
+  const { adrecaVisible, adrecaSala } = await import('../js/config.js');
+  const des = (url) => { globalThis.location = new URL(url); return [adrecaVisible(), adrecaSala('123456')]; };
+  const curt = ['ja.cat/sociograma', 'https://ja.cat/sociograma#123456'];
+  assert.deepEqual(des('https://felipsarroca.github.io/util-apps/Sociograma/'), curt);
+  assert.deepEqual(des('https://felipsarroca.github.io/util-apps/Sociograma/index.html#recull/x'), curt);
+  assert.deepEqual(des('https://exemple.org/Sociograma/'), ['exemple.org/Sociograma', 'https://exemple.org/Sociograma/#123456']);
+  assert.deepEqual(des('http://127.0.0.1:8766/'), ['127.0.0.1:8766', 'http://127.0.0.1:8766/#123456']);
+});
