@@ -1,21 +1,21 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* Pas 3: els resultats. A l'esquerra el dibuix, a la dreta la lectura o la fitxa d'una persona. */
-import { h, omple, boto, botoIcona, opcions, menu, avis, dataCurta, conserva } from './ui.js';
+import { h, omple, boto, botoIcona, opcions, menu, dialeg, avis, dataCurta, conserva } from './ui.js';
 import { icona } from './icones.js';
 import * as M from './magatzem.js';
-import { AMBITS, FORA, NOMS_TIPUS, calcula, detectaGrups, lectura, esments, forca, fiabilitat, companyia, evolucio, esPositiva, perVeure, equipsActuals } from './domini.js';
+import { AMBITS, FORA, NOMS_TIPUS, calcula, detectaGrups, lectura, esments, forca, fiabilitat, companyia, evolucio, esPositiva, perVeure, clauEquips, equipsActuals, origenEquips } from './domini.js';
 import { espai } from './disposicio.js';
 import { Escena, matriu, elementsLlegenda, s } from './grafic.js';
 import { vistaEquips, projectaEquips } from './vista-equips.js';
 import { comEsLlegeix } from './ajuda.js';
-import { baixaImatge, copiaImatge, baixaFull, imprimeixInforme } from './exporta.js';
+import { baixaImatge, copiaImatge, baixaFull, imprimeixInforme, textCompten } from './exporta.js';
 import { desaCopia } from './inici.js';
 
 /* La vista es recorda mentre la pestanya és oberta, també si es recarrega: els noms amagats no han de tornar a sortir sols. */
 const VISTES = 'sociograma-vistes';
 let vistes = {};
 try { vistes = JSON.parse(sessionStorage.getItem(VISTES)) || {}; } catch { /* sense memòria de sessió */ }
-const PER_DEFECTE = { tipus: 'diana', ambit: 'tot', signe: 'pos', linies: 'mutues', mapa: 'ambits', perGrups: true, sel: null, ressalta: null, noms: true, compara: null };
+const PER_DEFECTE = { tipus: 'diana', ambit: 'tot', signe: 'pos', linies: 'mutues', mapa: 'ambits', ordre: 'grups', sel: null, ressalta: null, noms: true, compara: null, tretes: [] };
 
 /* Sociogrames que el docent ha confirmat que pot mostrar ara. */
 const confirmats = new Set();
@@ -28,7 +28,7 @@ function tapa(x) {
   try { if (x) sessionStorage.setItem(TAPAT, JSON.stringify(x)); else sessionStorage.removeItem(TAPAT); return true; } catch { return false; }
 }
 
-const ICONES_PUNT = { ningu: 'fora', rebuig: 'rebuig', controvertit: 'opostes', sols: 'trencat', preferit: 'estrella', pont: 'pont', tancat: 'pany', 'mes-treball': 'academic', 'mes-amistat': 'amistat', 'rebuig-mutu': 'alerta' };
+const ICONES_PUNT = { ningu: 'fora', una: 'persona', oposades: 'desconnecta', rebuig: 'rebuig', controvertit: 'opostes', sols: 'trencat', preferit: 'estrella', pont: 'pont', tancat: 'pany', 'mes-treball': 'academic', 'mes-amistat': 'amistat', 'rebuig-mutu': 'alerta' };
 
 export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
   if (!Object.keys(soc.respostes).length) {
@@ -53,17 +53,25 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
   }
   confirmats.delete(soc.id);
 
-  const R = { tot: calcula(soc, 'tot'), academic: calcula(soc, 'academic'), amistat: calcula(soc, 'amistat') };
-  /* Per aconsellar companyia o fer equips, un rebuig compta sempre, sigui de l'àmbit que sigui. */
-  const ambRebuigs = (res) => ({ ...res, neg: R.tot.neg, hiHaNeg: R.tot.hiHaNeg });
-  /* El que s'exporta i es compara és el que es veu, encara que després arribin més respostes. */
-  const respostes = { ...soc.respostes };
-  const foto = { ...soc, respostes };
-  const fets = Object.keys(respostes).length;
-  const grupsDe = {};
-  const grups = () => (grupsDe[v.ambit] ??= detectaGrups(R[v.ambit]));
   const v = { ...PER_DEFECTE, ...vistes[soc.id], sel: null, ressalta: null };
   vistes[soc.id] = v;
+  /* «tretes»: preguntes que el docent ha deixat fora del recompte per mirar la resta. No s'esborra res. */
+  const dibuixen = soc.preguntes.filter(q => q.ambit !== FORA);
+  const compten = (tretes) => soc.preguntes.filter(q => !tretes.includes(q.id));
+  v.tretes = v.tretes.filter(id => dibuixen.some(q => q.id === id));
+  if (!compten(v.tretes).some(esPositiva)) v.tretes = [];
+  const nCompten = dibuixen.length - v.tretes.length;
+  /* El que s'exporta i es compara és el que es veu, encara que després arribin més respostes. */
+  const respostes = { ...soc.respostes };
+  const foto = { ...soc, respostes, preguntes: compten(v.tretes) };
+  const fets = Object.keys(respostes).length;
+  const R = { tot: calcula(foto, 'tot'), academic: calcula(foto, 'academic'), amistat: calcula(foto, 'amistat') };
+  /* Per aconsellar companyia o fer equips, un rebuig compta sempre: sigui de l'àmbit que sigui i encara que
+     la pregunta no hi compti ara. */
+  const tots = v.tretes.length ? calcula({ ...soc, respostes }, 'tot') : R.tot;
+  const ambRebuigs = (res) => ({ ...res, neg: tots.neg, hiHaNeg: tots.hiHaNeg });
+  const grupsDe = {};
+  const grups = () => (grupsDe[v.ambit] ??= detectaGrups(R[v.ambit]));
   /* L'ordre intern és barrejat: amb els noms amagats, els números no segueixen l'ordre alfabètic. */
   const nom = (i) => (v.noms ? R.tot.persones[i].nom : String(i + 1));
   const noms = () => R.tot.persones.map(p => nom(p.i));
@@ -95,7 +103,8 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
 
   const canvis = () => {
     if (!v.compara) return null;
-    const vell = anteriors.find(x => x.id === v.compara);
+    const altra = anteriors.find(x => x.id === v.compara);
+    const vell = { ...altra, preguntes: altra.preguntes.filter(q => !v.tretes.includes(q.id)) };
     const e = evolucio(vell, foto, v.ambit);
     /* Amb menys de tres persones en comú no es compara res: tampoc al dibuix ni a la imatge. */
     return { ...e, vell, mapa: e.comuns < 3 ? null : new Map(e.canvis.map(x => [x.i, x])) };
@@ -119,10 +128,11 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
     const c = canvis();
     const vista = { ...v, canvis: c && v.signe === 'pos' ? c.mapa : null, tancats: tancats() };
     llenç.classList.toggle('amb-equips', v.tipus === 'equips');
+    llenç.classList.toggle('amb-matriu', v.tipus === 'matriu');
     if (v.tipus === 'equips') {
       pintat = 'equips';
       vistaEquips(llenç, {
-        soc, ambit: v.ambit, res: ambRebuigs(R[v.ambit]), grups: grups(), nom, ambNoms: v.noms, desa, tria: (i) => { v.sel = i; pintaLateral(); },
+        soc, clau: clauEquips(soc, v.ambit, v.tretes), res: ambRebuigs(R[v.ambit]), grups: grups(), nom, ambNoms: v.noms, desa, tria: (i) => { v.sel = i; pintaLateral(); },
         /* Tapa tota la finestra i, a sota, els resultats deixen de ser-hi: en tancar-la no se'n veu res sense voler. */
         projecta: () => {
           /* Si no es pot recordar que són tapats, en recarregar la pàgina es veurien davant de la classe. */
@@ -140,7 +150,10 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
       const toca = (e) => { const g = e.target.closest('[data-i]'); if (g) triaPersona(Number(g.dataset.i) === v.sel ? null : Number(g.dataset.i)); };
       m.addEventListener('click', toca);
       m.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toca(e); } });
-      conserva(llenç, () => omple(llenç, m));
+      /* L'ordre és una eina de la matriu: va a la cantonada, on no hi ha cap casella. */
+      const ordre = h('select.ordre', { 'aria-label': 'Ordre de la matriu', 'data-f': 'ordre', onchange: e => { v.ordre = e.target.value; pintaDibuix(false); } },
+        [['grups', 'Per grups'], ['az', v.noms ? 'Pel nom' : 'Pel número'], ['mes', v.signe === 'neg' ? 'Per rebuigs' : 'Per eleccions']].map(([x, t]) => h('option', { value: x, selected: v.ordre === x }, t)));
+      conserva(llenç, () => omple(llenç, ordre, m));
     } else {
       const nou = pintat !== 'escena';
       if (nou) omple(llenç, escena.svg);
@@ -157,19 +170,45 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
     pintaLateral();
   };
 
+  /* ---------- quines preguntes hi compten ---------- */
+  const potTriar = dibuixen.length > 1;
+  const posaTretes = (l) => { v.tretes = l; confirmats.add(soc.id); va(`#/resultats/${soc.id}`); };
+  const triaPreguntes = () => {
+    const caselles = dibuixen.map(q => h('input', { type: 'checkbox', checked: !v.tretes.includes(q.id), onchange: () => mira() }));
+    const ara = () => dibuixen.filter((q, k) => !caselles[k].checked).map(q => q.id);
+    const nota = h('p.nota');
+    const mira = () => {
+      const be = compten(ara()).some(esPositiva);
+      nota.textContent = !be ? 'Deixa-hi almenys una pregunta positiva.' : tots.hiHaNeg ? 'Per als equips i els consells, els rebuigs hi compten sempre.' : '';
+      const b = cos.closest('dialog')?.querySelector('.finestra-peu .primari');
+      if (b) b.disabled = !be;
+    };
+    const cos = h('div', null, h('p', 'Desmarca les que ara no vulguis comptar. No s’esborra cap resposta.'),
+      h('ul.tria-preguntes', dibuixen.map((q, k) => h(`li.${q.ambit}${q.signe < 0 ? '.negativa' : ''}`, null, h('label', null, caselles[k], icona(q.ambit, 18), h('span', q.text), h('small', q.signe < 0 ? 'negativa' : 'positiva'))))), nota);
+    mira();
+    dialeg({
+      titol: 'Quines preguntes hi compten?', cos,
+      botons: [
+        v.tretes.length ? { text: 'Totes', classe: 'suau', fes: () => { posaTretes([]); } } : null,
+        { text: 'Mostra-ho', ico: 'fet', classe: 'primari', fes: () => { posaTretes(ara()); } }
+      ].filter(Boolean)
+    });
+  };
+
   /* ---------- eines ---------- */
   const pintaEines = () => conserva(eines, () => {
     const tipus = opcions('Vista', [
       { v: 'diana', text: 'Diana', ico: 'diana', titol: 'Qui és més triat i a qui no ha triat ningú' },
       { v: 'grups', text: 'Grups', ico: 'grups', titol: 'Quins grups hi ha i qui els uneix' },
       ...(dosAmbits || hiHaNeg ? [{ v: 'mapa', text: 'Mapa', ico: 'mapa', titol: 'Compara dos aspectes alhora' }] : []),
-      { v: 'matriu', text: 'Matriu', ico: 'matriu', titol: 'Totes les respostes en una taula' },
+      { v: 'matriu', text: 'Matriu', ico: 'matriu', titol: hiHaNeg ? 'Les eleccions o els rebuigs en una taula' : 'Les eleccions en una taula' },
       { v: 'equips', text: 'Equips', ico: 'equips', titol: 'Proposta d’equips de treball' }
     ], v.tipus, x => {
       v.tipus = x;
       v.ressalta = null;
       /* Es tornen a trobar els últims equips, encara que mentrestant s'hagi mirat un altre àmbit. */
-      if (x === 'equips' && dosAmbits && equipsActuals(soc)) v.ambit = soc.equips.ambit;
+      const ultim = soc.equips?.ambit.split(' ')[0];
+      if (x === 'equips' && dosAmbits && equipsActuals(soc) && clauEquips(soc, ultim, v.tretes) === soc.equips.ambit) v.ambit = ultim;
       tot();
     }, 'vistes');
 
@@ -187,12 +226,12 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
     if ((v.tipus === 'diana' || v.tipus === 'grups') && v.signe === 'pos') {
       filtres.push(opcions('Línies', [{ v: 'mutues', text: 'Mútues', titol: 'Només les que són mútues' }, { v: 'totes', text: 'Totes', titol: 'Totes les eleccions, amb fletxa' }], v.linies, x => { v.linies = x; pintaDibuix(false); }));
     }
-    if (v.tipus === 'matriu') filtres.push(opcions('Ordre', [{ v: 'grups', text: 'Per grups' }, { v: 'az', text: v.noms ? 'A–Z' : 'Per número' }], v.perGrups ? 'grups' : 'az', x => { v.perGrups = x === 'grups'; pintaDibuix(false); }));
 
     const exporta = boto('Exporta', 'baixa', null, 'primari');
     const dades = () => {
       const c = canvis();
-      return { soc: { ...foto, titol: soc.titol, equips: soc.equips }, R, grups: grups(), noms: noms(), vista: { ...v, tancats: tancats(), canvis: c && v.signe === 'pos' ? c.mapa : null, desDe: c?.vell.titol || 'Sense títol' } };
+      const equips = equipsActuals(soc) && { llista: equipsActuals(soc), origen: origenEquips(soc) };
+      return { soc: { ...foto, titol: soc.titol }, equips, R, grups: grups(), noms: noms(), vista: { ...v, tancats: tancats(), canvis: c && v.signe === 'pos' ? c.mapa : null, desDe: c?.vell.titol || 'Sense títol', compten: v.tretes.length ? [nCompten, dibuixen.length] : null } };
     };
     const potImatge = v.tipus !== 'equips';
     omple(eines, tipus, h('div.filtres', filtres), h('div.accions', null,
@@ -200,8 +239,9 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
         ...anteriors.slice(0, 6).map(x => ({ ico: v.compara === x.id ? 'fet' : 'historia', text: x.titol || 'Sense títol', peu: dataCurta(x.creat), fes: () => { v.compara = v.compara === x.id ? null : x.id; v.signe = 'pos'; tot(); } })),
         v.compara ? { ico: 'tanca', text: 'Deixa de comparar', fes: () => { v.compara = null; tot(); } } : null
       ]) : null,
+      potTriar ? botoIcona('Tria quines preguntes hi compten', 'tria', triaPreguntes, v.tretes.length ? 'actiu' : '', { 'data-f': 'tria' }) : null,
       botoIcona(v.noms ? 'Amaga els noms' : 'Mostra els noms', v.noms ? 'veu' : 'amaga', () => { v.noms = !v.noms; tot(false); }, v.noms ? '' : 'actiu', { 'data-f': 'noms' }),
-      botoIcona('Com es llegeix', 'ajuda', () => comEsLlegeix(hiHaNeg)),
+      botoIcona('Com es llegeix', 'ajuda', () => comEsLlegeix(hiHaNeg, potTriar)),
       menu(exporta, [
         potImatge ? { ico: 'copia', text: 'Copia la imatge', peu: 'Per enganxar-la en un document', fes: () => copiaImatge(dades()) } : null,
         potImatge ? { ico: 'imatge', text: 'Imatge PNG', fes: () => baixaImatge(dades(), 'png') } : null,
@@ -224,6 +264,8 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
     const l = Object.keys(AMBITS).filter(a => f[a] && (v.ambit === 'tot' || v.ambit === a));
     return h('span.vincle', { role: 'img', 'aria-label': l.map(a => `${AMBITS[a].per}${R[a].preguntes.pos.length > 1 ? `, ${f[a]} de ${R[a].preguntes.pos.length} preguntes` : ''}`).join('; ') }, l.map(a => Array.from({ length: f[a] }, () => h(`i.${a}`))));
   };
+  /* Si el docent ha deixat preguntes fora del recompte, es diu sempre: a la lectura i a cada fitxa. */
+  const avisTria = () => (v.tretes.length ? h('p.fiable.alt', null, icona('tria', 17), h('span', `Hi ${textCompten([nCompten, dibuixen.length])}. `, h('button.enllac', { type: 'button', onclick: () => posaTretes([]) }, 'Compta-les totes'))) : null);
   const total = (i, j, sentit) => { const f = forca(R, i, j, sentit); return (v.ambit === 'amistat' ? 0 : f.academic) + (v.ambit === 'academic' ? 0 : f.amistat); };
 
   const pintaLectura = () => {
@@ -237,12 +279,13 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
         xifra(`${res.participacio.fets}/${res.participacio.total}`, 'han respost'),
         xifra(`${res.correspostes.pct} %`, 'eleccions mútues', 'De totes les eleccions, quantes són mútues'),
         xifra(nGrups, nGrups === 1 ? 'grup' : 'grups', 'Grups que surten sols de les eleccions')),
+      avisTria(),
       fiabilitat(res).map(a => h(`p.fiable${a.nivell === 'alt' ? '.alt' : ''}`, icona(a.nivell === 'alt' ? 'alerta' : 'info', 17), h('span', a.text, a.falten && !soc.exemple ? [' ', h('a', { href: `#/recull/${soc.id}` }, a.falten === 1 ? 'Recull-la' : 'Recull-les')] : null))),
       c ? pintaCanvis(c) : null,
       h('div.punts', punts.map(p => {
         const d = h('details.punt', { name: 'lectura', class: p.clau },
           h('summary', null, h('span.punt-ico', icona(ICONES_PUNT[p.clau], 18)), h('span.punt-titol', p.titol), h('span.punt-n', p.parelles ? p.parelles.length : p.grups ? p.grups.length : p.qui.length), icona('avall', 16)),
-          p.parelles ? h('div.parelles', p.parelles.map(([a, b]) => h('div.quins', null, persona(a), icona('trencat', 15), persona(b))))
+          p.parelles ? h('div.parelles', p.parelles.map(([a, b]) => h('div.quins', null, persona(a), icona(p.sentit ? 'endavant' : 'trencat', 15), persona(b))))
             : p.grups ? p.grups.map(g => llistaPersones(grups().grups[g].membres)) : llistaPersones(p.qui, p.rang),
           h('p', p.text),
           h('p.fes', icona('idea', 17), h('span', p.accio)));
@@ -264,7 +307,7 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
     return h('details.punt', { name: 'lectura' },
       h('summary', null, h('span.punt-ico', icona('xat', 18)), h('span.punt-titol', q.text), h('span.punt-n', qui.length), icona('avall', 16)),
       qui.length ? h('div.quins', qui.map(i => persona(i, rebudes[i]))) : null,
-      h('p', qui.length ? `${qui.length === 1 ? 'Hi surt' : 'Hi surten'} més vegades del que passaria per atzar. No compta al dibuix.` : 'Ningú no hi surt més vegades del que passaria per atzar.'),
+      h('p', qui.length ? `${qui.length === 1 ? 'Hi surt' : 'Hi surten'} més vegades del que passaria per atzar. No compta al dibuix.` : 'Ningú no hi destaca: caldria sortir-hi tres vegades com a mínim, i més del que passaria per atzar.'),
       oblidats.length ? h('p.fes', icona('idea', 17), h('span', h('strong', { translate: 'no' }, oblidats.map(nom).join(', ')), oblidats.length === 1 ? ' no rep cap elecció, però aquí sí que hi pensen: és una bona porta d’entrada al grup.' : ' no reben cap elecció, però aquí sí que hi pensen: és una bona porta d’entrada al grup.')) : null);
   };
 
@@ -280,7 +323,7 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
     return h('section.canvis', null, titol,
       h('p', `Eleccions mútues: abans, ${abans} %; ara, ${ara} %.`),
       tothom ? null : h('p.fiable', icona('info', 17), h('span', `Només es comparen les respostes de les ${comuns} persones que han contestat totes dues vegades.`)),
-      firma(vell) === firma(soc) ? null : h('p.fiable', icona('info', 17), h('span', 'Les preguntes no són les mateixes: compara-ho amb prudència.')),
+      firma(vell) === firma(foto) ? null : h('p.fiable', icona('info', 17), h('span', 'Les preguntes no són les mateixes: compara-ho amb prudència.')),
       fila(entren.length === 1 ? 'Abans ningú no l’havia triat; ara, sí' : 'Abans ningú no els havia triat; ara, sí', entren),
       fila(surten.length === 1 ? 'Ara ningú no l’ha triat' : 'Ara ningú no els ha triat', surten),
       fila(amunt.length === 1 ? 'Guanya eleccions' : 'Guanyen eleccions', amunt, x => `+${x.dif}`),
@@ -312,6 +355,7 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
         ambDos ? xifra(R.academic.persones[i].rebudes, 'l’han triat per treballar', '.academic') : xifra(p.rebudes, v.ambit === 'tot' ? 'l’han triat' : `l’han triat ${AMBITS[v.ambit].per}`, v.ambit === 'tot' ? '' : `.${v.ambit}`),
         ambDos ? xifra(R.amistat.persones[i].rebudes, 'l’han triat per amistat', '.amistat') : null,
         res.hiHaNeg ? xifra(p.rebuigs, p.rebuigs === 1 ? 'l’evita' : 'l’eviten', '.rebuig') : null),
+      avisTria(),
       blocTriats('Es trien mútuament', p.mutues, 'mutua'),
       blocTriats('L’han triat', triaren, 'rebuda'),
       blocTriats('Ha triat', haTriat, 'feta'),
@@ -320,7 +364,9 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
       esmentat.length ? h('section', null, h('h3', 'Fora del dibuix'), h('ul.esments', esmentat.map(e => h('li', null, h('span', e.q.text), h('strong', e.rebudes[i]))))) : null,
       bones.length || vigila.length ? h('section.consell', null, h('h3', icona('idea', 17), 'Per seure o fer equip'),
         bones.length ? h('p', 'Millor a prop: ', h('strong', { translate: 'no' }, bones.slice(0, 3).map(x => nom(x.j)).join(', ')), '.') : null,
-        vigila.length ? h('p', 'Millor lluny: ', h('strong', { translate: 'no' }, vigila.slice(0, vigila.length > 5 ? 4 : 5).map(x => nom(x.j)).join(', ')), vigila.length > 5 ? ` i ${vigila.length - 4} més.` : '.') : null) : null,
+        vigila.length ? h('p', 'Millor lluny: ', h('strong', { translate: 'no' }, vigila.slice(0, vigila.length > 5 ? 4 : 5).map(x => nom(x.j)).join(', ')), vigila.length > 5 ? ` i ${vigila.length - 4} més.` : '.') : null,
+        /* Un consell que ve d'un rebuig que ara no es veu a la fitxa s'ha d'explicar. */
+        vigila.some(x => !res.neg.m[i][x.j] && !res.neg.m[x.j][i]) ? h('p.nota', 'Aquí hi compten tots els rebuigs, també els que ara no es veuen.') : null) : null,
       resp ? h('details.respostes', null, h('summary', 'Què ha respost', icona('avall', 16)), h('ol', preguntes.map(q => h('li', null, h('span', q.text), h('strong', { translate: 'no' }, (resp.tries[q.id] || []).map(id => nom(R.tot.index.get(id))).join(', ') || 'En blanc'))))) : null));
   };
 

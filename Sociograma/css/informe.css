@@ -22,8 +22,10 @@
   .informe figure > svg { display: block; width: 100%; height: auto; }
   .informe figure .ll { margin-top: 2mm; }
   .informe .fiable { display: block; padding: 0; margin-top: 2mm; font-size: 9.5pt; }
-  .informe .punt { break-inside: avoid; margin-bottom: 5mm; }
-  .informe .punt p { margin: 0; font-size: 10.5pt; text-align: justify; }
+  .informe .punt { display: grid; grid-template-columns: 45mm 1fr; gap: 5mm; break-inside: avoid; margin: 0; padding: 1.8mm 0; border-radius: 0; border-top: .2mm solid var(--vora); }
+  .informe .punt h3 { margin: 0; text-align: left; }
+  .informe .punt > div { margin: 0; }
+  .informe .punt p { margin: 0; font-size: 10pt; line-height: 1.36; text-align: justify; }
   .informe .punt .qui { font-weight: 700; text-align: left; margin-bottom: .8mm; }
   .informe .punt em { font-style: normal; color: var(--tinta2); }
   .informe table { width: 100%; border-collapse: collapse; font-size: 10pt; }

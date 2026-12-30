@@ -55,6 +55,7 @@ img { display: block; }
 .boto.nu:hover { color: var(--tinta); }
 .boto.enllac { min-height: 32px; padding: 0 4px; margin-left: -4px; font-size: 15px; text-decoration: underline; text-decoration-color: var(--lila2); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .boto.enllac:hover { text-decoration-color: currentColor; }
+button.enllac:not(.boto) { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .boto.perill { background: var(--rebuig); color: #fff; }
 .rodo { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--lila); transition: background .15s; }
 .rodo:hover:not(:disabled) { background: var(--lila2); }

@@ -6,24 +6,26 @@ const q = (ambit, signe, max, text) => ({ ambit, signe, max, text });
 
 export const PLANTILLES = [
   {
-    clau: 'basica', nom: 'Bàsica', resum: 'Dues preguntes amables: n’hi ha prou per fer equips i veure qui no rep cap elecció.',
+    clau: 'basica', nom: 'Bàsica', resum: 'Dues preguntes amables, per a una passada ràpida.',
     preguntes: [
       q('academic', 1, 3, 'Amb qui t’agradaria fer un treball en grup?'),
       q('amistat', 1, 3, 'Amb qui t’agrada passar l’estona al pati?')
     ]
   },
   {
-    clau: 'completa', nom: 'Completa', resum: 'La que diu més coses: distingeix qui no rep cap elecció de qui rep rebuigs.',
+    clau: 'completa', nom: 'Completa', resum: 'La recomanada: dues preguntes de cada àmbit i les negatives, que distingeixen qui no rep cap elecció de qui rep rebuigs.',
     preguntes: [
       q('academic', 1, 3, 'Amb qui t’agradaria fer un treball en grup?'),
       q('amistat', 1, 3, 'Amb qui t’agrada passar l’estona al pati?'),
+      q('academic', 1, 3, 'A qui demanes ajuda quan no entens una cosa?'),
+      q('amistat', 1, 3, 'Amb qui t’agradaria seure a l’autocar?'),
       q('academic', -1, 3, 'Amb qui et costa més treballar?'),
       q('amistat', -1, 3, 'Amb qui et costa més entendre’t?'),
       q('fora', 1, 3, 'Qui ajuda els altres quan ho necessiten?')
     ]
   },
   {
-    clau: 'situacions', nom: 'Situacions', resum: 'Tres tries, després dues i després una. Com més coincideixen dues persones, més gruixuda és la línia.',
+    clau: 'situacions', nom: 'Situacions', resum: 'Tres tries, després dues i després una. Com més vegades es trien dues persones, més gruixuda és la línia.',
     preguntes: [
       q('amistat', 1, 3, 'T’han regalat entrades per a un parc d’atraccions. A qui hi convidaries?'),
       q('academic', 1, 3, 'La classe participa en un concurs de coneixements amb un gran premi. Amb qui faries equip?'),
@@ -69,34 +71,34 @@ export const TIPUS_PREGUNTA = [
 
 export const preguntesDe = (clau) => PLANTILLES.find(p => p.clau === clau).preguntes.map(x => novaPregunta(x));
 
-/* Nom: treball + | amistat + | treball − | amistat − | qui ajuda els altres */
+/* Nom: treball en grup | pati | demanar ajuda | autocar | treball − | amistat − | qui ajuda els altres */
 const EXEMPLE = `
-Abril: Carla Emma Martina | Carla Emma Martina | Hugo Joel | Hugo | Martina Fatou Jana
-Adam: Omar Nil Ismael | Omar Ismael Joel | Leo | Gerard | Omar Nil Vera
-Aina: Jana Dídac Bruna | Jana Bruna Ona | Hugo Joel | | Jana Fatou Dídac
-Biel: Dídac Aina Nil | Bruna Nil Pol | Hugo | Adam | Dídac Jana Vera
-Bruna: Aina Inés Jana | Aina Jana Biel | Adam | Hugo | Jana Aina Fatou
-Carla: Abril Martina Emma | Abril Emma Martina | Hugo | Adam | Martina Abril Jana
-Dídac: Inés Aina Jana | Biel Inés | Hugo Joel | Adam | Fatou Jana Vera
-Emma: Abril Carla Martina | Abril Martina Carla | Joel Hugo | Hugo | Martina Carla Abril
-Fatou: Salma Lin Ona | Salma Ona Lin | Hugo | Adam | Salma Vera Jana
-Gerard: Pol Nil Leo | Leo Pol Nil | Hugo Adam | Adam Hugo | Nil Pol
-Hugo: Adam Joel Omar | Adam Joel | Dídac | Gerard | Omar Fatou
-Inés: Dídac Jana Aina | Dídac Ona | Joel Adam | Hugo | Dídac Aina Vera
+Abril: Carla Emma Martina | Carla Emma Martina | Martina Carla | Carla Emma | Hugo Joel | Hugo | Martina Fatou Jana
+Adam: Omar Nil Ismael | Omar Ismael Joel | Nil Omar | Omar Joel Ismael | Leo | Gerard | Omar Nil Vera
+Aina: Jana Dídac Bruna | Jana Bruna Ona | Dídac Jana | Jana Bruna | Hugo Joel | | Jana Fatou Dídac
+Biel: Dídac Aina Nil | Bruna Nil Pol | Dídac Nil | Nil Bruna | Hugo | Adam | Dídac Jana Vera
+Bruna: Aina Biel Jana | Aina Jana Biel | Aina Dídac | Aina Biel | Adam | Hugo | Jana Aina Fatou
+Carla: Abril Martina Emma | Abril Emma Martina | Martina Abril | Abril Emma | Hugo | Adam | Martina Abril Jana
+Dídac: Inés Aina Jana | Biel Inés | Aina Jana | Inés Biel | Hugo Joel | Adam | Fatou Jana Vera
+Emma: Abril Carla Martina | Abril Martina Carla | Martina Abril | Abril Carla | Joel Hugo | Hugo | Martina Carla Abril
+Fatou: Salma Lin Ona | Salma Ona Lin | Ona Lin | Salma Lin | Hugo | Adam | Salma Vera Jana
+Gerard: Pol Nil Leo | Leo Pol Nil | Nil Pol | Leo Pol | Hugo Adam | Adam Hugo | Nil Pol
+Hugo: Adam Joel Omar | Adam Joel | Omar Adam | Joel Adam | Dídac | Gerard | Omar Fatou
+Inés: Dídac Jana Aina | Dídac Ona | Dídac Aina | Dídac | Joel Adam | Hugo | Dídac Aina Vera
 Ismael: -
-Jana: Aina Dídac Laia | Laia Aina Bruna | Joel | Adam | Fatou Aina Laia
-Joel: Adam Nil Omar | Adam Omar Hugo | | Gerard | Omar Adam
-Laia: Jana Aina Martina | Martina Jana Ona | Hugo | | Jana Martina Vera
-Leo: Gerard Pol Nil | Gerard Pol Joel | | Adam Hugo | Nil Biel
-Lin: Dídac Salma Fatou | Salma Fatou | | | Fatou Salma Dídac
-Martina: Carla Abril Emma | Emma Abril Laia | Hugo | Adam Hugo | Fatou Carla Emma
-Nil: Pol Adam Gerard | Adam Pol Leo | Hugo | | Biel Pol
-Omar: Adam Ismael Nil | Adam Joel Ismael | Hugo | | Nil Fatou
-Ona: Aina Fatou Dídac | Salma Fatou Laia | Hugo | | Fatou Salma Lin
-Pol: Nil Gerard Leo | Nil Leo Gerard | Hugo | Adam | Nil Inés
-Salma: Fatou Lin Dídac | Fatou Lin Ona | Adam Hugo | Hugo | Fatou Ona Lin
-Sergi: Dídac Biel | Biel Nil | Hugo | | Dídac Vera
-Vera: Laia Aina Dídac | Laia Ona | | | Jana Ona Laia
+Jana: Aina Dídac Laia | Laia Aina Bruna | Dídac Aina | Laia Aina | Joel | Adam | Fatou Aina Laia
+Joel: Adam Nil Omar | Adam Omar Hugo | Nil Adam | Adam Omar | | Gerard | Omar Adam
+Laia: Jana Aina Martina | Martina Jana Ona | Jana Aina | Martina Jana | Hugo | | Jana Martina Vera
+Leo: Gerard Pol Nil | Gerard Pol Joel | Nil Pol | Gerard | | Adam Hugo | Nil Biel
+Lin: Dídac Salma Fatou | Salma Fatou | Dídac Fatou | Salma Fatou | | | Fatou Salma Dídac
+Martina: Carla Abril Emma | Emma Abril Laia | Emma Carla | Abril Carla Laia | Hugo | Adam Hugo | Fatou Carla Emma
+Nil: Pol Adam Gerard | Adam Pol Leo | Dídac Pol | Pol Adam | Hugo | | Biel Pol
+Omar: Adam Ismael Nil | Adam Joel Ismael | Nil Adam | Adam Joel | Hugo | | Nil Fatou
+Ona: Aina Fatou Dídac | Salma Fatou Laia | Dídac Aina | Fatou Salma | Hugo | | Fatou Salma Lin
+Pol: Nil Gerard Leo | Nil Leo Gerard | Nil Gerard | Leo Nil | Hugo | Adam | Nil Inés
+Salma: Fatou Lin Dídac | Fatou Lin Ona | Dídac Fatou | Fatou Lin | Adam Hugo | Hugo | Fatou Ona Lin
+Sergi: Dídac Biel | Biel Nil | Dídac | Biel Nil | Hugo | | Dídac Vera
+Vera: Laia Aina Dídac | Laia Ona | Aina Dídac | Laia Ona | | | Jana Ona Laia
 `;
 
 /* Classe petita per explicar què s'hi veu: amb una sola pregunta hi surten tots els casos. */
@@ -136,7 +138,7 @@ function munta(text, preguntes, dades, clau = () => creaId('a')) {
 }
 
 /* Quan canvia l'exemple, puja el número: qui ja el tenia desat veurà el nou. */
-export const EXEMPLE_ACTUAL = 2;
+export const EXEMPLE_ACTUAL = 3;
 export const creaExemple = () => munta(EXEMPLE, preguntesDe('completa'), { titol: 'Classe d’exemple', exemple: EXEMPLE_ACTUAL });
 
 /* L'exemple d'una versió anterior només es pot substituir si és tal com va sortir: si algú hi ha posat

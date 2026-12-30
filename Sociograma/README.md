@@ -28,7 +28,7 @@ Cada pregunta es pot editar i té tres ajustos: **acadèmica, d'amistat o fora d
 | **Negativa** (opcional) | Distingir qui no rep eleccions de qui rep rebuigs i saber qui no convé ajuntar. No diu per què. |
 | **Fora del dibuix** | Veure com és cadascú segons la classe («Qui ajuda els altres quan ho necessiten?»). No fa línies ni grups: surt a part, i sovint destaca qualitats de gent amb poques eleccions. |
 
-Hi ha quatre qüestionaris de partida: **Bàsica**, **Completa**, **Situacions** (cada vegada es poden triar menys persones: tres, dues i una) i **Colònies**. Quan ja hi ha respostes encara es poden corregir els textos i el tipus, però per canviar les preguntes l'app en fa un de nou: així no es barregen respostes a preguntes diferents.
+Hi ha quatre qüestionaris de partida: **Completa** (la recomanada, amb dues preguntes per àmbit), **Bàsica** (només dues preguntes, per a una passada ràpida), **Situacions** (cada vegada es poden triar menys persones: tres, dues i una) i **Colònies**. Si només hi ha una pregunta d'un àmbit, l'app proposa afegir-n'hi una segona. Quan ja hi ha respostes encara es poden corregir els textos i el tipus, però per canviar les preguntes l'app en fa un de nou: així no es barregen respostes a preguntes diferents.
 
 ![Preparació de la classe i de les preguntes](docs/images/preparacio-1366x768.png)
 
@@ -60,10 +60,12 @@ Les tres maneres es poden barrejar en un mateix sociograma i cap resposta no en 
 | **Diana** | Qui rep més eleccions, al centre, i a qui no ha triat ningú, fora. Cada anella diu quantes eleccions hi corresponen. |
 | **Grups** | Quins grups es formen sols, quins són tancats, qui fa de pont i qui queda a fora. |
 | **Mapa** | Qui és triat per treballar, per amistat o per a tot; i eleccions davant de rebuigs. |
-| **Matriu** | Qui ha triat o evita qui, casella per casella. |
-| **Equips** | Una proposta que evita els rebuigs, procura que tothom tingui algú que ha triat i barreja els grups. Es pot fer amb totes les eleccions, només amb les de treball o només amb les d'amistat; els rebuigs hi compten sempre. Avisa si algú queda sense ningú que hagi triat o amb un rebuig, i es retoca tocant dues persones. |
+| **Matriu** | Qui ha triat o evita qui, casella per casella. S'ordena per grups, pel nom o de més a menys eleccions. |
+| **Equips** | Una proposta que evita els rebuigs, procura que tothom tingui algú que ha triat i barreja els grups. Es tria quanta gent hi ha a cada equip o quants equips es volen, de dues meitats a parelles. Es pot fer amb totes les eleccions, només amb les de treball o només amb les d'amistat; els rebuigs hi compten sempre. «Una altra proposta» en busca una de ben diferent que compleixi igual de bé els dos primers criteris, i es pot tornar a les d'abans amb els retocs que s'hi havien fet. Avisa si algú queda sense ningú que hagi triat o amb un rebuig, i es retoca tocant dues persones. |
 
-Blau vol dir «per treballar» i ambre «per amistat». Les línies gruixudes són eleccions mútues: totes dues persones s'han triat per al mateix. Si un àmbit té més d'una pregunta, com a «Situacions», la línia és més gruixuda com més vegades coincideixen. Cap elecció mútua no passa per sobre d'una tercera persona: la línia la volta. Tocant una persona se'n veu la fitxa: qui l'ha triat, a qui ha triat, en quantes preguntes (un punt per a cadascuna) i amb qui convé que segui.
+Blau vol dir «per treballar» i ambre «per amistat». Les línies gruixudes són eleccions mútues: totes dues persones s'han triat per al mateix. Si un àmbit té més d'una pregunta, com a «Situacions», la línia és més gruixuda com més vegades es trien: compta el nombre més baix dels dos, encara que no sigui a les mateixes preguntes. Cap elecció mútua no passa per sobre d'una tercera persona: la línia la volta. Tocant una persona se'n veu la fitxa: qui l'ha triat, a qui ha triat, en quantes preguntes (un punt per a cadascuna) i amb qui convé que segui.
+
+Al costat dels dibuixos hi ha **el que convé mirar primer**: a qui no ha triat ningú, qui rep una sola elecció, qui rep molts rebuigs, els grups tancats, qui fa de pont, els rebuigs mutus i qui tria algú que l'evita, sempre amb una pista per actuar. I si vols veure què diu una sola pregunta, o treure'n una que no s'ha entès bé, «Tria quines preguntes hi compten» ho recalcula tot sense tocar les respostes.
 
 ![Grups](docs/images/grups-1366x768.png)
 
@@ -73,7 +75,7 @@ Blau vol dir «per treballar» i ambre «per amistat». Les línies gruixudes s�
 
 ![Proposta d'equips](docs/images/equips-1366x768.png)
 
-**Per exportar:** imatge PNG o SVG, informe per imprimir o desar en PDF, full de càlcul (Excel o Google Sheets) i còpia completa per continuar en un altre ordinador. Els noms es poden amagar darrere de números abans d'exportar o projectar.
+**Per exportar:** imatge PNG o SVG, informe per imprimir o desar en PDF, full de càlcul (Excel o Google Sheets) i còpia completa per continuar en un altre ordinador. Els noms es poden substituir per números a les imatges, els informes, els fulls de càlcul i la projecció. La còpia completa sempre conserva els noms i les respostes.
 
 **Per comparar:** «Torna'l a passar» repeteix el qüestionari amb la mateixa classe al cap d'uns mesos i mostra què ha canviat.
 
@@ -95,10 +97,12 @@ El llindar es calcula per a cada classe, com recomanen Muñoz Tinoco i altres (2
 
 | L'app diu | Criteri |
 |---|---|
-| Rep moltes eleccions | Més eleccions que per atzar i rebuigs que no superen la mitjana. |
-| Rep molts rebuigs | Més rebuigs que per atzar i eleccions que no superen la mitjana. |
+| Rep moltes eleccions | Més eleccions que per atzar, de tres persones o més, i rebuigs que no superen la mitjana. |
+| Rep molts rebuigs | Més rebuigs que per atzar, de tres persones o més, i eleccions que no superen la mitjana. |
 | Força eleccions i força rebuigs | Més eleccions o més rebuigs que per atzar, i l'altre valor també per sobre de la mitjana. |
-| Ningú no l'ha triat | Cap elecció. S'avisa si amb tan poques respostes podria ser casualitat. |
+| Ningú no l'ha triat | Cap elecció. S'avisa si amb tan poques eleccions podria ser casualitat. |
+| Rep una sola elecció | L'ha triat una sola persona, en una classe on se'n reben més de dues de mitjana. Si hi ha preguntes negatives, a més rep menys rebuigs que la mitjana. És una adaptació de García Bacete i Cillessen (2017), que ajunten els casos de zero i una elecció: separar-los i demanar més de dues eleccions de mitjana és cosa de l'app. |
+| Tria algú que l'evita | Ha triat una persona que, en una pregunta negativa, l'ha assenyalat. |
 | Elecció mútua | Totes dues persones es trien en el mateix àmbit: per treballar o per amistat. |
 | Fa de pont | Eleccions mútues dins del seu grup i també amb algú d'un altre. |
 | Grup tancat | De tres persones fins a un quart de la classe (o cinc), amb un 80 % o més de les eleccions que fa a dins i, de les que rep, com a màxim un 20 % de fora. |
@@ -108,7 +112,9 @@ Els grups es detecten per modularitat: una relació mútua hi pesa 3 i una d'una
 
 **Quantes persones cal deixar triar.** Unes tres per àmbit, en una pregunta o repartides en unes quantes. Amb una de sola, en una classe de 26 unes nou persones es quedarien a zero encara que tothom triés a l'atzar; amb tres, una. Per això a «Situacions» compten totes les respostes, i no només l'última.
 
-**Les preguntes fora del dibuix** es compten igual (més mencions que per atzar), però no intervenen en cap altre càlcul: ni en les posicions, ni en els grups, ni en els equips.
+**Quantes preguntes cal fer.** Dues o més per àmbit. En 77 classes de sisè curs, Babcock i altres (2014) van trobar que una sola pregunta amb un nombre limitat d'eleccions sovint no és prou fiable, i que ajuntar-ne unes quantes dona un resultat bastant més estable.
+
+**Les preguntes fora del dibuix** es compten igual (tres mencions o més, i més que per atzar), però no intervenen en cap altre càlcul: ni en les posicions, ni en els grups, ni en els equips.
 
 **Què no diu un sociograma.** No explica el perquè, descriu un moment concret i no diagnostica res. Si ha respost menys del 70 % de la classe, l'app ho avisa. Les pistes són propostes generals que cal contrastar amb l'observació i amb l'equip docent.
 
@@ -116,8 +122,9 @@ Els grups es detecten per modularitat: una relació mútua hi pesa 3 i una d'una
 
 - Martínez-Olmo, F. (2021). *Apunts sobre el test sociomètric*. Universitat de Barcelona. <https://hdl.handle.net/2445/179447> (CC BY 4.0). Disseny del qüestionari, índexs i criteris per formar equips.
 - Muñoz Tinoco, V., Moreno Rodríguez, M. C. i Jiménez Lagares, I. (2008). Las tipologías de estatus sociométrico durante la adolescencia: contraste de distintas técnicas y fórmulas para su cálculo. *Psicothema*, 20(4), 665-671. <http://www.redalyc.org/articulo.oa?id=72720424>. Criteris de classificació, amb 1.009 alumnes de 4t d'ESO.
-- García Bacete, F. J. i Cillessen, A. H. N. (2017). An adjusted probability method for the identification of sociometric status in classrooms. *Frontiers in Psychology*, 8, 1836. <https://doi.org/10.3389/fpsyg.2017.01836>. Compara tres mètodes amb 569 alumnes de primària: el que calcula els llindars per a cada classe, com fa l'app, dona les classificacions més vàlides.
+- García Bacete, F. J. i Cillessen, A. H. N. (2017). An adjusted probability method for the identification of sociometric status in classrooms. *Frontiers in Psychology*, 8, 1836. <https://doi.org/10.3389/fpsyg.2017.01836>. Compara tres mètodes amb 569 alumnes de primària i aporta proves de la validesa del de García Bacete, que també ajusta els llindars a cada classe. El càlcul de l'app s'hi assembla, però no és el mateix.
 - Newcomb, A. F. i Bukowski, W. M. (1983), citat a l'article anterior. Mètode probabilístic.
+- Babcock, B., Marks, P. E. L., Crick, N. R. i Cillessen, A. H. N. (2014). Limited nomination reliability using single- and multiple-item measures. *Social Development*, 23(3), 518-536. <https://doi.org/10.1111/sode.12056>. Una pregunta o més d'una per àmbit (només se n'ha consultat el resum).
 - Collell, J. i Escudé, C. (2006). *CESC. Conducta i experiències socials a classe*, a la pàgina de [sociogrames de Convivèxit](https://www.caib.es/sites/convivexit/ca/sociogrames/). Preguntes sobre com és cadascú segons la classe i acabar en positiu. Si el que preocupa és l'assetjament, és l'eina indicada, i no aquesta app.
 - Agència de Salut Pública de Barcelona, [*El sociograma*](https://www.aspb.cat/wp-content/uploads/2016/07/Parlem_ne-Sociograma.pdf), material de suport de «Parlem-ne; no et tallis!». Finalitat, rols i confidencialitat.
 - Xue, M. i altres, [*Target Netgrams*](https://hconhisway.github.io/publication/Target%20Netgrams.pdf): com dibuixar amb ordinador el sociograma de diana de Northway (1940).

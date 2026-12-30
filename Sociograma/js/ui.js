@@ -33,12 +33,14 @@ function posa(el, fills) {
 
 export const omple = (el, ...fills) => { el.replaceChildren(); posa(el, fills); return el; };
 
-/* Torna a pintar una zona sense que qui va amb el teclat perdi on era. */
+/* Torna a pintar una zona sense que qui va amb el teclat perdi on era. Si el botó s'ha apagat, passa al del costat. */
 export function conserva(zona, fes) {
   const clau = (el) => el.dataset.f || (el.dataset.v && `${el.parentElement.getAttribute('aria-label')}|${el.dataset.v}`) || (el.dataset.i && `i${el.dataset.i}`);
   const abans = zona.contains(document.activeElement) ? clau(document.activeElement) : null;
   fes();
-  if (abans) [...zona.querySelectorAll('[data-f], [data-v], [data-i][tabindex]')].find(el => clau(el) === abans)?.focus({ preventScroll: true });
+  if (!abans) return;
+  const el = [...zona.querySelectorAll('[data-f], [data-v], [data-i][tabindex]')].find(x => clau(x) === abans);
+  (el?.disabled ? el.parentElement.querySelector('button:enabled') : el)?.focus({ preventScroll: true });
 }
 
 /* Les icones que indiquen avançar van després del text. */
@@ -74,6 +76,8 @@ export function opcions(etiqueta, llista, valor, canvia, classe = '') {
     seg.click();
   });
   tria(valor);
+  /* Si no n'hi ha cap de triada, també s'hi ha de poder arribar amb el teclat. */
+  if (![...grup.children].some(b => b.tabIndex === 0) && grup.firstChild) grup.firstChild.tabIndex = 0;
   return grup;
 }
 
@@ -183,7 +187,7 @@ export function baixa(blob, nom) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-export const nomFitxer = (text) => (text || 'Sociograma').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+export const nomFitxer = (text) => (text || 'Sociograma').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(.{60}).*$/u, '$1');
 
 export const dataCurta = (iso) => new Intl.DateTimeFormat('ca', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
 

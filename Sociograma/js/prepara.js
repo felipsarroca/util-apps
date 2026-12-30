@@ -2,10 +2,12 @@
 /* Pas 1: la classe i les preguntes. */
 import { h, omple, boto, botoIcona, opcions, dialeg, confirma, avis } from './ui.js';
 import { icona } from './icones.js';
-import { creaId, netejaLlista, semblaAmbCognoms, escurcaNoms, nomsRepetits, novaPregunta, treuAlumne, treuPregunta, potenciaQuestionari, esPositiva, nomAmbit, AMBITS, FORA, SENSE_LIMIT, MAX_ALUMNES } from './domini.js';
-import { PLANTILLES, preguntesDe } from './plantilles.js';
+import { creaId, netejaLlista, retalla, semblaAmbCognoms, escurcaNoms, nomsRepetits, novaPregunta, treuAlumne, treuPregunta, potenciaQuestionari, esPositiva, nomAmbit, AMBITS, FORA, SENSE_LIMIT, MAX_ALUMNES } from './domini.js';
+import { PLANTILLES, TIPUS_PREGUNTA, preguntesDe } from './plantilles.js';
 import { questionari } from './alumne.js';
 import { quinesPreguntes } from './guia.js';
+
+const MAX_PREGUNTES = 12;
 
 /* Què falta abans de passar-lo. Retorna null si tot és a punt. */
 export function queFalta(soc) {
@@ -54,7 +56,7 @@ export function prepara(arrel, soc, { desa, va, repeteix, escoltaSala }) {
       if (tria === 'curts') noms = curts;
     }
     const lloc = MAX_ALUMNES - soc.alumnes.length;
-    noms.slice(0, lloc).forEach(nom => soc.alumnes.push({ id: creaId('a'), nom: nom.slice(0, 40) }));
+    noms.slice(0, lloc).forEach(nom => soc.alumnes.push({ id: creaId('a'), nom: retalla(nom, 40) }));
     if (noms.length > lloc) avis(`Hi caben ${MAX_ALUMNES} persones: ${noms.length - lloc === 1 ? 'l’última no s’hi ha afegit' : `les ${noms.length - lloc} últimes no s’hi han afegit`}.`, 'alerta');
     canvia();
     pintaClasse();
@@ -167,10 +169,12 @@ export function prepara(arrel, soc, { desa, va, repeteix, escoltaSala }) {
       const pot = potenciaQuestionari(soc.preguntes, soc.alumnes.length);
       const curts = Object.entries(pot).filter(([, x]) => x.hiEs && !x.prou);
       const nomesUn = Object.values(pot).filter(x => x.hiEs).length === 1;
-      omple(potencia, icona('idea', 17), h('span', curts.length ? `${curts.map(([a]) => AMBITS[a].nom).join(' i ')}: amb menys de tres eleccions per persona costa saber si algú queda fora de debò.`
-        : soc.preguntes.at(-1)?.signe === -1 ? 'Val més acabar amb una pregunta amable: posa la negativa més amunt.'
-          : nomesUn && !igualAPlantilla() ? 'Amb una pregunta de cada àmbit podràs comparar amb qui treballen i amb qui fan amistat.'
-            : 'Escriu situacions reals i properes. Les negatives són opcionals.'));
+      const consell = curts.length ? `${curts.map(([a]) => AMBITS[a].nom).join(' i ')}: amb menys de tres eleccions per persona costa saber si algú queda fora de debò. `
+        : soc.preguntes.at(-1)?.signe === -1 ? 'Val més acabar amb una pregunta amable: posa la negativa més amunt. '
+          : nomesUn && !igualAPlantilla() ? 'Amb una pregunta de cada àmbit podràs comparar amb qui treballen i amb qui fan amistat. ' : '';
+      const falten = segones();
+      omple(potencia, icona('idea', 17), h('span', consell, falten.length ? ['Amb dues preguntes per àmbit, el resultat és més estable. ', h('button.enllac', { type: 'button', onclick: afegeixSegones }, falten.length === 1 ? 'Afegeix-la' : 'Afegeix-les')]
+        : consell ? null : 'Escriu situacions reals i properes. Les negatives són opcionals.'));
     };
     const quantes = h('span');
     const avisRespostes = h('div.avis-respostes', null, icona('pany', 18), quantes, boto('Fes-ne un de nou', '', repeteix, 'suau petit'));
@@ -189,7 +193,7 @@ export function prepara(arrel, soc, { desa, va, repeteix, escoltaSala }) {
       avisRespostes.hidden = !n;
       quantes.textContent = `Ja hi ha ${n} ${n === 1 ? 'resposta' : 'respostes'}: encara pots corregir els textos i el tipus. Per canviar les preguntes, fes-ne un de nou.`;
       [...plantilles.children, ...files.querySelectorAll('.maxim select')].forEach(el => { el.disabled = n > 0; });
-      afegeix.disabled = n > 0 || soc.preguntes.length >= 12;
+      afegeix.disabled = n > 0 || soc.preguntes.length >= MAX_PREGUNTES;
     };
     omple(preguntes,
       h('div.tauler-cap', null,
@@ -203,15 +207,35 @@ export function prepara(arrel, soc, { desa, va, repeteix, escoltaSala }) {
 
   /* Les noves van al costat de les del mateix tipus: primer les positives, després les negatives i, al final, les de fora del dibuix. */
   const laDe = ({ ambit, signe }, text) => soc.preguntes.find(q => q.ambit === ambit && q.signe === signe && q.text.trim() === text);
+  const insereix = ({ ambit, signe }, text) => {
+    const torn = (q) => (q.ambit === FORA ? 2 : q.signe === -1 ? 1 : 0);
+    const q = novaPregunta({ text, ambit, signe });
+    soc.preguntes.splice(soc.preguntes.findLastIndex(x => torn(x) <= torn(q)) + 1, 0, q);
+    return q;
+  };
+  /* Una sola pregunta d'un àmbit: se'n proposa una altra, i es pot afegir amb un clic. Mai una que ja hi sigui. */
+  const segones = () => {
+    const pot = potenciaQuestionari(soc.preguntes, soc.alumnes.length);
+    const igual = (text) => soc.preguntes.some(q => q.text.trim().toLowerCase() === text.toLowerCase());
+    const falten = TIPUS_PREGUNTA.filter(t => t.signe === 1 && pot[t.ambit]?.quantes === 1).map(t => [t, t.exemples.find(text => !igual(text))]).filter(([, text]) => text);
+    return fets() || soc.preguntes.length + falten.length > MAX_PREGUNTES ? [] : falten;
+  };
+  const afegeixSegones = () => {
+    /* Es torna a mirar ara: des que es va proposar, el docent pot haver escrit justament aquesta. */
+    const [primera] = segones().map(([tipus, text]) => insereix(tipus, text));
+    if (!primera) return;
+    canvia(true);
+    pintaPreguntes();
+    preguntes.querySelectorAll('.llista-preguntes textarea')[soc.preguntes.indexOf(primera)].focus();
+  };
   const guia = () => quinesPreguntes({
     te: (tipus, text) => Boolean(laDe(tipus, text)),
     alterna: ({ ambit, signe }, text) => {
       if (fets()) { avis('Ja hi ha respostes: per canviar les preguntes, fes-ne un de nou.', 'alerta'); return; }
       const vella = laDe({ ambit, signe }, text);
-      const torn = (q) => (q.ambit === FORA ? 2 : q.signe === -1 ? 1 : 0);
       if (vella) treuPregunta(soc, vella.id);
-      else if (soc.preguntes.length >= 12) { avis('Hi caben 12 preguntes. Treu-ne alguna abans.', 'alerta'); return; }
-      else soc.preguntes.splice(soc.preguntes.findLastIndex(q => torn(q) <= torn({ ambit, signe })) + 1, 0, novaPregunta({ text, ambit, signe }));
+      else if (soc.preguntes.length >= MAX_PREGUNTES) { avis(`Hi caben ${MAX_PREGUNTES} preguntes. Treu-ne alguna abans.`, 'alerta'); return; }
+      else insereix({ ambit, signe }, text);
       canvia(true);
       pintaPreguntes();
     },

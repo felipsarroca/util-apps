@@ -10,7 +10,7 @@ import { Escena } from './grafic.js';
 import { salaOberta, tancaSala } from './recull.js';
 import { queEs } from './guia.js';
 
-export function logo(mida = 34) {
+export function logo(mida = 38) {
   const i = document.createElement('img');
   i.src = 'assets/favicon.svg';
   i.width = mida;

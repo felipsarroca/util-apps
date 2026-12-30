@@ -133,7 +133,7 @@ export function quinesPreguntes({ te, alterna, bloquejat }) {
     cos: h('ul.tipus-preguntes', TIPUS_PREGUNTA.map(targeta), h('li.pistes', null,
       h('h3', icona('idea', 18), 'Per encertar-les'),
       h('p', h('strong', 'Situacions properes: '), 'seure, un treball, el pati.'),
-      h('p', h('strong', 'Tres tries per àmbit, '), 'en una pregunta o repartides. Amb una de sola, més d’un terç de la classe es pot quedar a zero per casualitat.'),
-      h('p', h('strong', 'Negatives, només si et calen '), 'i mai l’última. Pregunta «amb qui et costa…», no «qui molesta…».')))
+      h('p', h('strong', 'Dues preguntes per àmbit, '), 'amb tres tries cadascuna: el resultat és més estable. Amb una sola tria, més d’un terç de la classe es pot quedar a zero per casualitat.'),
+      h('p', h('strong', 'Fes-ne de negatives només si et calen '), 'i acaba amb una de positiva. Pregunta «amb qui et costa…», no «qui molesta…».')))
   });
 }

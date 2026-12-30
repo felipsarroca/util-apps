@@ -54,7 +54,7 @@ function capcalera(soc, pas, desa) {
   };
   refresca();
   const el = h('header.cap', null,
-    h('a.marca', { href: '#', 'aria-label': 'Sociograma: inici' }, logo(30)), titol, passos,
+    h('a.marca', { href: '#', 'aria-label': 'Sociograma: inici' }, logo(34)), titol, passos,
     h('div.cap-dreta', null, senyal, menu(botoIcona('Més opcions', 'mesopcions', null, 'clar'), [
       { ico: 'torna', text: 'Torna’l a passar', peu: 'Mateixa classe, per veure què canvia', fes: async () => { const n = await repeteix(soc); if (n) va(`#/prepara/${n.id}`); } },
       { ico: 'desa', text: 'Desa’n una còpia', peu: 'Per obrir-la en un altre ordinador', fes: () => desaCopia(soc) },

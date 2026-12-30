@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* Imatge, full de càlcul i informe. Tot es genera al navegador. */
 import { h, omple, avis, baixa, nomFitxer, dataCurta } from './ui.js';
-import { AMBITS, FORA, NOMS_TIPUS, SENSE_LIMIT, nomAmbit, detectaGrups, lectura, esments, fiabilitat, perVeure, equipsActuals } from './domini.js';
+import { AMBITS, FORA, NOMS_TIPUS, SENSE_LIMIT, nomAmbit, detectaGrups, lectura, esments, fiabilitat, perVeure } from './domini.js';
 import { estatic, matriu, llegenda, s, C, TEXTOS_MAPA } from './grafic.js';
 import { llibre, E } from './xlsx.js';
 
@@ -30,6 +30,14 @@ async function estilFonts(text) {
   } catch { return ''; }
 }
 
+/* Si el docent ha deixat preguntes fora del recompte, les exportacions ho diuen. */
+export const textCompten = ([ara, totes]) => `${ara === 1 ? 'compta' : 'compten'} ${ara} de ${totes} preguntes`;
+/* Les de fora del dibuix no entren en aquest recompte: van a part. */
+const blocsPreguntes = (soc, compten) => (compten ? [
+  [`${compten[0] === 1 ? 'Pregunta que hi compta' : 'Preguntes que hi compten'} (${compten[0]} de ${compten[1]})`, soc.preguntes.filter(q => q.ambit !== FORA)],
+  [nomAmbit(FORA), soc.preguntes.filter(q => q.ambit === FORA)]
+].filter(([, l]) => l.length) : [['Preguntes', soc.preguntes]]);
+
 const subtitol = (soc, R, vista) => {
   const ambit = vista.ambit === 'tot' ? '' : AMBITS[vista.ambit].nom.toLowerCase();
   const que = vista.tipus !== 'mapa' ? ambit : vista.mapa === 'ambits' ? 'treball i amistat' : `eleccions i rebuigs${ambit ? ` (${ambit})` : ''}`;
@@ -37,6 +45,7 @@ const subtitol = (soc, R, vista) => {
     `${NOM_VISTA[vista.tipus]}${que ? `: ${que}` : ''}${vista.signe === 'neg' ? ' (rebuigs)' : ''}`,
     vista.canvis && vista.tipus !== 'matriu' ? `canvis des de «${vista.desDe}»` : null,
     `${R.tot.participacio.fets} de ${R.tot.participacio.total} respostes`,
+    vista.compten ? `hi ${textCompten(vista.compten)}` : null,
     dataCurta(soc.creat)
   ].filter(Boolean).join(' · ');
 };
@@ -98,7 +107,8 @@ export async function copiaImatge(d) {
 
 /* ---------- full de càlcul ---------- */
 
-export function llibreDe({ soc, R, grups, noms, vista }) {
+/* «equips»: els últims que s'han vist i de quines eleccions surten, que poden no ser les que es miren ara. */
+export function llibreDe({ soc, R, grups, noms, vista, equips }) {
   const T = R.tot;
   const nom = (i) => noms[i];
   const gent = perVeure(T, T.persones.map(p => p.i), vista.noms).map(i => T.persones[i]);
@@ -120,10 +130,12 @@ export function llibreDe({ soc, R, grups, noms, vista }) {
     [[soc.titol || 'Sociograma', E.titol]], [`${dataCurta(soc.creat)} · Document confidencial`], [],
     cap(['Índexs del grup', ...cols.map(c => c[0])]),
     ...files.map((t, k) => [t, ...cols.map(c => [c[1][k], E.centre])]), [],
-    cap(['Preguntes', 'Àmbit', 'Sentit', 'Respostes']),
-    ...soc.preguntes.map(q => [[q.text, E.ajust], nomAmbit(q.ambit), q.ambit === FORA ? '–' : q.signe === 1 ? 'Positiva' : 'Negativa', q.max === SENSE_LIMIT ? 'Sense límit' : `Fins a ${q.max}`]), [],
+    ...blocsPreguntes(soc, vista.compten).flatMap(([titol, l]) => [
+      cap([titol, 'Àmbit', 'Sentit', 'Respostes']),
+      ...l.map(q => [[q.text, E.ajust], nomAmbit(q.ambit), q.ambit === FORA ? '–' : q.signe === 1 ? 'Positiva' : 'Negativa', q.max === SENSE_LIMIT ? 'Sense límit' : `Fins a ${q.max}`]), []
+    ]),
     cap(['Què s’hi veu', '']),
-    ...lectura(soc, T, grups).map(p => [[p.titol, E.ajust], p.parelles ? p.parelles.map(([a, b]) => `${nom(a)} – ${nom(b)}`).join(', ') : p.grups ? p.grups.map(g => quins(grups.grups[g].membres)).join(' | ') : quins(p.qui, p.rang)]),
+    ...lectura(soc, T, grups).map(p => [[p.titol, E.ajust], p.parelles ? p.parelles.map(([a, b]) => `${nom(a)} ${p.sentit ? '→' : '–'} ${nom(b)}`).join(', ') : p.grups ? p.grups.map(g => quins(grups.grups[g].membres)).join(' | ') : quins(p.qui, p.rang)]),
     ...aPart.map(e => [[e.q.text, E.ajust], e.qui.map(i => `${nom(i)} (${e.rebudes[i]})`).join(', ') || 'Ningú no hi destaca'])
   ];
 
@@ -164,14 +176,14 @@ export function llibreDe({ soc, R, grups, noms, vista }) {
     })
   ];
   const amplesM = [16, ...T.persones.map(() => 4.6), 6];
-  const equips = equipsActuals(soc)?.map(e => perVeure(T, e.map(id => T.index.get(id)), vista.noms));
+  const gentDe = equips?.llista.map(e => perVeure(T, e.map(id => T.index.get(id)), vista.noms));
   return llibre([
     { nom: 'Resum', files: resum, amples: [52, 40, 14, 14] },
     { nom: 'Alumnat', files: alumnat, amples: [6, 18, 11, 11, 13, 12, 9, 9, ...(ambNeg ? [10, 8] : []), 26, 13, 46, ...aPart.map(() => 38)], fixa: 'C2' },
     { nom: 'Eleccions', files: taula(1), amples: amplesM, fixa: 'B2' },
     ...(ambNeg ? [{ nom: 'Rebuigs', files: taula(-1), amples: amplesM, fixa: 'B2' }] : []),
     { nom: 'Respostes', files: respostes, amples: [18, 16, ...soc.preguntes.map(() => 34)], fixa: 'B2' },
-    ...(equips ? [{ nom: 'Equips', files: [cap(equips.map((_, k) => `Equip ${k + 1}`)), ...Array.from({ length: Math.max(...equips.map(e => e.length)) }, (_, r) => equips.map(e => (e[r] === undefined ? '' : nom(e[r]))))], amples: equips.map(() => 18) }] : [])
+    ...(gentDe ? [{ nom: 'Equips', files: [cap(gentDe.map((_, k) => `Equip ${k + 1}`)), ...Array.from({ length: Math.max(...gentDe.map(e => e.length)) }, (_, r) => gentDe.map(e => (e[r] === undefined ? '' : nom(e[r])))), [], [equips.origen]], amples: gentDe.map(() => 18) }] : [])
   ]);
 }
 
@@ -182,48 +194,48 @@ export function baixaFull(d) {
 
 /* ---------- informe ---------- */
 
-export function informe({ soc, R, noms, vista: { noms: ambNoms } }) {
+export function informe({ soc, R, noms, vista: { noms: ambNoms, compten } }) {
   const T = R.tot;
   const grups = detectaGrups(T);
   const nom = (i) => noms[i];
   const quins = (l, rang) => (rang ? l : perVeure(T, l, ambNoms)).map(nom).join(', ');
   const dos = R.academic.hiHaPos && R.amistat.hiHaPos;
-  const net = { ambit: 'tot', signe: 'pos', linies: 'mutues', perGrups: true, sel: null, noms: ambNoms, tancats: grups.grups.some(g => g.tancat) };
+  const net = { ambit: 'tot', signe: 'pos', linies: 'mutues', ordre: 'grups', sel: null, noms: ambNoms, tancats: grups.grups.some(g => g.tancat) };
   const figura = (titol, vista, W, H) => {
     const dib = vista.tipus === 'matriu' ? matriu(R, grups, vista, W, H, noms) : estatic(R, grups, vista, W, H, noms);
-    const { g, ample } = llegenda(R, vista);
-    return h('figure', null, h('figcaption', titol), dib, s('svg', { class: 'll', viewBox: `0 -11 ${Math.max(ample, W)} 22` }, g));
+    const { g, alt } = llegenda(R, vista, W);
+    return h('figure', null, h('figcaption', titol), dib, s('svg', { class: 'll', viewBox: `0 -11 ${W} ${alt}` }, g));
   };
   const xifra = (n, t) => h('div', null, h('strong', n), h('span', t));
   const punts = lectura(soc, T, grups);
   const aPart = esments(soc, T);
   return [
     h('section.full', null,
-      h('header', null, h('div', null, h('h1', soc.titol || 'Sociograma'), h('p', dataCurta(soc.creat))), h('p.confidencial', 'Confidencial · només per a l’equip docent')),
+      h('header', null, h('div', null, h('h1', soc.titol || 'Sociograma'), h('p', `${dataCurta(soc.creat)}${compten ? ` · Hi ${textCompten(compten)}` : ''}`)), h('p.confidencial', 'Confidencial · només per a l’equip docent')),
       h('div.xifres', null, xifra(`${T.participacio.fets}/${T.n}`, 'han respost'), xifra(`${T.correspostes.pct} %`, 'eleccions mútues'), xifra(grups.grups.length, grups.grups.length === 1 ? 'grup' : 'grups')),
       figura('Diana: al centre, qui rep més eleccions; a fora, qui no n’ha rebut cap', { ...net, tipus: 'diana' }, 900, 720),
       fiabilitat(T).map(a => h('p.fiable', a.text))),
     punts.length || aPart.length ? h('section.full', null, h('h2', 'Què s’hi veu'),
-      punts.map(p => h('div.punt', null, h('h3', p.titol),
-        h('p.qui', p.parelles ? p.parelles.map(([a, b]) => `${nom(a)} i ${nom(b)}`).join(' · ') : p.grups ? p.grups.map(g => quins(grups.grups[g].membres)).join(' · ') : quins(p.qui, p.rang)),
-        h('p', `${p.text} `, h('em', p.accio)))),
-      aPart.map(e => h('div.punt', null, h('h3', e.q.text),
+      punts.map(p => h('div.punt', null, h('h3', p.titol), h('div', null,
+        h('p.qui', p.parelles ? p.parelles.map(([a, b]) => `${nom(a)} ${p.sentit ? '→' : 'i'} ${nom(b)}`).join(' · ') : p.grups ? p.grups.map(g => quins(grups.grups[g].membres)).join(' · ') : quins(p.qui, p.rang)),
+        h('p', `${p.text} `, h('em', p.accio))))),
+      aPart.map(e => h('div.punt', null, h('h3', e.q.text), h('div', null,
         h('p.qui', e.qui.map(i => `${nom(i)} (${e.rebudes[i]})`).join(', ') || 'Ningú no hi destaca'),
-        h('p', 'Pregunta fora del dibuix: qui hi surt més vegades del que passaria per atzar, i quantes.')))) : null,
+        h('p', 'Pregunta fora del dibuix: qui hi surt tres vegades o més, i més del que passaria per atzar.'))))) : null,
     h('section.full', null,
       figura('Grups que surten de les eleccions', { ...net, tipus: 'grups' }, 900, 560),
       dos ? figura(`Mapa: ${TEXTOS_MAPA.ambits.x.toLowerCase()} i ${TEXTOS_MAPA.ambits.y.toLowerCase()}`, { ...net, tipus: 'mapa', mapa: 'ambits' }, 900, 520) : null),
-    h('section.full', null, figura('Totes les eleccions: a cada fila, a qui tria cada persona', { ...net, tipus: 'matriu' }, 900, 900)),
+    h('section.full', null, figura('Totes les eleccions: a cada fila, a qui tria cada persona', { ...net, tipus: 'matriu' }, 900, 900),
+      h('div.metode', null, blocsPreguntes(soc, compten).map(([titol, l]) => [h('h3', titol), h('ol', l.map(q => h('li', `${q.text} (${nomAmbit(q.ambit).toLowerCase()}${q.ambit === FORA ? '' : q.signe === 1 ? ', positiva' : ', negativa'}, ${q.max === SENSE_LIMIT ? 'sense límit' : `fins a ${q.max}`})`)))]),
+        h('h3', 'Com s’ha calculat'),
+        h('p', '«Moltes eleccions» i «molts rebuigs» volen dir més del que sortiria per atzar amb les respostes de la classe (p ≤ 0,05; Newcomb i Bukowski, 1983, segons els criteris de Muñoz Tinoco, Moreno i Jiménez, 2008), i de tres persones o més. El sociograma descriu relacions en un moment concret i no n’explica el perquè: cal contrastar-lo amb l’observació.'))),
     h('section.full', null, h('h2', 'Persona a persona'),
       h('table', null,
         h('thead', h('tr', ['Nom', ...(dos ? ['Per treballar', 'Per amistat'] : ['L’han triat']), 'Mútues', ...(T.hiHaNeg ? ['L’eviten'] : []), 'Posició al grup'].map(t => h('th', t)))),
         h('tbody', perVeure(T, T.persones.map(p => p.i), ambNoms).map(i => T.persones[i]).map(p => h('tr', null, h('td', nom(p.i), p.respost ? null : ' *'),
           ...(dos ? [h('td.n', R.academic.persones[p.i].rebudes), h('td.n', R.amistat.persones[p.i].rebudes)] : [h('td.n', p.rebudes)]),
           h('td.n', p.mutues.length), T.hiHaNeg ? h('td.n', p.rebuigs) : null, h('td', NOMS_TIPUS[p.tipus].curt))))),
-      T.participacio.fets < T.n ? h('p.petit', '* No ha respost.') : null,
-      h('div.metode', null, h('h3', 'Preguntes'), h('ol', soc.preguntes.map(q => h('li', `${q.text} (${nomAmbit(q.ambit).toLowerCase()}${q.ambit === FORA ? '' : q.signe === 1 ? ', positiva' : ', negativa'}, ${q.max === SENSE_LIMIT ? 'sense límit' : `fins a ${q.max}`})`))),
-        h('h3', 'Com s’ha calculat'),
-        h('p', '«Moltes eleccions» i «molts rebuigs» volen dir més del que sortiria per atzar amb les respostes de la classe (p ≤ 0,05; Newcomb i Bukowski, 1983, segons els criteris de Muñoz Tinoco, Moreno i Jiménez, 2008). El sociograma descriu relacions en un moment concret i no n’explica el perquè: cal contrastar-lo amb l’observació.')))
+      T.participacio.fets < T.n ? h('p.petit', '* No ha respost.') : null)
   ];
 }
 

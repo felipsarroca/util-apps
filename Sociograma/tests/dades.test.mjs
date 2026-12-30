@@ -111,9 +111,10 @@ test('un exemple antic només se substitueix si ningú no hi ha tocat res', () =
   const antic = () => {
     const s = creaExemple();
     s.exemple = true;
-    D.treuPregunta(s, s.preguntes.at(-1).id);
+    [2, 2, 4].forEach(k => D.treuPregunta(s, s.preguntes[k].id));
     return s;
   };
+  assert.deepEqual(antic().preguntes.map(q => [q.ambit, q.signe].join(' ')), ['academic 1', 'amistat 1', 'academic -1', 'amistat -1']);
   assert.equal(exempleIntacte(antic(), nou), true);
   const canvis = {
     'una classe amb uns quants dels mateixos noms': s => s.alumnes.slice(3).forEach(a => D.treuAlumne(s, a.id)),
@@ -146,6 +147,47 @@ test('el full de càlcul porta les preguntes fora del dibuix, sense barrejar-les
   assert.ok(col, 'té una columna pròpia');
   const fila = (nom) => alumnat.match(new RegExp(`<c r="B(\\d+)"[^>]*><is><t[^>]*>${nom}<`))[1];
   assert.deepEqual(['Fatou', 'Jana', 'Vera'].map(n => cella(alumnat, col + fila(n))), ['11', '9', '7']);
+  assert.match(alumnat, /Rep una sola elecció/);
+  assert.match(fulls.Resum, /Hugo → Omar/, 'qui tria algú que l’evita, amb la direcció');
+  assert.match(fulls.Resum, />Preguntes</);
+});
+
+test('si només hi compten unes quantes preguntes, el full ho diu i no hi posa les altres', async () => {
+  const { llibreDe, textCompten } = await import('../js/exporta.js');
+  const tot = creaExemple();
+  const [, pati, , autocar] = tot.preguntes;
+  const soc = { ...tot, preguntes: tot.preguntes.filter(q => q.id !== pati.id) };
+  const R = { tot: D.calcula(soc), academic: D.calcula(soc, 'academic'), amistat: D.calcula(soc, 'amistat') };
+  /* Treure una pregunta del recompte és el mateix que no haver-la fet. */
+  const sense = JSON.parse(JSON.stringify(tot));
+  D.treuPregunta(sense, pati.id);
+  assert.deepEqual(R.amistat.persones, D.calcula(sense, 'amistat').persones);
+  const f = await obreZip(llibreDe({ soc, R, grups: D.detectaGrups(R.tot), noms: R.tot.persones.map(p => p.nom), vista: { noms: true, ambit: 'tot', compten: [5, 6] } }));
+  const resum = f['xl/worksheets/sheet1.xml'];
+  assert.ok(resum.includes(autocar.text));
+  assert.ok(!resum.includes(pati.text));
+  /* N'anuncia cinc i n'hi ha cinc: la de fora del dibuix va sota el seu títol. */
+  const [, primeres, segones] = resum.split(/Preguntes que hi compten \(5 de 6\)|>Fora del dibuix<\/t><\/is><\/c><c[^>]*><is><t[^>]*>Àmbit/);
+  const quantes = (tros) => soc.preguntes.filter(q => tros.split('Què s’hi veu')[0].includes(q.text)).length;
+  assert.deepEqual([quantes(primeres), quantes(segones)], [5, 1]);
+  assert.equal(textCompten([1, 6]), 'compta 1 de 6 preguntes');
+  assert.equal(textCompten([5, 6]), 'compten 5 de 6 preguntes');
+});
+
+test('el full de càlcul porta els últims equips i diu de quines eleccions surten', async () => {
+  const { llibreDe } = await import('../js/exporta.js');
+  const soc = creaExemple();
+  const R = { tot: D.calcula(soc), academic: D.calcula(soc, 'academic'), amistat: D.calcula(soc, 'amistat') };
+  const ids = soc.alumnes.map(a => a.id);
+  const d = { soc, R, grups: D.detectaGrups(R.tot), noms: R.tot.persones.map(p => p.nom), vista: { noms: true, ambit: 'tot' } };
+  const fulls = (f) => [...f['xl/workbook.xml'].matchAll(/<sheet name="([^"]+)"/g)].map(x => x[1]);
+  assert.ok(!fulls(await obreZip(llibreDe(d))).includes('Equips'));
+  soc.equips = { ambit: D.clauEquips(soc, 'academic', [soc.preguntes[0].id]) };
+  const f = await obreZip(llibreDe({ ...d, equips: { llista: [ids.slice(0, 13), ids.slice(13)], origen: D.origenEquips(soc) } }));
+  const full = f[`xl/worksheets/sheet${fulls(f).indexOf('Equips') + 1}.xml`];
+  assert.match(full, /Equip 2/);
+  assert.ok(full.includes(`Equips fets amb les eleccions per treballar, sense comptar-hi «${soc.preguntes[0].text}».`));
+  soc.alumnes.forEach(a => assert.ok(full.includes(`>${a.nom}<`), a.nom));
 });
 
 test('tots els fitxers de l’app són a la còpia per treballar sense internet', () => {

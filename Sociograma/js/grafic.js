@@ -27,8 +27,8 @@ const f1 = (n) => Math.round(n * 10) / 10;
 
 /* ---------- línies ---------- */
 
-/* Quan un àmbit té diverses preguntes, la goma és més gruixuda com més vegades coincideixen dues persones:
-   una coincidència més sempre s'ha de veure, n'hi hagi dues o dotze. */
+/* Quan un àmbit té diverses preguntes, la goma és més gruixuda com més vegades es trien dues persones (el nombre més
+   baix dels dos): una vegada més sempre s'ha de veure, siguin dues o dotze. */
 export const quantesPreguntes = (R, { ambit, signe }) => (signe === 'neg' ? 1 : Math.max(1, ...['academic', 'amistat'].filter(a => ambit === 'tot' || ambit === a).map(a => R[a].preguntes.pos.length)));
 export const gruix = (g, preguntes) => (!g.mutu ? 1.7 : preguntes < 2 ? 3.2 : 2.4 + (g.forca - 1) * Math.min(1.6, 3.2 / (preguntes - 1)));
 
@@ -205,7 +205,7 @@ export function elementsLlegenda(R, vista) {
     } else {
       if (treball) afegeix(26, 'Es trien per treballar', linia(C.academic));
       if (amistat) afegeix(26, 'Es trien per amistat', linia(C.amistat));
-      if (quantesPreguntes(R, vista) > 1) afegeix(26, 'Més gruixuda: més coincidències', s('path', { d: 'M1,-4H25', stroke: C.tinta2, 'stroke-width': 2.4, 'stroke-linecap': 'round' }), s('path', { d: 'M1,4H25', stroke: C.tinta2, 'stroke-width': 5.6, 'stroke-linecap': 'round' }));
+      if (quantesPreguntes(R, vista) > 1) afegeix(26, 'Més gruixuda: es trien més vegades', s('path', { d: 'M1,-4H25', stroke: C.tinta2, 'stroke-width': 2.4, 'stroke-linecap': 'round' }), s('path', { d: 'M1,4H25', stroke: C.tinta2, 'stroke-width': 5.6, 'stroke-linecap': 'round' }));
       if (vista.linies === 'totes' || vista.viu) afegeix(28, 'Només d’un costat', ...fletxa(C.tinta2));
     }
   }
@@ -220,15 +220,18 @@ export function elementsLlegenda(R, vista) {
   return surt;
 }
 
-/* La mateixa llegenda en una sola línia, per a les imatges. */
-export function llegenda(R, vista) {
+/* La mateixa llegenda en una sola línia, per a les imatges, o en les que calguin per no passar d'un ample. */
+export function llegenda(R, vista, maxim = Infinity) {
   const g = s('g');
-  let x = 0;
+  let [x, y, ample] = [0, 0, 0];
   elementsLlegenda(R, vista).forEach(({ dib, w, t }) => {
-    g.append(s('g', { transform: `translate(${f1(x)},0)` }, dib, text(w + 7, 4.5, t, { 'text-anchor': 'start', 'font-size': 13, fill: C.tinta2 })));
-    x += w + 7 + t.length * 6.5 + 24;
+    const seu = w + 7 + t.length * 6.5;
+    if (x && x + seu > maxim) { x = 0; y += 22; }
+    g.append(s('g', { transform: `translate(${f1(x)},${y})` }, dib, text(w + 7, 4.5, t, { 'text-anchor': 'start', 'font-size': 13, fill: C.tinta2 })));
+    ample = Math.max(ample, x + seu);
+    x += seu + 24;
   });
-  return { g, ample: Math.max(0, x - 24) };
+  return { g, ample, alt: y + 22 };
 }
 
 export const TEXTOS_MAPA = {
@@ -386,13 +389,21 @@ export function estatic(R, grups, vista, W, H, noms) {
 
 /* ---------- matriu ---------- */
 
+/* Per grups, pel nom («az») o de més a menys («mes»). */
+export function ordreMatriu(res, grups, com, signe, ambNoms) {
+  const tothom = perVeure(res, res.persones.map(p => p.i), ambNoms);
+  const deMesAMenys = (l, camp) => [...l].sort((a, b) => res.persones[b][camp] - res.persones[a][camp]);
+  if (com === 'mes') return deMesAMenys(tothom, signe === 'neg' ? 'rebuigs' : 'rebudes');
+  if (com === 'az') return tothom;
+  return [...grups.grups.flatMap(g => deMesAMenys(g.membres, 'rebudes')), ...tothom.filter(i => grups.de[i] < 0)];
+}
+
 /* Files: qui tria. Columnes: qui rep l'elecció. */
-export function matriu(R, grups, { ambit = 'tot', signe = 'pos', perGrups = true, sel = null, noms: ambNoms = true } = {}, W = 920, H = 600, noms) {
+export function matriu(R, grups, { ambit = 'tot', signe = 'pos', ordre: com = 'grups', sel = null, noms: ambNoms = true } = {}, W = 920, H = 600, noms) {
   const res = R[ambit];
   const n = res.n;
-  const ordre = perGrups
-    ? [...grups.grups.flatMap(g => [...g.membres].sort((a, b) => res.persones[b].rebudes - res.persones[a].rebudes)), ...perVeure(res, res.persones.filter(p => grups.de[p.i] < 0).map(p => p.i), ambNoms)]
-    : perVeure(res, res.persones.map(p => p.i), ambNoms);
+  const camp = signe === 'neg' ? 'rebuigs' : 'rebudes';
+  const ordre = ordreMatriu(res, grups, com, signe, ambNoms);
   const sencers = noms || res.persones.map(p => p.nom);
   const curts = abreuja(sencers);
   const nom = (i) => curts[i];
@@ -410,7 +421,7 @@ export function matriu(R, grups, { ambit = 'tot', signe = 'pos', perGrups = true
   const x0 = Math.max(0, (W - ample) / 2) + esq;
   const y0 = dalt + Math.max(0, Math.min(14, (H - alt) / 2));
   const svg = s('svg', { xmlns: NS, viewBox: `0 0 ${f1(Math.max(W, ample))} ${f1(Math.max(alt + 8, Math.min(H, alt + 28)))}`, role: 'group', 'aria-label': `Matriu: a cada fila, ${signe === 'neg' ? 'a qui evita' : 'a qui tria'} cada persona` });
-  const talls = perGrups ? grups.grups.reduce((l, g) => [...l, (l.at(-1) || 0) + g.membres.length], []) : [];
+  const talls = com === 'grups' ? grups.grups.reduce((l, g) => [...l, (l.at(-1) || 0) + g.membres.length], []) : [];
 
   ordre.forEach((i, k) => {
     const viu = sel === null || sel === i;
@@ -448,7 +459,6 @@ export function matriu(R, grups, { ambit = 'tot', signe = 'pos', perGrups = true
   talls.slice(0, -1).concat(talls.at(-1) < n ? [talls.at(-1)] : []).forEach(t => svg.append(
     s('path', { d: `M${f1(x0 + t * c)},${y0}V${f1(y0 + n * c)}M${x0},${f1(y0 + t * c)}H${f1(x0 + n * c)}`, stroke: C.tinta, 'stroke-width': 1, 'stroke-opacity': 0.35 })
   ));
-  const camp = signe === 'neg' ? 'rebuigs' : 'rebudes';
   const campE = signe === 'neg' ? 'rebuigsEmesos' : 'emeses';
   ordre.forEach((i, k) => {
     const p = res.persones[i];

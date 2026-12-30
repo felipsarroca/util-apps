@@ -9,11 +9,17 @@
    - Molt o poc triat: es compara amb el que sortiria per atzar (p ≤ 0,05),
      segons Newcomb i Bukowski (1983). La probabilitat es calcula per a cada
      classe amb les respostes reals (distribució de Poisson-binomial).
+     A més, «molt» vol dir sempre tres persones o més: una o dues no etiqueten ningú.
+   - Una sola elecció: adaptat de García Bacete i Cillessen (2017), Frontiers in
+     Psychology 8, 1836, que ajunten els casos de zero i una elecció amb menys rebuigs
+     que la mitjana. És nostre separar-los i demanar que la mitjana d'eleccions passi
+     de dues (si no, rebre'n una és el més normal).
    - Tipus: criteris resumits i adaptats a l'adolescència per Muñoz Tinoco,
      Moreno i Jiménez (2008), Psicothema 20(4), 665-671, taula 1.
    - Índexs de grup: Martínez-Olmo (2021), Universitat de Barcelona. */
 
 export const ALFA = 0.05;
+const MINIM = 3;
 export const SENSE_LIMIT = 0;
 export const MAX_ALUMNES = 45;
 
@@ -55,7 +61,15 @@ export function llavorDe(text) {
 }
 
 const comparador = new Intl.Collator('ca', { sensitivity: 'base', numeric: true });
-export const ordenaPerNom = (llista) => [...llista].sort((a, b) => comparador.compare(a.nom, b.nom));
+/* Les lletres tal com es veuen: una bandera o un emoji compost en són una de sola, i no s'han de partir mai. */
+const segments = globalThis.Intl?.Segmenter ? new Intl.Segmenter('ca', { granularity: 'grapheme' }) : null;
+const lletres = (t) => (segments ? Array.from(segments.segment(t), x => x.segment) : [...t]);
+/* La més llarga de les habituals ocupa una vintena de posicions: no cal mirar gaire més enllà del tall. */
+export const retalla = (t, n) => lletres(t.slice(0, n * 20)).slice(0, n).join('');
+/* Un emoji al costat del nom, per a qui encara no llegeix, no compta per ordenar ni fa de cognom. */
+const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u;
+const senseEmoji = (nom) => (EMOJI.test(nom) ? lletres(nom).filter(x => !EMOJI.test(x)).join('').replace(/\s+/g, ' ').trim() : nom);
+export const ordenaPerNom = (llista) => llista.map(a => [senseEmoji(a.nom), a]).sort(([a], [b]) => comparador.compare(a, b)).map(([, a]) => a);
 
 /* ---------- llista de la classe ---------- */
 
@@ -74,13 +88,18 @@ export function netejaLlista(text) {
 export function semblaAmbCognoms(noms) {
   if (noms.length < 2) return false;
   const ambComa = noms.filter(n => /^[^,]+,\s*\S+/.test(n)).length;
-  const llargs = noms.filter(n => n.split(' ').length >= 3).length;
+  const llargs = noms.filter(n => senseEmoji(n).split(' ').length >= 3).length;
   return ambComa >= noms.length * 0.6 || llargs >= noms.length * 0.6;
 }
 
 const PARTICULES = new Set(['de', 'del', 'dels', 'la', 'las', 'les', 'los', 'el', 'els', 'da', 'das', 'do', 'dos', 'i', 'y', 'van', 'von', 'al', 'ben', 'bin', 'ait', 'ou', "d'"]);
 
-function partsDelNom(complet) {
+function partsDelNom(text) {
+  const complet = senseEmoji(text);
+  if (complet !== text) {
+    const p = partsDelNom(complet);
+    return { ...p, nom: `${lletres(text).filter(x => EMOJI.test(x)).join('')} ${p.nom}` };
+  }
   if (complet.includes(',')) {
     const [cognoms, nom] = complet.split(',').map(s => s.trim());
     return { nom, cognoms: cognoms.split(' ') };
@@ -120,16 +139,18 @@ export function escurcaNoms(noms) {
    Els noms sencers són a la fitxa, a les taules i a la lectura en veu alta. */
 const LLARG = 19;
 export function abreuja(noms) {
-  const talla = (t) => (t.length > LLARG ? `${t.slice(0, LLARG - 1).trimEnd()}…` : t);
+  const llarg = (t) => t.length > LLARG && lletres(t).length > LLARG;
+  const talla = (t) => (llarg(t) ? `${retalla(t, LLARG - 1).trimEnd()}…` : t);
+  const inicial = (t) => (EMOJI.test(t) ? t : `${lletres(t)[0]}.`);
   const fes = (nom) => {
-    if (nom.length <= LLARG) return nom;
+    if (!llarg(nom)) return nom;
     const p = nom.split(' ').filter((t, i) => !i || !PARTICULES.has(t.toLowerCase()));
-    return talla(p.length > 2 ? `${p[0]} ${p.slice(1, -1).map(t => `${t[0]}.`).join(' ')} ${p.at(-1)}` : nom);
+    return talla(p.length > 2 ? `${p[0]} ${p.slice(1, -1).map(inicial).join(' ')} ${p.at(-1)}` : nom);
   };
   let surt = noms.map(fes);
-  const repetit = (l, i) => noms[i].length > LLARG && l.some((t, j) => j !== i && t === l[i]);
-  surt = surt.map((t, i) => (repetit(surt, i) ? `${noms[i].slice(0, 8)}…${noms[i].slice(-10)}` : t));
-  return surt.map((t, i) => (repetit(surt, i) ? `${t.slice(0, 15)}… ${i + 1}` : t));
+  const repetit = (l, i) => llarg(noms[i]) && l.some((t, j) => j !== i && t === l[i]);
+  surt = surt.map((t, i) => (repetit(surt, i) ? `${retalla(noms[i], 8)}…${lletres(noms[i]).slice(-10).join('')}` : t));
+  return surt.map((t, i) => (repetit(surt, i) ? `${retalla(t, 15)}… ${i + 1}` : t));
 }
 
 export function nomsRepetits(alumnes) {
@@ -219,7 +240,7 @@ export function validaFitxer(dades) {
   /* Ni identificadors repetits ni noms reservats de JavaScript («constructor»…). */
   const idBo = (x) => typeof x === 'string' && /^[a-z0-9]{1,24}$/i.test(x) && !(x in {});
   const unics = (l) => new Set(l).size === l.length;
-  const text = (x, llarg) => String(x ?? '').slice(0, llarg);
+  const text = (x, llarg) => retalla(String(x ?? ''), llarg);
   cal(Array.isArray(s.alumnes) && Array.isArray(s.preguntes) && objecte(s.respostes));
   cal(s.alumnes.length <= MAX_ALUMNES && s.preguntes.length <= 20 && idBo(s.id));
   cal(s.alumnes.every(a => objecte(a) && idBo(a.id) && typeof a.nom === 'string') && unics(s.alumnes.map(a => a.id)));
@@ -242,29 +263,44 @@ export function validaFitxer(dades) {
     net.respostes[id] = { quan: text(r.quan, 30), via: ['xarxa', 'aqui', 'paper'].includes(r.via) ? r.via : '', tries };
   }
   if (Array.isArray(s.numeros) && s.numeros.length <= 200 && s.numeros.every(idBo) && unics(s.numeros)) net.numeros = [...s.numeros];
-  const ambEquips = ['tot', ...Object.keys(AMBITS)].filter(a => equipsComplets(net, s.equips?.[a]));
-  if (ambEquips.length) {
-    net.equips = { ambit: ambEquips.includes(s.equips.ambit) ? s.equips.ambit : ambEquips[0] };
-    for (const a of ambEquips) {
-      const e = s.equips[a];
-      net.equips[a] = { mida: Number(e.mida) || 4, llavor: Number(e.llavor) || 1, llista: e.llista.map(x => [...x]) };
-    }
+  const clauBona = (k) => {
+    const [ambit, ...tretes] = k.split(' ');
+    return (ambit === 'tot' || Object.hasOwn(AMBITS, ambit)) && k === clauEquips(net, ambit, tretes);
+  };
+  const claus = objecte(s.equips) ? Object.keys(s.equips).filter(k => clauBona(k) && equipsComplets(net, s.equips[k])) : [];
+  if (claus.length) {
+    net.equips = { ambit: claus.includes(s.equips.ambit) ? s.equips.ambit : claus[0] };
+    for (const k of claus) net.equips[k] = { llavor: Number(s.equips[k].llavor) || 1, llista: s.equips[k].llista.map(e => [...e]) };
   }
   return net;
 }
 
 /* Uns equips només valen si hi ha tota la classe, cadascú una sola vegada. */
 export function equipsComplets(soc, equips) {
-  if (!Array.isArray(equips?.llista) || !equips.llista.every(Array.isArray)) return false;
+  if (!Array.isArray(equips?.llista) || !equips.llista.every(e => Array.isArray(e) && e.length)) return false;
   const l = equips.llista.flat();
   const dins = new Set(l);
   return l.length === soc.alumnes.length && dins.size === l.length && soc.alumnes.every(a => dins.has(a.id));
 }
 
-/* Hi ha una proposta per a cada àmbit: es projecten i s'exporten els últims equips que s'han vist. */
+/* Cada àmbit i cada selecció de preguntes té la seva proposta. Només hi compten les positives de l'àmbit: els
+   rebuigs s'eviten sempre, i les altres preguntes no hi intervenen. Per exemple, «tot q3 q7» és tot menys q3 i q7. */
+export function clauEquips(soc, ambit, tretes = []) {
+  const falten = soc.preguntes.filter(q => tretes.includes(q.id) && esPositiva(q) && (ambit === 'tot' || q.ambit === ambit));
+  return [ambit, ...falten.map(q => q.id).sort()].join(' ');
+}
+
+/* Es projecten i s'exporten els últims equips que s'han vist; «ambit» en diu la clau. */
 export function equipsActuals(soc) {
   const e = soc.equips?.[soc.equips.ambit];
   return equipsComplets(soc, e) ? e.llista : null;
+}
+
+/* De quines eleccions surten. */
+export function origenEquips(soc) {
+  const [ambit, ...tretes] = soc.equips.ambit.split(' ');
+  const sense = soc.preguntes.filter(q => tretes.includes(q.id)).map(q => `«${q.text}»`);
+  return `Equips fets amb ${ambit === 'tot' ? 'totes les eleccions' : `les eleccions ${AMBITS[ambit].per}`}${sense.length ? `, sense comptar-hi ${sense.join(' ni ')}` : ''}.`;
 }
 
 /* Números del full de paper: un cop imprès, cadascú conserva el seu encara que la llista canviï. */
@@ -374,8 +410,8 @@ export function calcula(soc, ambit = 'tot') {
     }
     const x = pos.rebudes[i];
     const y = neg.rebudes[i];
-    const altPos = x > pos.mitjana && cuaAlta(pos.dist[i], x) <= ALFA;
-    const altNeg = hiHaNeg && y > neg.mitjana && cuaAlta(neg.dist[i], y) <= ALFA;
+    const altPos = x >= MINIM && x > pos.mitjana && cuaAlta(pos.dist[i], x) <= ALFA;
+    const altNeg = hiHaNeg && y >= MINIM && y > neg.mitjana && cuaAlta(neg.dist[i], y) <= ALFA;
     const impacte = alumnes.filter((_, k) => esmenta(k, i)).length;
     const impacteBaix = cuaBaixa(poissonBinomial(pImpacte.filter((v, k) => k !== i && v > 0)), impacte) <= ALFA;
     let tipus = 'mitja';
@@ -383,13 +419,14 @@ export function calcula(soc, ambit = 'tot') {
     else if (altPos) tipus = 'preferit';
     else if (altNeg) tipus = 'rebutjat';
     else if (x === 0 && qPos.length) tipus = 'ningu';
+    else if (x === 1 && pos.mitjana > 2 && (!hiHaNeg || y < neg.mitjana)) tipus = 'una';
     return {
       i, id: a.id, nom: a.nom, curt: curts[i], ordre: alfabetic.get(a.id), respost: respost[i],
       rebudes: x, emeses: pos.emeses[i], mencions: pos.mencions[i],
       rebuigs: y, rebuigsEmesos: neg.emeses[i],
       mutues, mutuesNeg, opostes, altPos, altNeg,
-      /* Quedar-se a zero no pot ser casualitat? */
-      zeroSegur: x === 0 && cuaBaixa(pos.dist[i], 0) <= ALFA,
+      /* Rebre'n tan poques no pot ser casualitat? */
+      pocSegur: cuaBaixa(pos.dist[i], x) <= ALFA,
       impacte, impacteBaix, tipus
     };
   });
@@ -538,6 +575,7 @@ export const NOMS_TIPUS = {
   rebutjat: { curt: 'Rep molts rebuigs', tecnic: 'rebutjat' },
   controvertit: { curt: 'Força eleccions i força rebuigs', tecnic: 'controvertit' },
   ningu: { curt: 'Ningú no l’ha triat', tecnic: 'ignorat' },
+  una: { curt: 'Rep una sola elecció', tecnic: 'ignorat' },
   mitja: { curt: 'Posició intermèdia', tecnic: 'mitjà' }
 };
 
@@ -563,7 +601,7 @@ export function esments(soc, res) {
   return soc.preguntes.filter(q => q.ambit === FORA).map(q => {
     const { rebudes, dist, mitjana } = relacions(soc, res.index, [q]);
     const qui = res.persones.map(p => p.i)
-      .filter(i => rebudes[i] > mitjana && cuaAlta(dist[i], rebudes[i]) <= ALFA)
+      .filter(i => rebudes[i] >= MINIM && rebudes[i] > mitjana && cuaAlta(dist[i], rebudes[i]) <= ALFA)
       .sort((a, b) => rebudes[b] - rebudes[a] || a - b);
     return { q, rebudes, qui };
   });
@@ -577,18 +615,20 @@ export function fiabilitat(res) {
   if (res.participacio.fets / res.participacio.total < 0.7) avisos.push({ nivell: 'alt', text: `Només hi ha ${res.participacio.fets} de ${res.participacio.total} respostes. Amb menys del 70 % de la classe, la imatge pot canviar molt: passa’l a qui falta.`, falten });
   else if (falten) avisos.push({ nivell: 'baix', text: `${falten === 1 ? 'Falta 1 resposta' : `Falten ${falten} respostes`}. De qui no ha respost se sap qui l’ha triat, però no a qui triaria.`, falten });
   if (res.n < 10) avisos.push({ nivell: 'baix', text: 'En grups de menys de 10 persones, les diferències poden ser casuals.' });
-  const zero = res.persones.filter(p => p.rebudes === 0);
-  if (res.hiHaPos && zero.some(p => !p.zeroSegur)) avisos.push({ nivell: 'baix', text: 'Amb tan poques respostes per persona, quedar-se sense cap elecció pot ser casualitat. Contrasta-ho amb el que observes.' });
+  const dubte = (quins) => res.persones.some(p => quins(p) && !p.pocSegur);
+  const casual = [res.hiHaPos && dubte(p => !p.rebudes) && 'quedar-se sense cap elecció', dubte(p => p.tipus === 'una') && 'rebre’n una de sola'].filter(Boolean);
+  if (casual.length) avisos.push({ nivell: 'baix', text: `Amb tan poques eleccions per persona, ${casual.join(' o ')} pot ser casualitat. Contrasta-ho amb el que observes.` });
   return avisos;
 }
 
-/* Capacitat del qüestionari per detectar qui queda fora: cal triar unes tres persones per àmbit. */
+/* Capacitat del qüestionari per detectar qui queda fora: cal triar unes tres persones per àmbit. I amb dues
+   preguntes o més de cada àmbit, el resultat és més estable (Babcock, Marks, Crick i Cillessen, 2014). */
 export function potenciaQuestionari(preguntes, n) {
   const surt = {};
   for (const ambit of Object.keys(AMBITS)) {
     const qs = preguntes.filter(q => q.ambit === ambit && q.signe === 1);
     const tries = suma(qs.map(q => maxReal(q, n || 25)));
-    surt[ambit] = { hiEs: qs.length > 0, tries, prou: tries >= 3 };
+    surt[ambit] = { quantes: qs.length, hiEs: qs.length > 0, tries, prou: tries >= 3 };
   }
   return surt;
 }
@@ -602,7 +642,7 @@ export function lectura(soc, res, grups) {
   const afegeix = (clau, qui, una, diverses) => {
     if (!qui.length) return;
     const [titol, text, accio] = qui.length === 1 ? una : diverses;
-    punts.push({ clau, titol, qui, text, accio, rang: clau !== 'ningu' && clau !== 'sols' });
+    punts.push({ clau, titol, qui, text, accio, rang: !['ningu', 'una', 'sols'].includes(clau) });
   };
   const atzarNeg = 'Més rebuigs dels que sortirien per atzar i eleccions que no superen la mitjana.';
   const prudencia = 'El sociograma no diu el perquè: parla-hi i contrasta-ho amb l’equip docent. Si hi ha indicis d’assetjament, activa el protocol del centre.';
@@ -611,6 +651,11 @@ export function lectura(soc, res, grups) {
     afegeix('ningu', P.filter(p => p.rebudes === 0).map(p => p.i),
       ['Ningú no l’ha triat', 'Això no vol dir que caigui malament.', 'Observa què fa al pati i en grup. Busca-li un equip amb algú que hagi triat i que tingui bona acceptació, i un paper on pugui destacar.'],
       ['Ningú no els ha triat', 'Això no vol dir que caiguin malament.', 'Observa què fan al pati i en grup. Busca’ls un equip amb algú que hagin triat i que tingui bona acceptació, i un paper on puguin destacar.']);
+    /* Que passa desapercebut només es pot dir si se sap que gairebé ningú no l'evita. */
+    const pocs = (rep) => (res.hiHaNeg ? ` i ${rep} menys rebuigs que la mitjana: és fàcil passar-ho per alt.` : '.');
+    afegeix('una', P.filter(p => p.tipus === 'una').map(p => p.i),
+      ['Rep una sola elecció', `Només l’ha triat una persona${pocs('rep')}`, 'Acosta-li qui l’ha triat i algú més amb bona acceptació: així no dependrà d’una sola persona.'],
+      ['Reben una sola elecció', `A cadascú només l’ha triat una persona${pocs('reben')}`, 'Acosta’ls qui els ha triat i algú més amb bona acceptació: així no dependran d’una sola persona.']);
   }
   if (res.hiHaNeg) {
     afegeix('rebuig', segons(P.filter(p => p.tipus === 'rebutjat'), 'rebuigs'), ['Rep molts rebuigs', atzarNeg, prudencia], ['Reben molts rebuigs', atzarNeg, prudencia]);
@@ -650,6 +695,14 @@ export function lectura(soc, res, grups) {
       ['Més eleccions per amistat que per treballar', 'Els han triat sobretot per amistat.', 'Dona’ls un paper clar dins de l’equip perquè la seva feina es vegi.']);
   }
   if (res.hiHaNeg) {
+    const oposades = P.flatMap(p => p.opostes.filter(j => res.pos.m[p.i][j] && res.neg.m[j][p.i]).map(j => [p.i, j]));
+    if (oposades.length) {
+      punts.push({
+        clau: 'oposades', titol: oposades.every(([i]) => i === oposades[0][0]) ? 'Tria algú que l’evita' : 'Trien algú que els evita', qui: [...new Set(oposades.flat())], parelles: oposades, sentit: true,
+        text: 'La primera persona ha triat la segona, però la segona l’evita.',
+        accio: 'No les ajuntis només perquè una ho demana: observa com es tracten i busca una altra companyia per a qui ha triat.'
+      });
+    }
     const parelles = [];
     P.forEach(p => p.mutuesNeg.forEach(j => { if (p.i < j) parelles.push([p.i, j]); }));
     if (parelles.length) {
@@ -663,7 +716,8 @@ export function lectura(soc, res, grups) {
   return punts;
 }
 
-/* En quantes preguntes ha triat algú, per àmbits. Si és mútua, en quantes coincideixen: el mínim de totes dues bandes. */
+/* En quantes preguntes ha triat algú, per àmbits. Si és mútua, en quantes s'han triat totes dues persones com a mínim:
+   el nombre més baix dels dos, encara que no siguin les mateixes preguntes. */
 export function forca(R, i, j, sentit) {
   const compta = (m) => (sentit === 'mutua' ? Math.min(m[i][j], m[j][i]) : sentit === 'rebuda' ? m[j][i] : m[i][j]);
   return { academic: compta(R.academic.pos.m), amistat: compta(R.amistat.pos.m) };

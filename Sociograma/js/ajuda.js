@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* «Com es llegeix»: quatre dibuixos i una frase per a cada un. */
 import { h, dialeg } from './ui.js';
+import { icona } from './icones.js';
 import { s, C } from './grafic.js';
 
 export const TITOL = '"Bricolage Grotesque", Figtree, sans-serif';
@@ -11,7 +12,7 @@ export const dibuix = (...f) => s('svg', { viewBox: '0 0 240 130', 'aria-hidden'
 export const goma = (d, color) => s('path', { d, fill: 'none', stroke: color, 'stroke-width': 4.5, 'stroke-linecap': 'round' });
 export const fletxa = (x1, x2, y, color, dash) => s('g', {}, s('path', { d: `M${x1},${y}H${x2 - 10}`, stroke: color, 'stroke-width': 2.4, 'stroke-dasharray': dash }), s('path', { d: `M${x2},${y}l-12,-6v12Z`, fill: color }));
 
-export function comEsLlegeix(hiHaNeg) {
+export function comEsLlegeix(hiHaNeg, potTriar) {
   const targeta = (dib, titol, text) => h('li', null, dib, h('h3', titol), h('p', text));
   return dialeg({
     titol: 'Com es llegeix', classe: 'ampla',
@@ -34,7 +35,8 @@ export function comEsLlegeix(hiHaNeg) {
           cercle(198, 65, 19, 4, { stroke: C.suau, 'stroke-dasharray': '6 5' })),
         hiHaNeg ? 'Ple, vermell i discontinu' : 'Ple i discontinu', hiHaNeg ? 'Moltes eleccions, molts rebuigs i encara sense respondre.' : 'Moltes eleccions i encara sense respondre.')),
       h('div.notes-metode', null,
-        h('p', h('strong', 'Què vol dir «molt»? '), 'Més del que sortiria per atzar amb les respostes d’aquesta classe (això passaria, com a màxim, un 5 % de les vegades).'),
-        h('p', h('strong', 'Què no diu? '), 'El perquè. És una foto d’un moment: contrasta-la amb el que observes, comparteix-la només amb l’equip docent i repeteix-la al cap d’uns mesos.')))
+        h('p', h('strong', 'Què vol dir «molt»? '), 'Més del que sortiria per atzar amb les respostes d’aquesta classe (això passaria, com a màxim, un 5 % de les vegades) i, com a mínim, de tres persones.'),
+        h('p', h('strong', 'Què no diu? '), 'El perquè. És una foto d’un moment: contrasta-la amb el que observes, comparteix-la només amb l’equip docent i repeteix-la al cap d’uns mesos.'),
+        potTriar && h('p', h('strong', 'Una pregunta no s’ha entès? '), 'Amb el botó ', icona('tria', 17), ' tries quines preguntes hi compten, i tot es torna a calcular sense esborrar res.')))
   });
 }
