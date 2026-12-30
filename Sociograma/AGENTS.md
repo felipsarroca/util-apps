@@ -44,6 +44,8 @@ App per fer sociogrames de classe: preparar, recollir i veure els resultats de m
 
 ## Pantalles
 
+Al mòbil, el peu té dues línies i prou (`peu-curt`, a `js/inici.js`): la imatge de la llicència, el nom de Felip, l'AGPLv3 i els suggeriments (30-12-2026, a petició seva).
+
 `js/mida.js` decideix l'escala. Referència: 1366 × 768. En ordinadors s'escala tot alhora (també amb Windows al 125 % i al 150 %); el zoom de l'usuari no es compensa. En tauletes i mòbils s'activen les classes `estret` i `mobil` de `css/app.css`.
 
 ## Fitxers
@@ -62,6 +64,7 @@ App per fer sociogrames de classe: preparar, recollir i veure els resultats de m
 | `js/exporta.js`, `js/xlsx.js` | Imatges, full de càlcul i menú d'exportar. |
 | `js/informe.js`, `css/informe.css` | Informe per imprimir o desar en PDF, i estils del full de paper. |
 | `js/app.js` | Rutes, capçalera i bloqueig del mode per torns. |
+| `js/video.js`, `video/app/` | El vídeo de presentació (ocult a YouTube, <https://www.youtube.com/watch?v=5cD161PhkKU>), que s'obre des de la portada amb subtítols en les vuit llengües. Surt de la mateixa web, perquè la política de seguretat no deixa entrar tercers; `sw.js` no el guarda, i sense internet s'avisa. |
 | `video/` | El vídeo promocional i totes les captures de pantalla, amb una classe inventada; com es fa, a `video/GUIO.md`. No és part de l'app (no va a `sw.js`), però en fa servir el codi: si canvien les pantalles, s'han de refer les captures. |
 
 En afegir un fitxer, posa'l també a la llista de `sw.js` (una prova ho vigila).
@@ -77,7 +80,6 @@ Després, al navegador: recorregut sencer amb dos navegadors separats, torns, pa
 ## Pendent
 
 - Provar la sala a la xarxa de l'escola. Si algun Chromebook no s'hi pot connectar, l'app ja ofereix respondre des de l'ordinador del docent; també es pot posar un servidor TURN propi a `SERVIDORS_ICE`.
-- **Vídeo promocional en català.** Fet (30-12-2026, 1 min 52 s, a `video/sortida/`, que no va al repositori) i pendent del vistiplau de Felip: abans no s'ha de publicar. Després ha d'anar a la portada de l'app, amb subtítols en les vuit llengües, i a YouTube, ocult. Com es continua, a `video/GUIO.md`.
 - Decisions de Felip, d'una en una:
   1. **Desar al Drive.** Valorat a fons amb ChatGPT el 30-12-2026. Recomanació: primer, una carpeta comprimida amb tot (informe, imatges, full de càlcul i còpia), sense iniciar sessió; després, si cal, desar directament en una carpeta de l'ordinador que se sincronitzi amb el Drive; i entrar amb el compte de Google (permís `drive.file`) només si hi ha prou demanda, perquè demana la verificació de Google, pot topar amb l'administració de cada escola i deixa dades de menors en carpetes que poden ser compartides.
   2. **Recollir amb un Google Forms:** respondre qualsevol dia i des de casa, sense l'ordinador del docent engegat. No cal si es passa a classe. Convé esperar a haver provat la sala a la xarxa de l'escola: si no hi funcionés, passaria al davant.

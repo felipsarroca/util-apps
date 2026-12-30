@@ -3,10 +3,13 @@
 Aplicació per fer sociogrames d'una classe de cap a peus: preparar les preguntes, recollir les respostes i veure'n els resultats en dibuixos que s'entenen d'un cop d'ull. **Sense comptes ni base de dades.**
 
 - **App:** <https://ja.cat/sociograma>
+- **Vídeo de presentació (2 min):** <https://www.youtube.com/watch?v=5cD161PhkKU>. També s'obre des de la portada de l'app, amb subtítols en les vuit llengües.
 - **Prova-la sense preparar res:** botó «Mira un exemple» (una classe inventada de 26 persones).
 - **Si és la primera vegada:** l'enllaç «Què és un sociograma i per a què serveix», a la portada, ho explica amb un dibuix que canvia amb cada explicació.
 - **Llengües:** català, castellà, basc, gallec, anglès, francès, italià i portuguès. Cada alumne hi pot respondre en la seva.
 - **Llicència:** [LICENSE](LICENSE) (codi: AGPLv3 · continguts: CC BY-NC-SA 4.0)
+
+[![Vídeo de presentació de Sociograma](video/app/portada.webp)](https://www.youtube.com/watch?v=5cD161PhkKU)
 
 ![Diana amb els vincles de treball i d'amistat](docs/images/diana-1920x1080.png)
 

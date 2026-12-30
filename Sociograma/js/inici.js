@@ -9,6 +9,7 @@ import { formulariCodi } from './alumne.js';
 import { Escena } from './grafic.js';
 import { salaOberta, tancaSala } from './recull.js';
 import { queEs } from './guia.js';
+import { miraVideo } from './video.js';
 import { idioma, tr, trh, trn } from './idioma.js';
 
 export function logo(mida = 38) {
@@ -24,11 +25,16 @@ export function peu() {
   const cc = `https://creativecommons.org/licenses/by-nc-sa/4.0/deed.${idioma()}`;
   const repo = 'https://github.com/felipsarroca/util-apps';
   const fora = { target: '_blank', rel: 'noopener noreferrer' };
+  const felip = () => h('a', { href: 'https://ja.cat/felipsarroca', ...fora }, 'Felip Sarroca');
+  const agpl = () => h('a', { href: `${repo}/blob/main/Sociograma/LICENSE`, ...fora }, 'AGPLv3');
+  const errors = () => h('a', { href: `${repo}/issues/new?template=sociograma.yml`, ...fora }, tr('Suggeriments i errors'));
   return h('footer.peu', null,
     h('a.peu-cc', { href: cc, ...fora, 'aria-label': tr('Llicència Creative Commons BY-NC-SA 4.0') }, h('img', { src: 'assets/CC_BY-NC-SA.png', alt: 'Creative Commons BY-NC-SA', width: 78, height: 27 })),
-    h('div', null,
-      h('p', trh('Aplicació creada per {nom} amb assistència de la IA', { nom: h('a', { href: 'https://ja.cat/felipsarroca', ...fora }, 'Felip Sarroca') })),
-      h('p', h('span', trh('Codi: {llicencia}', { llicencia: h('a', { href: `${repo}/blob/main/Sociograma/LICENSE`, ...fora }, 'AGPLv3') })), ' · ', h('span', trh('Continguts: {llicencia}', { llicencia: h('a', { href: cc, ...fora }, 'CC BY-NC-SA 4.0') })), ' · ', h('span', h('a', { href: `${repo}/issues/new?template=sociograma.yml`, ...fora }, tr('Suggeriments i errors'))))));
+    h('div.peu-llarg', null,
+      h('p', trh('Aplicació creada per {nom} amb assistència de la IA', { nom: felip() })),
+      h('p', h('span', trh('Codi: {llicencia}', { llicencia: agpl() })), ' · ', h('span', trh('Continguts: {llicencia}', { llicencia: h('a', { href: cc, ...fora }, 'CC BY-NC-SA 4.0') })), ' · ', h('span', errors()))),
+    /* Al mòbil, dues línies i prou. La llicència dels continguts la diu la imatge. */
+    h('div.peu-curt', null, h('p', trh('Creada per {nom} amb IA', { nom: felip() })), h('p', agpl(), ' · ', errors())));
 }
 
 export function desaCopia(soc) {
@@ -160,7 +166,7 @@ export function inici(arrel, va, idiomes) {
         h('h1', tr('Descobreix com es relaciona la teva classe')),
         h('div.presenta', null,
           h('p.entrada', tr('Cadascú diu amb qui treballaria i amb qui passa l’estona. Tu veus els vincles, els grups i a qui no ha triat ningú.')),
-          boto(tr('Què és un sociograma i per a què serveix'), 'info', queEs, 'enllac')),
+          h('div.guies', null, boto(tr('Què és un sociograma i per a què serveix'), 'info', queEs, 'enllac'), boto(tr('Mira el vídeo (2 min)'), 'video', miraVideo, 'enllac'))),
         h('div.fila', null, boto(tr('Nou sociograma'), 'mes', nou, 'primari gran'), boto(tr('Mira un exemple'), 'veu', obreExemple, 'suau gran'), boto(tr('Obre una còpia'), 'obre', () => obreFitxer(va), 'nu')),
         llista, passos,
         M.esDesa() ? h('p.privat', icona('escut', 18), h('span', tr('Sense comptes ni núvol: tot queda desat en aquest ordinador, encara que l’apaguis.')))

@@ -37,6 +37,10 @@
 .inici h1 { font-size: 43px; font-weight: 800; letter-spacing: -.015em; line-height: 1.05; }
 .entrada { font-size: 18.5px; max-width: 34em; color: var(--tinta2); }
 .presenta { display: grid; justify-items: start; gap: 8px; }
+.guies { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.finestra.video { width: min(1120px, calc(100vw / var(--ui-zoom) - 32px), calc((92 * var(--dvh) - 130px) * 16 / 9)); }
+.video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; background: var(--pagina); }
+.video .nota:empty { display: none; }
 .privat { display: flex; align-items: center; gap: 9px; color: var(--tinta2); font-size: 14.5px; }
 .privat.alerta { padding: 10px 14px; border-radius: 12px; background: #fdeed3; color: var(--tinta); font-weight: 600; }
 .tres-passos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
@@ -481,6 +485,9 @@ button.qui small { font: 700 13.5px var(--titol); color: var(--tinta2); }
   .paper-camps li { grid-template-columns: 1fr; }
   .peu { gap: 8px; padding: 8px 14px; }
   .peu-cc img { width: 64px; height: auto; }
+  .peu p { white-space: nowrap; }
+  .peu-llarg { display: none; }
+  .peu-curt { display: block; }
   .ajuda-canvi { flex-basis: 100%; order: 1; text-align: left; }
   .equips-projectats { grid-template-columns: 1fr 1fr; font-size: 19px; }
 }

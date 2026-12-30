@@ -1,6 +1,6 @@
 # Vídeo de Sociograma: guió i producció
 
-**Estat (30-12-2026): fet i pendent del vistiplau de Felip.** És a `sortida/sociograma.mp4` (1 min 52 s), amb la veu a `sortida/veu/` (presa 42, amb pauses afegides: `final.wav`). Va demanar menys motivació inicial, bona narració i dinamisme: per això s'han tret el buidatge a mà i la definició del principi. No es publica enlloc sense el seu sí.
+**Estat (30-12-2026): acabat i publicat.** Ocult a YouTube, al canal personal de Felip (<https://www.youtube.com/watch?v=5cD161PhkKU>), i a la portada de l'app («Mira el vídeo»). L'original és a `sortida/sociograma.mp4` (1 min 52 s), amb la veu a `sortida/veu/` (presa 42, amb pauses afegides: `final.wav`). Felip va demanar menys motivació inicial, bona narració i dinamisme: per això s'han tret el buidatge a mà i la definició del principi.
 
 - Guió il·lustrat, per llegir-lo al mòbil: `python renderitza.py guio` el fa a `sortida/guio.pdf`.
 - Esborrany en moviment, sense veu i amb subtítols: <https://felipsarroca.github.io/util-apps/Sociograma/video/animacio.html?mira> (o `python renderitza.py mira`, en local).
@@ -54,6 +54,7 @@ El text de la veu és a `veu.txt`: un paràgraf per escena i una línia per fras
 | `pauses.py` | Afegeix silencis entre frases i mou igual els segons de la transcripció. |
 | `guio.py` | El guió il·lustrat en PDF. |
 | `mescla.py` | Música i efectes propis, de cordes pinçades, i la mescla amb la veu. |
+| `miniatura.py`, `traduccions/` → `app/` | La portada, els subtítols i el vídeo lleuger que obre l'app. Va al repositori. |
 | `sortida/` | El que es genera. No va al repositori. |
 
 ## Producció: com s'ha fet i com es refà
@@ -68,15 +69,12 @@ Tot, des d'aquesta carpeta.
 3. **Repàs:** `python renderitza.py mira` i `python renderitza.py proves 12 47.5 93`. Cal mirar sobretot les transicions i la pausa de l'escena 9.
 4. **So:** `python mescla.py --veu sortida/veu/final.wav`.
 5. **Vídeo:** `python renderitza.py video --so sortida/so.wav` i, per a les xarxes, el mateix amb `--subtitols` (els subtítols van en una franja pròpia i no tapen res). Amb `--de` i `--a` només se'n fa un tros, amb un altre nom.
-6. **Subtítols a part:** `python renderitza.py subtitols` fa els catalans. Per a l'app, falten els de les altres set llengües: el mateix fitxer, amb els mateixos segons i el text traduït.
+6. **Subtítols a part:** `python renderitza.py subtitols` els fa a `app/` en les vuit llengües: el català surt de `veu.txt` i les altres, de `traduccions/` (una línia per subtítol, en el mateix ordre).
 7. **Revisió** amb ChatGPT i, després, Felip. No es publica res sense el seu sí.
-8. **Publicació:** YouTube, ocult, i la portada de l'app.
-
-## Com posar-lo a la portada
-
-- Un botó petit al costat de «Què és un sociograma i per a què serveix» que obre el vídeo en una finestra. La portada no canvia per a qui no el vol veure.
-- El fitxer, dins de l'app (`assets/`) i no incrustat de YouTube: la política de seguretat no deixa entrar tercers i així ningú no en segueix la visita. Amb `preload="none"`, imatge de portada i `<track>` per als subtítols.
-- El vídeo no ha d'entrar a la còpia per treballar sense internet. `sw.js` ja se salta tot el que hi ha a `video/`; si va a `assets/`, cal afegir-l'hi, i també a la prova que vigila la llista de fitxers.
+8. **Publicació:** YouTube, ocult, i la portada de l'app. Un vídeo de YouTube no es pot substituir: caldria pujar-ne un de nou i canviar l'enllaç a `js/video.js`, al README i aquí.
+   - La versió de l'app, més lleugera: `ffmpeg -i sortida/sociograma.mp4 -vf scale=1600:-2:flags=lanczos -c:v libx264 -preset medium -tune animation -crf 24 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart app/sociograma.mp4`
+   - La portada: `python renderitza.py proves 8.75 && python miniatura.py`
+   - A YouTube Studio, l'eina del navegador no admet més de 10 MB: es puja en trossos de 9 MB, que s'uneixen a la pàgina.
 
 ## Refer les captures
 

@@ -240,12 +240,18 @@ def subtitols():
     def hora(t):
         return f"{int(t // 3600):02d}:{int(t // 60) % 60:02d}:{t % 60:06.3f}"
     dades = json.loads((AQUI / "temps.json").read_text(encoding="utf-8"))
-    linies = ["WEBVTT", ""]
-    for s in (s for e in dades["escenes"] for f in e["frases"] for s in f["subs"]):
-        linies += [f"{hora(s['ini'])} --> {hora(s['fi'])}", s["text"], ""]
-    SORTIDA.mkdir(exist_ok=True)
-    (SORTIDA / "subtitols.ca.vtt").write_text("\n".join(linies), encoding="utf-8")
-    print(SORTIDA / "subtitols.ca.vtt")
+    subs = [s for e in dades["escenes"] for f in e["frases"] for s in f["subs"]]
+    (AQUI / "app").mkdir(exist_ok=True)
+    llengues = {"ca": [s["text"].replace("SOL", "sol") for s in subs]}
+    llengues |= {f.stem: f.read_text(encoding="utf-8").splitlines() for f in sorted((AQUI / "traduccions").glob("*.txt"))}
+    for codi, textos in llengues.items():
+        if len(textos) != len(subs):
+            sys.exit(f"traduccions/{codi}.txt té {len(textos)} línies i hi ha {len(subs)} subtítols.")
+        linies = ["WEBVTT", ""]
+        for s, text in zip(subs, textos):
+            linies += [f"{hora(s['ini'])} --> {hora(s['fi'])}", text, ""]
+        (AQUI / "app" / f"{codi}.vtt").write_text("\n".join(linies), encoding="utf-8", newline="\n")
+    print(f"{len(llengues)} llengües, {len(subs)} subtítols a {AQUI / 'app'}")
 
 
 if __name__ == "__main__":
