@@ -53,6 +53,8 @@ img { display: block; }
 .boto.suau:hover:not(:disabled) { background: var(--lila2); }
 .boto.nu { padding: 0 8px; color: var(--tinta2); }
 .boto.nu:hover { color: var(--tinta); }
+.boto.enllac { min-height: 32px; padding: 0 4px; margin-left: -4px; font-size: 15px; text-decoration: underline; text-decoration-color: var(--lila2); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.boto.enllac:hover { text-decoration-color: currentColor; }
 .boto.perill { background: var(--rebuig); color: #fff; }
 .rodo { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--lila); transition: background .15s; }
 .rodo:hover:not(:disabled) { background: var(--lila2); }
@@ -112,7 +114,7 @@ select { min-height: 34px; padding: 0 8px; border: 1.5px solid var(--vora); bord
 
 /* ---------- peu ---------- */
 .peu { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 8px 28px; color: var(--tinta2); font-size: 13px; line-height: 1.35; }
-.peu a { font-weight: 600; text-decoration: none; }
+.peu a { font-weight: 600; text-decoration: none; white-space: nowrap; }
 .peu a:hover { color: var(--tinta); }
 .peu-cc { line-height: 0; }
 

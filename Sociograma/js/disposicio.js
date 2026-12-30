@@ -256,6 +256,75 @@ export function diana(res, grups, { W, H, camp = 'rebudes' }) {
   };
 }
 
+/* Una línia va de vora a vora de dos cercles, una mica corbada. La normal es calcula sempre en el mateix sentit
+   (de l'índex petit al gran) perquè les dues gomes d'una parella vagin de costat. «volta» multiplica la corba. */
+const panxa = (d) => Math.min(34, d * 0.09);
+export function corba(p, q, rp, rq, { sentit = 1, volta = 1, desp = 0 } = {}) {
+  const d = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+  const nx = ((p.y - q.y) / d) * sentit;
+  const ny = ((q.x - p.x) / d) * sentit;
+  const k = (panxa(d) * volta + desp) * 1.5;
+  const c = { x: (p.x + q.x) / 2 + nx * k, y: (p.y + q.y) / 2 + ny * k };
+  const vora = (o, r) => {
+    const l = Math.hypot(c.x - o.x, c.y - o.y) || 1;
+    return { x: o.x + ((c.x - o.x) / l) * r + nx * desp * 0.8, y: o.y + ((c.y - o.y) / l) * r + ny * desp * 0.8 };
+  };
+  return { ini: vora(p, rp), c, fi: vora(q, rq) };
+}
+
+/* Distància mínima d'un punt a una corba. */
+export function lluny({ ini, c, fi }, o) {
+  const passos = Math.max(8, Math.ceil(Math.hypot(fi.x - ini.x, fi.y - ini.y) / 9));
+  let min = Infinity;
+  for (let k = 0; k <= passos; k++) {
+    const t = k / passos;
+    const u = 1 - t;
+    const x = u * u * ini.x + 2 * t * u * c.x + t * t * fi.x - o.x;
+    const y = u * u * ini.y + 2 * t * u * c.y + t * t * fi.y - o.y;
+    min = Math.min(min, x * x + y * y);
+  }
+  return Math.sqrt(min);
+}
+
+/* Una línia que passa per sobre d'una tercera persona fa llegir una relació que no hi és. Per a cada parella
+   es tria la corba més semblant a la de sempre que no trepitgi ningú ni surti del dibuix. */
+export function esquiva(gomes, { pos, capses, W, H }) {
+  const parelles = new Map();
+  for (const g of gomes) {
+    const k = Math.min(g.a, g.b) * pos.length + Math.max(g.a, g.b);
+    if (parelles.has(k)) parelles.get(k).push(g);
+    else parelles.set(k, [g]);
+  }
+  for (const l of parelles.values()) {
+    const { a, b } = l[0];
+    const d = Math.hypot(pos[a].x - pos[b].x, pos[a].y - pos[b].y);
+    const base = panxa(d) || 1;
+    const cost = (volta) => {
+      let e = 0;
+      for (const g of l) {
+        const z = corba(pos[g.a], pos[g.b], capses[g.a].r, capses[g.b].r, { sentit: g.a < g.b ? 1 : -1, volta, desp: g.desp });
+        const mx = (z.ini.x + 2 * z.c.x + z.fi.x) / 4;
+        const my = (z.ini.y + 2 * z.c.y + z.fi.y) / 4;
+        if (mx < 5 || my < 5 || mx > W - 5 || my > H - 5) e += 60;
+        for (let j = 0; j < pos.length; j++) {
+          if (j === g.a || j === g.b) continue;
+          const falta = capses[j].r + 9 - lluny(z, pos[j]);
+          if (falta > 0) e += falta > 5 ? 100 : falta;
+        }
+      }
+      return e;
+    };
+    let millor = { volta: 1, e: cost(1) };
+    const max = Math.min(120, 16 + d * 0.36);
+    for (let x = -max; millor.e && x <= max; x += 5) {
+      const e = cost(x / base) + 0.2 * Math.abs(x - base);
+      if (e < millor.e) millor = { volta: x / base, e };
+    }
+    l.forEach(g => { g.volta = millor.volta; });
+  }
+  return gomes;
+}
+
 function embolcall(punts) {
   const p = [...punts].sort((a, b) => a.x - b.x || a.y - b.y);
   if (p.length < 3) return p;

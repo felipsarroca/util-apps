@@ -8,6 +8,7 @@ import { Sala, codiNou } from './connexio.js';
 import { adrecaVisible, adrecaSala, codiBonic } from './config.js';
 import { renderQrSvg } from './qr.js';
 import { queFalta } from './prepara.js';
+import { desaCopia } from './inici.js';
 
 /* Una sola sala per pestanya: continua oberta encara que es canviï de pantalla o es recarregui. */
 const CLAU_SALA = 'sociograma-sala';
@@ -126,11 +127,15 @@ export function recull(arrel, soc, { desa, va, torns }) {
     });
     marquesPaper();
     tots.hidden = fets < gent.length;
+    desades.hidden = !fets && M.esDesa();
     mira.disabled = !fets;
     mira.classList.toggle('primari', fets > 0);
     mira.classList.toggle('suau', !fets);
   };
-  omple(seguiment, h('p.marcador', null, comptador, h('span', `de ${gent.length} han respost`)), barra, files, h('div.seguiment-peu', null, tots, mira));
+  /* Les respostes no depenen que l'ordinador continuï obert: ha de quedar clar aquí, que és on es dubta. */
+  const desades = h(`p.desades${M.esDesa() ? '' : '.alerta'}`, icona(M.esDesa() ? 'desa' : 'alerta', 17),
+    h('span', M.esDesa() ? 'Queden desades en aquest ordinador. ' : 'Aquest navegador no desa res: si tanques, es perd tot. ', h('button', { type: 'button', onclick: () => desaCopia(soc) }, 'Fes-ne una còpia')));
+  omple(seguiment, h('p.marcador', null, comptador, h('span', `de ${gent.length} han respost`)), barra, files, h('div.seguiment-peu', null, tots, desades, mira));
 
   /* ---------- cadascú al seu ordinador ---------- */
   const obreSala = () => {
@@ -152,10 +157,11 @@ export function recull(arrel, soc, { desa, va, torns }) {
     if (!salaOberta(soc.id)) {
       return h('div.explica', null,
         h('ul.pautes', null,
-          h('li', icona('ordinadors', 26), h('span', 'Es mostra un codi. Cada alumne hi entra des del seu ordinador i tria el seu nom.')),
-          h('li', icona('escut', 26), h('span', 'Les respostes arriben xifrades a aquest ordinador i no es desen enlloc més.')),
+          h('li', icona('ordinadors', 26), h('span', 'Es mostra un codi i cadascú hi entra des del seu ordinador. Mentre responen, deixa aquesta pàgina oberta.')),
+          h('li', icona('escut', 26), h('span', M.esDesa() ? 'Les respostes arriben xifrades i es desen només en aquest ordinador. Hi són encara que l’apaguis.' : 'Les respostes arriben xifrades, però aquest navegador no les pot desar: fes-ne una còpia abans de tancar.')),
+          h('li', icona('historia', 26), h('span', 'Si avui falta algú, pot respondre un altre dia: només cal tornar a obrir la sala.')),
           h('li', icona('veu', 26), h('span', 'Aquesta pantalla es pot projectar: no ensenya cap resposta.'))),
-        boto('Obre la sala', 'endavant', obreSala, 'primari gran'));
+        boto(gent.some(a => soc.respostes[a.id]) ? 'Torna a obrir la sala' : 'Obre la sala', 'endavant', obreSala, 'primari gran'));
     }
     const enllac = adrecaSala(soc.codi);
     const adreca = adrecaVisible();
@@ -170,7 +176,8 @@ export function recull(arrel, soc, { desa, va, torns }) {
       h('div.sala-peu', null, estat, h('div.fila', null,
         boto('Copia l’enllaç', 'enllac', () => copia(enllac, 'Enllaç copiat. El pots enganxar a Classroom.'), 'suau'),
         boto('Tanca la sala', 'pany', async () => {
-          if (!(await confirma('Tanca la sala', 'Ningú més no hi podrà respondre. Les respostes rebudes es conserven.', 'Tanca-la', 'primari'))) return;
+          const falten = gent.filter(a => !soc.respostes[a.id]).length;
+          if (!(await confirma('Tanca la sala', `${M.esDesa() ? 'Les respostes que han arribat es queden desades.' : 'Aquest navegador no desa res: fes una còpia de les respostes abans de tancar la pàgina.'}${falten ? ` ${falten === 1 ? 'En falta una: qui no ha respost ho pot' : `En falten ${falten}: qui no ha respost ho pot`} fer un altre dia, si tornes a obrir la sala.` : ''}`, 'Tanca-la', 'primari'))) return;
           tancaSala();
           pintaQuadre();
           pintaSeguiment();

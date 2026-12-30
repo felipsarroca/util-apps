@@ -27,8 +27,8 @@
   .informe .punt .qui { font-weight: 700; text-align: left; margin-bottom: .8mm; }
   .informe .punt em { font-style: normal; color: var(--tinta2); }
   .informe table { width: 100%; border-collapse: collapse; font-size: 10pt; }
-  .informe th { padding: 1.4mm 2mm; border-bottom: .5mm solid var(--tinta); text-align: left; font-size: 9.5pt; }
-  .informe td { padding: 1mm 2mm; border-bottom: .2mm solid var(--vora); }
+  .informe th { white-space: nowrap; padding: 1.4mm 2mm; border-bottom: .5mm solid var(--tinta); text-align: left; font-size: 9.5pt; }
+  .informe td { padding: .85mm 2mm; border-bottom: .2mm solid var(--vora); }
   .informe .n { width: 20mm; font-variant-numeric: tabular-nums; }
   .informe .petit { font-size: 9pt; margin-top: 1.5mm; color: var(--tinta2); }
   .informe .metode { break-inside: avoid; margin-top: 6mm; font-size: 9.5pt; }

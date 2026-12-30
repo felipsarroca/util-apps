@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import * as D from '../js/domini.js';
 import * as L from '../js/disposicio.js';
 import * as E from '../js/equips.js';
-import { creaExemple } from '../js/plantilles.js';
-import { disposa } from '../js/grafic.js';
+import { creaExemple, preguntesDe } from '../js/plantilles.js';
+import { disposa, gomes, gruix, quantesPreguntes } from '../js/grafic.js';
 
 const soc = creaExemple();
 const res = D.calcula(soc);
@@ -213,4 +213,68 @@ test('cada sociograma té les seves posicions, encara que la vista i la mida sig
   assert.equal(disposa(...petit, vista, 1000, 600).pos.length, 5);
   assert.notEqual(disposa(...canviat, vista, 1000, 600), l);
   assert.equal(disposa(...gran, vista, 1000, 600), l);
+});
+
+const totes = (s) => ({ tot: D.calcula(s), academic: D.calcula(s, 'academic'), amistat: D.calcula(s, 'amistat') });
+
+test('les gomes no canvien amb una pregunta fora del dibuix ni si n’hi ha una per àmbit', () => {
+  const sense = JSON.parse(JSON.stringify(soc));
+  sense.preguntes.filter(q => q.ambit === D.FORA).forEach(q => D.treuPregunta(sense, q.id));
+  const R = totes(soc);
+  for (const ambit of ['tot', 'academic', 'amistat']) {
+    for (const signe of ['pos', 'neg']) {
+      const vista = { ambit, signe };
+      const l = gomes(R, vista);
+      assert.ok(l.length > 10);
+      assert.deepEqual(l, gomes(totes(sense), vista));
+      assert.equal(quantesPreguntes(R, vista), 1);
+      assert.ok(l.every(g => gruix(g, 1) === (g.mutu ? 3.2 : 1.7)));
+    }
+  }
+});
+
+test('amb unes quantes preguntes per àmbit, més gruixuda vol dir més coincidències', () => {
+  const embut = D.nouSociograma({ alumnes: soc.alumnes, preguntes: preguntesDe('situacions') });
+  const [treball, amistat] = soc.preguntes;
+  for (const [id, r] of Object.entries(soc.respostes)) embut.respostes[id] = { tries: Object.fromEntries(embut.preguntes.map(q => [q.id, r.tries[q.ambit === 'academic' ? treball.id : amistat.id].slice(0, q.max)])) };
+  const R = totes(embut);
+  const vista = { ambit: 'tot', signe: 'pos' };
+  assert.equal(quantesPreguntes(R, vista), 3);
+  const l = gomes(R, vista);
+  const mutues = l.filter(g => g.mutu);
+  /* Recompte a mà: en quantes preguntes de l'àmbit cadascú ha triat l'altre, i el mínim de tots dos. */
+  const id = (i) => R.tot.persones[i].id;
+  const cops = (a, b, ambit) => embut.preguntes.filter(q => q.ambit === ambit && embut.respostes[id(a)]?.tries[q.id].includes(id(b))).length;
+  for (const g of mutues) assert.equal(g.forca, Math.min(cops(g.a, g.b, g.tipus), cops(g.b, g.a, g.tipus)));
+  assert.deepEqual([...new Set(mutues.map(g => g.forca))].sort(), [1, 2, 3]);
+  for (let n = 2; n <= 12; n++) {
+    const gruixos = Array.from({ length: n }, (_, k) => gruix({ mutu: true, forca: k + 1 }, n));
+    assert.ok(gruixos.every((x, k) => !k || x > gruixos[k - 1] + 0.25), `${n} preguntes: cada coincidència es veu`);
+    assert.ok(gruixos.at(-1) <= 5.61);
+    assert.ok(gruix({ mutu: false }, n) < gruixos[0], 'la d’una sola banda sempre és la més fina');
+  }
+});
+
+test('cap elecció mútua no passa per sobre d’una tercera persona', () => {
+  const trepitgen = (l, gs) => gs.filter(g => g.mutu).filter(g => {
+    const z = L.corba(l.pos[g.a], l.pos[g.b], l.capses[g.a].r, l.capses[g.b].r, { sentit: g.a < g.b ? 1 : -1, volta: g.volta, desp: g.desp });
+    return l.pos.some((o, j) => j !== g.a && j !== g.b && L.lluny(z, o) < l.capses[j].r + 2);
+  }).length;
+  for (let k = 0; k < 4; k++) {
+    /* Cada còpia de l'exemple té una col·locació diferent. */
+    const s = creaExemple();
+    s.alumnes.forEach(a => { a.nom += 'x'.repeat(k); });
+    const R = totes(s);
+    const gr = D.detectaGrups(R.tot);
+    for (const l of [L.diana(R.tot, gr, mida), L.xarxa(R.tot, gr, mida)]) {
+      const gs = L.esquiva(gomes(R, { ambit: 'tot', signe: 'pos' }), l);
+      assert.equal(trepitgen(l, gs), 0);
+      /* Les dues gomes d'una parella es dobleguen igual i cap no fa una volta exagerada. */
+      for (const g of gs) {
+        const germana = gs.find(x => x !== g && Math.min(x.a, x.b) === Math.min(g.a, g.b) && Math.max(x.a, x.b) === Math.max(g.a, g.b));
+        if (germana) assert.equal(germana.volta, g.volta);
+      }
+      assert.ok(gs.filter(g => g.mutu && g.volta === 1).length > gs.filter(g => g.mutu).length * 0.5, 'la majoria, com sempre');
+    }
+  }
 });

@@ -4,10 +4,11 @@ import { h, omple, boto, botoIcona, menu, dialeg, confirma, avis, baixa, nomFitx
 import { icona } from './icones.js';
 import * as M from './magatzem.js';
 import { nouSociograma, tornaAPassar, validaFitxer, calcula, detectaGrups } from './domini.js';
-import { creaExemple, preguntesDe } from './plantilles.js';
+import { creaExemple, exempleIntacte, preguntesDe, EXEMPLE_ACTUAL } from './plantilles.js';
 import { formulariCodi } from './alumne.js';
 import { Escena } from './grafic.js';
 import { salaOberta, tancaSala } from './recull.js';
+import { queEs } from './guia.js';
 
 export function logo(mida = 34) {
   const i = document.createElement('img');
@@ -20,12 +21,13 @@ export function logo(mida = 34) {
 
 export function peu() {
   const cc = 'https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ca';
+  const repo = 'https://github.com/felipsarroca/util-apps';
   const fora = { target: '_blank', rel: 'noopener noreferrer' };
   return h('footer.peu', null,
     h('a.peu-cc', { href: cc, ...fora, 'aria-label': 'Llicència Creative Commons BY-NC-SA 4.0' }, h('img', { src: 'assets/CC_BY-NC-SA.png', alt: 'Creative Commons BY-NC-SA', width: 78, height: 27 })),
     h('div', null,
       h('p', 'Aplicació creada per ', h('a', { href: 'https://ja.cat/felipsarroca', ...fora }, 'Felip Sarroca'), ' amb assistència de la IA'),
-      h('p', 'Obra sota llicència ', h('a', { href: cc, ...fora }, 'CC BY-NC-SA 4.0'), ' · ', h('a', { href: 'https://github.com/felipsarroca/util-apps/issues/new?template=sociograma.yml', ...fora }, 'Suggeriments i errors'))));
+      h('p', 'Codi: ', h('a', { href: `${repo}/blob/main/Sociograma/LICENSE`, ...fora }, 'AGPLv3'), '\u00a0· Continguts:\u00a0', h('a', { href: cc, ...fora }, 'CC BY-NC-SA 4.0'), '\u00a0· ', h('a', { href: `${repo}/issues/new?template=sociograma.yml`, ...fora }, 'Suggeriments i errors'))));
 }
 
 export function desaCopia(soc) {
@@ -82,8 +84,13 @@ function obreFitxer(va) {
 
 export function inici(arrel, va) {
   const obreExemple = () => {
-    let ex = M.llista().find(s => s.exemple);
-    if (!ex) { ex = creaExemple(); if (!desaNou(ex)) return; }
+    const desats = M.llista().filter(s => s.exemple);
+    let ex = desats.find(s => s.exemple === EXEMPLE_ACTUAL);
+    if (!ex) {
+      ex = creaExemple();
+      if (!desaNou(ex)) return;
+      desats.filter(s => !salaOberta(s.id) && exempleIntacte(s, ex)).forEach(s => M.esborra(s.id));
+    }
     va(`#/resultats/${ex.id}`);
   };
   const nou = () => {
@@ -91,20 +98,29 @@ export function inici(arrel, va) {
     if (desaNou(soc)) va(`#/prepara/${soc.id}`);
   };
 
+  const pas = (n, ico, titol, text) => h('li', null, h('span.pas-ico', icona(ico, 24)), h('div', null, h('strong', `${n}. ${titol}`), h('p', text)));
+  const passos = h('ol.tres-passos', null,
+    pas(1, 'llista', 'Prepara', 'Enganxa la llista i tria les preguntes.'),
+    pas(2, 'ordinadors', 'Recull', 'Cadascú al seu ordinador, per torns o en paper.'),
+    pas(3, 'diana', 'Mira', 'Diana, grups i pistes per actuar.'));
+
   const llista = h('div.meus');
   const pintaLlista = () => {
     const tots = M.llista();
     omple(llista, tots.length ? [
-      h('div.meus-cap', null, h('h2', 'Els meus sociogrames'), h('span', icona('pany', 15), 'Només en aquest navegador')),
+      h('div.meus-cap', null, h('h2', 'Els meus sociogrames'), h('span', icona('pany', 15), 'Desats només en aquest navegador')),
       h('ul', null, tots.map(s => {
         const fets = Object.keys(s.respostes || {}).length;
         const n = s.alumnes.length;
+        const falten = fets && !s.exemple ? n - fets : 0;
         return h('li', null,
           h('a', { href: `#/${fets ? 'resultats' : 'prepara'}/${s.id}` },
             h('strong', s.titol || 'Sense títol'),
             h('small', `${dataCurta(s.creat)} · ${n ? `${n} ${n === 1 ? 'persona' : 'persones'}` : 'sense llista'}${fets ? ` · ${fets === n ? 'totes les respostes' : `${fets} de ${n} respostes`}` : ''}`)),
+          falten > 0 ? h('a.falten', { href: `#/recull/${s.id}`, title: falten === 1 ? 'Qui falta encara pot respondre' : 'Els que falten encara poden respondre' }, icona('ordinadors', 16), falten === 1 ? 'En falta 1' : `En falten ${falten}`) : null,
           menu(botoIcona(`Opcions de ${s.titol || 'Sense títol'}`, 'mesopcions', null, 'clar'), [
             { ico: 'edita', text: 'Prepara', fes: () => va(`#/prepara/${s.id}`) },
+            n ? { ico: 'ordinadors', text: 'Recull respostes', fes: () => va(`#/recull/${s.id}`) } : null,
             { ico: 'torna', text: 'Torna’l a passar', fes: async () => { const nouSoc = await repeteix(M.obre(s.id) || s); if (nouSoc) va(`#/prepara/${nouSoc.id}`); } },
             { ico: 'desa', text: 'Desa’n una còpia', fes: () => desaCopia(M.obre(s.id) || s) },
             { separa: true },
@@ -113,13 +129,13 @@ export function inici(arrel, va) {
       }))
     ] : null);
     llista.hidden = !tots.length;
+    /* Qui ja en té uns quants no necessita els tres passos, i així tot hi cap. */
+    passos.hidden = tots.length > 1;
   };
   pintaLlista();
   /* Una altra pestanya en pot haver canviat algun. Si aquí s'hi està triant alguna cosa, no es toca. */
   const alDia = () => { if (!llista.contains(document.activeElement)) pintaLlista(); };
   addEventListener('storage', alDia);
-
-  const pas = (n, ico, titol, text) => h('li', null, h('span.pas-ico', icona(ico, 24)), h('div', null, h('strong', `${n}. ${titol}`), h('p', text)));
 
   /* La mostra és el dibuix real de la classe d'exemple, sense noms. */
   const mostra = h('button.mostra', { type: 'button', 'aria-label': 'Obre un exemple', onclick: obreExemple });
@@ -141,14 +157,12 @@ export function inici(arrel, va) {
     h('main.inici', null,
       h('div.inici-esq', null,
         h('h1', 'Descobreix com es relaciona la teva classe'),
-        h('p.entrada', 'Cadascú diu amb qui treballaria i amb qui passa l’estona. Tu veus els vincles, els grups i qui es queda fora.'),
+        h('div.presenta', null,
+          h('p.entrada', 'Cadascú diu amb qui treballaria i amb qui passa l’estona. Tu veus els vincles, els grups i a qui no ha triat ningú.'),
+          boto('Què és un sociograma i per a què serveix', 'info', queEs, 'enllac')),
         h('div.fila', null, boto('Nou sociograma', 'mes', nou, 'primari gran'), boto('Mira un exemple', 'veu', obreExemple, 'suau gran'), boto('Obre una còpia', 'obre', () => obreFitxer(va), 'nu')),
-        llista,
-        h('ol.tres-passos', null,
-          pas(1, 'llista', 'Prepara', 'Enganxa la llista i tria les preguntes.'),
-          pas(2, 'ordinadors', 'Recull', 'Cadascú al seu ordinador, per torns o en paper.'),
-          pas(3, 'diana', 'Mira', 'Diana, grups i pistes per actuar.')),
-        M.esDesa() ? h('p.privat', icona('escut', 18), h('span', 'Sense comptes ni base de dades: els noms i les respostes es queden al teu navegador.'))
+        llista, passos,
+        M.esDesa() ? h('p.privat', icona('escut', 18), h('span', 'Sense comptes ni núvol: tot queda desat en aquest ordinador, encara que l’apaguis.'))
           : h('p.privat.alerta', icona('alerta', 18), h('span', 'Aquest navegador no deixa desar res: quan tanquis la pestanya es perdrà tot. Desa’n una còpia abans de sortir.'))),
       mostra),
     peu());

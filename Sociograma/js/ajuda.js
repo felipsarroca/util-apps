@@ -3,13 +3,13 @@
 import { h, dialeg } from './ui.js';
 import { s, C } from './grafic.js';
 
-const TITOL = '"Bricolage Grotesque", Figtree, sans-serif';
-const cercle = (x, y, r, n, a = {}, color = C.tinta) => s('g', {},
+export const TITOL = '"Bricolage Grotesque", Figtree, sans-serif';
+export const cercle = (x, y, r, n, a = {}, color = C.tinta) => s('g', {},
   s('circle', { cx: x, cy: y, r, fill: '#fff', stroke: C.tinta, 'stroke-width': 2.4, ...a }),
   n !== null && s('text', { x, y: y + r * 0.36, 'text-anchor': 'middle', 'font-family': TITOL, 'font-weight': 700, 'font-size': r, fill: color }, n));
-const dibuix = (...f) => s('svg', { viewBox: '0 0 240 130', 'aria-hidden': 'true' }, f);
-const goma = (d, color) => s('path', { d, fill: 'none', stroke: color, 'stroke-width': 4.5, 'stroke-linecap': 'round' });
-const fletxa = (x1, x2, y, color, dash) => s('g', {}, s('path', { d: `M${x1},${y}H${x2 - 10}`, stroke: color, 'stroke-width': 2.4, 'stroke-dasharray': dash }), s('path', { d: `M${x2},${y}l-12,-6v12Z`, fill: color }));
+export const dibuix = (...f) => s('svg', { viewBox: '0 0 240 130', 'aria-hidden': 'true' }, f);
+export const goma = (d, color) => s('path', { d, fill: 'none', stroke: color, 'stroke-width': 4.5, 'stroke-linecap': 'round' });
+export const fletxa = (x1, x2, y, color, dash) => s('g', {}, s('path', { d: `M${x1},${y}H${x2 - 10}`, stroke: color, 'stroke-width': 2.4, 'stroke-dasharray': dash }), s('path', { d: `M${x2},${y}l-12,-6v12Z`, fill: color }));
 
 export function comEsLlegeix(hiHaNeg) {
   const targeta = (dib, titol, text) => h('li', null, dib, h('h3', titol), h('p', text));

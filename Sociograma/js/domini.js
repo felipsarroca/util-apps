@@ -21,6 +21,11 @@ export const AMBITS = {
   academic: { nom: 'Acadèmic', per: 'per treballar' },
   amistat: { nom: 'Amistat', per: 'per amistat' }
 };
+/* Una pregunta «fora del dibuix» parla de com és algú («Qui ajuda els altres?»), no d'amb qui es vol estar.
+   Es respon igual i es consulta a part, però no compta a cap vista, ni als grups, ni als equips. */
+export const FORA = 'fora';
+export const nomAmbit = (ambit) => AMBITS[ambit]?.nom ?? 'Fora del dibuix';
+export const esPositiva = (q) => q.signe === 1 && q.ambit !== FORA;
 
 /* ---------- utilitats ---------- */
 
@@ -218,7 +223,7 @@ export function validaFitxer(dades) {
   cal(Array.isArray(s.alumnes) && Array.isArray(s.preguntes) && objecte(s.respostes));
   cal(s.alumnes.length <= MAX_ALUMNES && s.preguntes.length <= 20 && idBo(s.id));
   cal(s.alumnes.every(a => objecte(a) && idBo(a.id) && typeof a.nom === 'string') && unics(s.alumnes.map(a => a.id)));
-  cal(s.preguntes.every(q => objecte(q) && idBo(q.id) && typeof q.text === 'string' && Object.hasOwn(AMBITS, q.ambit) && (q.signe === 1 || q.signe === -1)
+  cal(s.preguntes.every(q => objecte(q) && idBo(q.id) && typeof q.text === 'string' && (Object.hasOwn(AMBITS, q.ambit) || q.ambit === FORA) && (q.signe === 1 || (q.signe === -1 && q.ambit !== FORA))
     && Number.isInteger(q.max) && q.max >= 0 && q.max <= 60) && unics(s.preguntes.map(q => q.id)));
   const net = nouSociograma({
     id: s.id,
@@ -346,7 +351,7 @@ export function calcula(soc, ambit = 'tot') {
   const curts = abreuja(alumnes.map(a => a.nom));
   const index = new Map(alumnes.map((a, i) => [a.id, i]));
   const n = alumnes.length;
-  const dins = soc.preguntes.filter(q => ambit === 'tot' || q.ambit === ambit);
+  const dins = soc.preguntes.filter(q => (ambit === 'tot' ? q.ambit !== FORA : q.ambit === ambit));
   const qPos = dins.filter(q => q.signe === 1);
   const qNeg = dins.filter(q => q.signe === -1);
   const pos = relacions(soc, index, qPos);
@@ -553,13 +558,24 @@ export function diferencies(acad, amis) {
     .sort((a, b) => Math.abs(b.dif) - Math.abs(a.dif));
 }
 
+/* Preguntes fora del dibuix: quants esments té cadascú i qui en té més dels que sortirien per atzar. */
+export function esments(soc, res) {
+  return soc.preguntes.filter(q => q.ambit === FORA).map(q => {
+    const { rebudes, dist, mitjana } = relacions(soc, res.index, [q]);
+    const qui = res.persones.map(p => p.i)
+      .filter(i => rebudes[i] > mitjana && cuaAlta(dist[i], rebudes[i]) <= ALFA)
+      .sort((a, b) => rebudes[b] - rebudes[a] || a - b);
+    return { q, rebudes, qui };
+  });
+}
+
 /* Avisos per interpretar bé el resultat. */
 export function fiabilitat(res) {
   const avisos = [];
   const falten = res.participacio.total - res.participacio.fets;
   if (!res.participacio.fets) return [{ nivell: 'alt', text: 'Encara no hi ha cap resposta.' }];
-  if (res.participacio.fets / res.participacio.total < 0.7) avisos.push({ nivell: 'alt', text: `Només hi ha ${res.participacio.fets} de ${res.participacio.total} respostes. Amb menys del 70 % de la classe, la imatge pot canviar molt: passa’l a qui falta.` });
-  else if (falten) avisos.push({ nivell: 'baix', text: `${falten === 1 ? 'Falta 1 resposta' : `Falten ${falten} respostes`}. De qui no ha respost se sap qui l’ha triat, però no a qui triaria.` });
+  if (res.participacio.fets / res.participacio.total < 0.7) avisos.push({ nivell: 'alt', text: `Només hi ha ${res.participacio.fets} de ${res.participacio.total} respostes. Amb menys del 70 % de la classe, la imatge pot canviar molt: passa’l a qui falta.`, falten });
+  else if (falten) avisos.push({ nivell: 'baix', text: `${falten === 1 ? 'Falta 1 resposta' : `Falten ${falten} respostes`}. De qui no ha respost se sap qui l’ha triat, però no a qui triaria.`, falten });
   if (res.n < 10) avisos.push({ nivell: 'baix', text: 'En grups de menys de 10 persones, les diferències poden ser casuals.' });
   const zero = res.persones.filter(p => p.rebudes === 0);
   if (res.hiHaPos && zero.some(p => !p.zeroSegur)) avisos.push({ nivell: 'baix', text: 'Amb tan poques respostes per persona, quedar-se sense cap elecció pot ser casualitat. Contrasta-ho amb el que observes.' });
@@ -645,6 +661,12 @@ export function lectura(soc, res, grups) {
     }
   }
   return punts;
+}
+
+/* En quantes preguntes ha triat algú, per àmbits. Si és mútua, en quantes coincideixen: el mínim de totes dues bandes. */
+export function forca(R, i, j, sentit) {
+  const compta = (m) => (sentit === 'mutua' ? Math.min(m[i][j], m[j][i]) : sentit === 'rebuda' ? m[j][i] : m[i][j]);
+  return { academic: compta(R.academic.pos.m), amistat: compta(R.amistat.pos.m) };
 }
 
 /* Persones amb qui pot anar bé i amb qui convé anar amb compte. */

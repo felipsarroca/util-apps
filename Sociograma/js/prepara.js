@@ -2,16 +2,17 @@
 /* Pas 1: la classe i les preguntes. */
 import { h, omple, boto, botoIcona, opcions, dialeg, confirma, avis } from './ui.js';
 import { icona } from './icones.js';
-import { creaId, netejaLlista, semblaAmbCognoms, escurcaNoms, nomsRepetits, novaPregunta, treuAlumne, treuPregunta, potenciaQuestionari, AMBITS, SENSE_LIMIT, MAX_ALUMNES } from './domini.js';
+import { creaId, netejaLlista, semblaAmbCognoms, escurcaNoms, nomsRepetits, novaPregunta, treuAlumne, treuPregunta, potenciaQuestionari, esPositiva, nomAmbit, AMBITS, FORA, SENSE_LIMIT, MAX_ALUMNES } from './domini.js';
 import { PLANTILLES, preguntesDe } from './plantilles.js';
 import { questionari } from './alumne.js';
+import { quinesPreguntes } from './guia.js';
 
 /* Què falta abans de passar-lo. Retorna null si tot és a punt. */
 export function queFalta(soc) {
   if (soc.alumnes.length < 3) return 'Falta la llista de la classe.';
   if (soc.alumnes.some(a => !a.nom.trim())) return 'Hi ha algun nom en blanc.';
   if (nomsRepetits(soc.alumnes).length) return 'Hi ha noms repetits: afegeix-hi una lletra per distingir-los.';
-  if (!soc.preguntes.some(q => q.signe === 1)) return 'Falta almenys una pregunta en positiu.';
+  if (!soc.preguntes.some(esPositiva)) return 'Cal una pregunta positiva, acadèmica o d’amistat.';
   if (soc.preguntes.some(q => !q.text.trim())) return 'Hi ha una pregunta sense text.';
   return null;
 }
@@ -120,11 +121,20 @@ export function prepara(arrel, soc, { desa, va, repeteix, escoltaSala }) {
 
     const files = h('ol.llista-preguntes', soc.preguntes.map((q, i) => {
       const area = h('textarea', { rows: 1, maxlength: 240, placeholder: 'Escriu la pregunta', 'aria-label': `Pregunta ${i + 1}`, oninput: (e) => { q.text = e.target.value; marcaPlantilla(); canvia(); } }, q.text);
+      const canviat = () => { fila.className = `${q.ambit} ${q.signe === 1 ? 'positiva' : 'negativa'}`; marcaPlantilla(); canvia(); pintaPotencia(); };
+      /* De com és algú no se'n pregunta res en negatiu: posaria etiquetes. */
+      const sentit = h('div.sentit');
+      const pintaSentit = () => omple(sentit, q.ambit === FORA ? h('p.nota', 'No fa línies ni grups.')
+        : opcions('Sentit', [{ v: '1', text: 'Positiva', ico: 'mes', titol: 'Amb qui sí' }, { v: '-1', text: 'Negativa', ico: 'menys', titol: 'Amb qui costa més' }], String(q.signe), v => { q.signe = Number(v); canviat(); }, 'signes'));
+      pintaSentit();
       const fila = h('li', { class: `${q.ambit} ${q.signe === 1 ? 'positiva' : 'negativa'}` },
         h('span.num', i + 1), area,
         h('div.ajustos', null,
-          opcions('Àmbit', Object.entries(AMBITS).map(([v, a]) => ({ v, text: a.nom, ico: v })), q.ambit, v => { q.ambit = v; fila.classList.replace(v === 'academic' ? 'amistat' : 'academic', v); marcaPlantilla(); canvia(); pintaPotencia(); }, 'ambits'),
-          opcions('Sentit', [{ v: '1', text: 'Positiva', ico: 'mes', titol: 'Amb qui sí' }, { v: '-1', text: 'Negativa', ico: 'menys', titol: 'Amb qui costa més' }], String(q.signe), v => { q.signe = Number(v); fila.classList.toggle('positiva', v === '1'); fila.classList.toggle('negativa', v !== '1'); marcaPlantilla(); canvia(); pintaPotencia(); }, 'signes'),
+          opcions('Àmbit', [
+            ...Object.entries(AMBITS).map(([v, a]) => ({ v, text: a.nom, ico: v })),
+            { v: FORA, text: nomAmbit(FORA), titol: 'Com és cadascú: qui ajuda, qui anima… No surt al dibuix' }
+          ], q.ambit, v => { q.ambit = v; if (v === FORA) q.signe = 1; pintaSentit(); canviat(); }, 'ambits'),
+          sentit,
           h('label.maxim', null, 'Respostes', h('select', {
             'aria-label': `Màxim de respostes de la pregunta ${i + 1}`,
             onchange: (e) => { if (fets()) { e.target.value = q.max; return; } q.max = Number(e.target.value); marcaPlantilla(); canvia(); pintaPotencia(); }
@@ -146,16 +156,21 @@ export function prepara(arrel, soc, { desa, va, repeteix, escoltaSala }) {
       canvia();
       pintaPreguntes();
     };
-    const marcaPlantilla = () => { const p = igualAPlantilla(); [...plantilles.children].forEach((b, k) => b.setAttribute('aria-pressed', String(PLANTILLES[k] === p))); };
+    const resum = h('p.nota');
+    const marcaPlantilla = () => {
+      const p = igualAPlantilla();
+      [...plantilles.children].forEach((b, k) => b.setAttribute('aria-pressed', String(PLANTILLES[k] === p)));
+      resum.textContent = p ? p.resum : 'Qüestionari propi.';
+    };
     const potencia = h('p.nota.potencia');
     const pintaPotencia = () => {
       const pot = potenciaQuestionari(soc.preguntes, soc.alumnes.length);
       const curts = Object.entries(pot).filter(([, x]) => x.hiEs && !x.prou);
       const nomesUn = Object.values(pot).filter(x => x.hiEs).length === 1;
-      omple(potencia,
-        curts.length ? [icona('idea', 17), `${curts.map(([a]) => AMBITS[a].nom).join(' i ')}: amb menys de tres eleccions per persona costa saber si algú queda fora de debò.`]
-          : nomesUn ? [icona('idea', 17), 'Amb una pregunta de cada àmbit podràs comparar amb qui treballen i amb qui fan amistat.']
-            : [icona('idea', 17), 'Escriu situacions reals i properes. Les negatives són opcionals.']);
+      omple(potencia, icona('idea', 17), h('span', curts.length ? `${curts.map(([a]) => AMBITS[a].nom).join(' i ')}: amb menys de tres eleccions per persona costa saber si algú queda fora de debò.`
+        : soc.preguntes.at(-1)?.signe === -1 ? 'Val més acabar amb una pregunta amable: posa la negativa més amunt.'
+          : nomesUn && !igualAPlantilla() ? 'Amb una pregunta de cada àmbit podràs comparar amb qui treballen i amb qui fan amistat.'
+            : 'Escriu situacions reals i properes. Les negatives són opcionals.'));
     };
     const quantes = h('span');
     const avisRespostes = h('div.avis-respostes', null, icona('pany', 18), quantes, boto('Fes-ne un de nou', '', repeteix, 'suau petit'));
@@ -167,20 +182,41 @@ export function prepara(arrel, soc, { desa, va, repeteix, escoltaSala }) {
       const a = preguntes.querySelectorAll('.llista-preguntes textarea');
       a[a.length - 1].focus();
     }, 'suau');
-    /* Amb respostes recollides no es pot canviar què s'ha preguntat ni quantes persones es podien triar. */
+    /* Amb respostes recollides no es pot canviar què s'ha preguntat ni quantes persones es podien triar. L'àmbit i el
+       sentit sí: l'alumnat no els veu, i un error del docent no ha d'obligar a tornar-ho a passar. */
     bloqueja = () => {
       const n = fets();
       avisRespostes.hidden = !n;
-      quantes.textContent = `Ja hi ha ${n} ${n === 1 ? 'resposta' : 'respostes'}: encara pots corregir els textos. Per canviar les preguntes, fes-ne un de nou.`;
+      quantes.textContent = `Ja hi ha ${n} ${n === 1 ? 'resposta' : 'respostes'}: encara pots corregir els textos i el tipus. Per canviar les preguntes, fes-ne un de nou.`;
       [...plantilles.children, ...files.querySelectorAll('.maxim select')].forEach(el => { el.disabled = n > 0; });
       afegeix.disabled = n > 0 || soc.preguntes.length >= 12;
     };
     omple(preguntes,
-      h('div.tauler-cap', null, h('h2', 'Les preguntes'), plantilles), avisRespostes, files,
+      h('div.tauler-cap', null,
+        h('div.titol-preguntes', null, h('div.fila', null, h('h2', 'Les preguntes'), boto('Quines preguntes faig?', 'info', guia, 'enllac')), resum),
+        plantilles), avisRespostes, files,
       h('div.fila.sota-preguntes', null, afegeix, potencia));
+    marcaPlantilla();
     pintaPotencia();
     bloqueja();
   };
+
+  /* Les noves van al costat de les del mateix tipus: primer les positives, després les negatives i, al final, les de fora del dibuix. */
+  const laDe = ({ ambit, signe }, text) => soc.preguntes.find(q => q.ambit === ambit && q.signe === signe && q.text.trim() === text);
+  const guia = () => quinesPreguntes({
+    te: (tipus, text) => Boolean(laDe(tipus, text)),
+    alterna: ({ ambit, signe }, text) => {
+      if (fets()) { avis('Ja hi ha respostes: per canviar les preguntes, fes-ne un de nou.', 'alerta'); return; }
+      const vella = laDe({ ambit, signe }, text);
+      const torn = (q) => (q.ambit === FORA ? 2 : q.signe === -1 ? 1 : 0);
+      if (vella) treuPregunta(soc, vella.id);
+      else if (soc.preguntes.length >= 12) { avis('Hi caben 12 preguntes. Treu-ne alguna abans.', 'alerta'); return; }
+      else soc.preguntes.splice(soc.preguntes.findLastIndex(q => torn(q) <= torn({ ambit, signe })) + 1, 0, novaPregunta({ text, ambit, signe }));
+      canvia(true);
+      pintaPreguntes();
+    },
+    bloquejat: fets() > 0
+  });
 
   const prova = () => {
     const alumnes = soc.alumnes.length > 2 ? soc.alumnes : ['Aina', 'Biel', 'Fatou', 'Jan', 'Laia', 'Nil', 'Omar', 'Vera'].map((nom, i) => ({ id: `p${i}`, nom }));

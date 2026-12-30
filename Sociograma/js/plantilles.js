@@ -1,28 +1,29 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Qüestionaris de partida i classe d'exemple (noms i respostes inventats). */
+/* Qüestionaris de partida, idees de preguntes i classes d'exemple (noms i respostes inventats). */
 import { creaId, novaPregunta, nouSociograma } from './domini.js';
 
 const q = (ambit, signe, max, text) => ({ ambit, signe, max, text });
 
 export const PLANTILLES = [
   {
-    clau: 'basica', nom: 'Bàsica', resum: 'Dues preguntes en positiu. Ràpida i amable.',
+    clau: 'basica', nom: 'Bàsica', resum: 'Dues preguntes amables: n’hi ha prou per fer equips i veure qui no rep cap elecció.',
     preguntes: [
       q('academic', 1, 3, 'Amb qui t’agradaria fer un treball en grup?'),
       q('amistat', 1, 3, 'Amb qui t’agrada passar l’estona al pati?')
     ]
   },
   {
-    clau: 'completa', nom: 'Completa', resum: 'Afegeix-hi amb qui costa més. És la que dona més informació.',
+    clau: 'completa', nom: 'Completa', resum: 'La que diu més coses: distingeix qui no rep cap elecció de qui rep rebuigs.',
     preguntes: [
       q('academic', 1, 3, 'Amb qui t’agradaria fer un treball en grup?'),
       q('amistat', 1, 3, 'Amb qui t’agrada passar l’estona al pati?'),
       q('academic', -1, 3, 'Amb qui et costa més treballar?'),
-      q('amistat', -1, 3, 'Amb qui et costa més entendre’t?')
+      q('amistat', -1, 3, 'Amb qui et costa més entendre’t?'),
+      q('fora', 1, 3, 'Qui ajuda els altres quan ho necessiten?')
     ]
   },
   {
-    clau: 'situacions', nom: 'Situacions', resum: 'Sis situacions imaginades: festa, concurs, autocar, examen…',
+    clau: 'situacions', nom: 'Situacions', resum: 'Tres tries, després dues i després una. Com més coincideixen dues persones, més gruixuda és la línia.',
     preguntes: [
       q('amistat', 1, 3, 'T’han regalat entrades per a un parc d’atraccions. A qui hi convidaries?'),
       q('academic', 1, 3, 'La classe participa en un concurs de coneixements amb un gran premi. Amb qui faries equip?'),
@@ -33,7 +34,7 @@ export const PLANTILLES = [
     ]
   },
   {
-    clau: 'colonies', nom: 'Colònies', resum: 'Per repartir habitacions i seients amb criteri.',
+    clau: 'colonies', nom: 'Colònies', resum: 'Per repartir habitacions i seients d’autocar amb criteri.',
     preguntes: [
       q('amistat', 1, 3, 'Amb qui t’agradaria compartir l’habitació?'),
       q('amistat', -1, 2, 'Amb qui preferiries no compartir-la?'),
@@ -42,47 +43,87 @@ export const PLANTILLES = [
   }
 ];
 
+/* Què aporta cada tipus de pregunta, amb exemples per afegir. */
+export const TIPUS_PREGUNTA = [
+  {
+    ambit: 'academic', signe: 1, diu: 'Amb qui treballa a gust i a qui veu com un bon suport.', per: 'Per fer equips, parelles i seients.',
+    exemples: ['Amb qui t’agradaria fer un treball en grup?', 'A qui demanes ajuda quan no entens una cosa?']
+  },
+  {
+    ambit: 'amistat', signe: 1, diu: 'Amb qui està a gust i a qui no tria ningú.', per: 'Per a colònies, sortides i tutoria.',
+    exemples: ['Amb qui t’agrada passar l’estona al pati?', 'Amb qui t’agradaria seure a l’autocar?']
+  },
+  {
+    ambit: 'fora', signe: 1, diu: 'Com és cadascú, segons la classe. No fa línies ni grups: es mira a part.', per: 'Per repartir responsabilitats i acabar en positiu.',
+    exemples: ['Qui ajuda els altres quan ho necessiten?', 'Qui sap animar algú que té un mal dia?']
+  },
+  {
+    ambit: 'academic', signe: -1, diu: 'Amb qui li costa treballar; no en diu el perquè.', per: 'Per saber qui no convé ajuntar en un equip.',
+    exemples: ['Amb qui et costa més treballar?']
+  },
+  {
+    ambit: 'amistat', signe: -1, diu: 'Amb qui li costa entendre’s. Separa qui no rep eleccions de qui rep rebuigs.', per: 'Per saber què convé observar de més a prop.',
+    exemples: ['Amb qui et costa més entendre’t?']
+  }
+];
+
 export const preguntesDe = (clau) => PLANTILLES.find(p => p.clau === clau).preguntes.map(x => novaPregunta(x));
 
-/* Nom: treball + | amistat + | treball − | amistat − */
+/* Nom: treball + | amistat + | treball − | amistat − | qui ajuda els altres */
 const EXEMPLE = `
-Abril: Carla Emma Martina | Carla Emma Martina | Hugo Joel | Hugo
-Adam: Omar Nil Ismael | Omar Ismael Joel | Leo | Gerard
-Aina: Jana Dídac Bruna | Jana Bruna Ona | Hugo Joel |
-Biel: Dídac Aina Nil | Bruna Nil Pol | Hugo | Adam
-Bruna: Aina Inés Jana | Aina Jana Biel | Adam | Hugo
-Carla: Abril Martina Emma | Abril Emma Martina | Hugo | Adam
-Dídac: Inés Aina Jana | Biel Inés | Hugo Joel | Adam
-Emma: Abril Carla Martina | Abril Martina Carla | Joel Hugo | Hugo
-Fatou: Salma Lin Ona | Salma Ona Lin | Hugo | Adam
-Gerard: Pol Nil Leo | Leo Pol Nil | Hugo Adam | Adam Hugo
-Hugo: Adam Joel Omar | Adam Joel | Dídac | Gerard
-Inés: Dídac Jana Aina | Dídac Ona | Joel Adam | Hugo
+Abril: Carla Emma Martina | Carla Emma Martina | Hugo Joel | Hugo | Martina Fatou Jana
+Adam: Omar Nil Ismael | Omar Ismael Joel | Leo | Gerard | Omar Nil Vera
+Aina: Jana Dídac Bruna | Jana Bruna Ona | Hugo Joel | | Jana Fatou Dídac
+Biel: Dídac Aina Nil | Bruna Nil Pol | Hugo | Adam | Dídac Jana Vera
+Bruna: Aina Inés Jana | Aina Jana Biel | Adam | Hugo | Jana Aina Fatou
+Carla: Abril Martina Emma | Abril Emma Martina | Hugo | Adam | Martina Abril Jana
+Dídac: Inés Aina Jana | Biel Inés | Hugo Joel | Adam | Fatou Jana Vera
+Emma: Abril Carla Martina | Abril Martina Carla | Joel Hugo | Hugo | Martina Carla Abril
+Fatou: Salma Lin Ona | Salma Ona Lin | Hugo | Adam | Salma Vera Jana
+Gerard: Pol Nil Leo | Leo Pol Nil | Hugo Adam | Adam Hugo | Nil Pol
+Hugo: Adam Joel Omar | Adam Joel | Dídac | Gerard | Omar Fatou
+Inés: Dídac Jana Aina | Dídac Ona | Joel Adam | Hugo | Dídac Aina Vera
 Ismael: -
-Jana: Aina Dídac Laia | Laia Aina Bruna | Joel | Adam
-Joel: Adam Nil Omar | Adam Omar Hugo | | Gerard
-Laia: Jana Aina Martina | Martina Jana Ona | Hugo |
-Leo: Gerard Pol Nil | Gerard Pol Joel | | Adam Hugo
-Lin: Dídac Salma Fatou | Salma Fatou | |
-Martina: Carla Abril Emma | Emma Abril Laia | Hugo | Adam Hugo
-Nil: Pol Adam Gerard | Adam Pol Leo | Hugo |
-Omar: Adam Ismael Nil | Adam Joel Ismael | Hugo |
-Ona: Aina Fatou Dídac | Salma Fatou Laia | Hugo |
-Pol: Nil Gerard Leo | Nil Leo Gerard | Hugo | Adam
-Salma: Fatou Lin Dídac | Fatou Lin Ona | Adam Hugo | Hugo
-Sergi: Dídac Biel | Biel Nil | Hugo |
-Vera: Laia Aina Dídac | Laia Ona | |
+Jana: Aina Dídac Laia | Laia Aina Bruna | Joel | Adam | Fatou Aina Laia
+Joel: Adam Nil Omar | Adam Omar Hugo | | Gerard | Omar Adam
+Laia: Jana Aina Martina | Martina Jana Ona | Hugo | | Jana Martina Vera
+Leo: Gerard Pol Nil | Gerard Pol Joel | | Adam Hugo | Nil Biel
+Lin: Dídac Salma Fatou | Salma Fatou | | | Fatou Salma Dídac
+Martina: Carla Abril Emma | Emma Abril Laia | Hugo | Adam Hugo | Fatou Carla Emma
+Nil: Pol Adam Gerard | Adam Pol Leo | Hugo | | Biel Pol
+Omar: Adam Ismael Nil | Adam Joel Ismael | Hugo | | Nil Fatou
+Ona: Aina Fatou Dídac | Salma Fatou Laia | Hugo | | Fatou Salma Lin
+Pol: Nil Gerard Leo | Nil Leo Gerard | Hugo | Adam | Nil Inés
+Salma: Fatou Lin Dídac | Fatou Lin Ona | Adam Hugo | Hugo | Fatou Ona Lin
+Sergi: Dídac Biel | Biel Nil | Hugo | | Dídac Vera
+Vera: Laia Aina Dídac | Laia Ona | | | Jana Ona Laia
 `;
 
-export function creaExemple() {
-  const files = EXEMPLE.trim().split('\n').map(l => {
+/* Classe petita per explicar què s'hi veu: amb una sola pregunta hi surten tots els casos. */
+const MINI = `
+Aina: Biel Carla Emma
+Biel: Aina Dídac
+Carla: Aina Emma
+Dídac: Aina Biel
+Emma: Aina Carla Jana
+Jana: Emma Fatou Salma
+Fatou: Jana Omar Salma
+Omar: Fatou Salma Biel
+Salma: Fatou Jana Aina
+Hugo: Nil Pol
+Nil: Hugo Pol
+Pol: Hugo Nil
+Vera: Aina Biel
+`;
+
+function munta(text, preguntes, dades, clau = () => creaId('a')) {
+  const files = text.trim().split('\n').map(l => {
     const [nom, resta] = l.split(/:\s*/);
     return { nom, blocs: resta === '-' ? null : resta.split('|').map(b => b.trim().split(/\s+/).filter(Boolean)) };
   });
-  const alumnes = files.map(f => ({ id: creaId('a'), nom: f.nom }));
+  const alumnes = files.map((f, i) => ({ id: clau(i), nom: f.nom }));
   const id = Object.fromEntries(alumnes.map(a => [a.nom, a.id]));
-  const preguntes = preguntesDe('completa');
-  const soc = nouSociograma({ titol: 'Classe d’exemple', alumnes, preguntes, exemple: true });
+  const soc = nouSociograma({ ...dades, alumnes, preguntes });
   files.forEach(f => {
     if (!f.blocs) return;
     soc.respostes[id[f.nom]] = {
@@ -93,3 +134,18 @@ export function creaExemple() {
   });
   return soc;
 }
+
+/* Quan canvia l'exemple, puja el número: qui ja el tenia desat veurà el nou. */
+export const EXEMPLE_ACTUAL = 2;
+export const creaExemple = () => munta(EXEMPLE, preguntesDe('completa'), { titol: 'Classe d’exemple', exemple: EXEMPLE_ACTUAL });
+
+/* L'exemple d'una versió anterior només es pot substituir si és tal com va sortir: si algú hi ha posat
+   una classe, una pregunta o una resposta, ja no és un exemple. */
+export const exempleIntacte = (vell, nou) => vell.titol === nou.titol
+  && String(vell.alumnes.map(a => a.nom)) === String(nou.alumnes.map(a => a.nom))
+  && vell.preguntes.every(p => nou.preguntes.some(x => x.text === p.text))
+  && Object.keys(vell.respostes).length === Object.keys(nou.respostes).length
+  && Object.values(vell.respostes).every(r => r.quan === vell.creat);
+
+/* Els identificadors són fixos perquè el dibuix surti sempre igual. */
+export const creaMini = () => munta(MINI, [novaPregunta({ id: 'q', text: 'Amb qui t’agradaria fer un treball en grup?' })], { id: 'mini' }, i => `m${i}`);

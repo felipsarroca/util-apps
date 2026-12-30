@@ -3,7 +3,7 @@
 import { h, omple, boto, botoIcona, opcions, menu, avis, dataCurta, conserva } from './ui.js';
 import { icona } from './icones.js';
 import * as M from './magatzem.js';
-import { AMBITS, NOMS_TIPUS, calcula, detectaGrups, lectura, fiabilitat, companyia, evolucio, perVeure, equipsActuals } from './domini.js';
+import { AMBITS, FORA, NOMS_TIPUS, calcula, detectaGrups, lectura, esments, forca, fiabilitat, companyia, evolucio, esPositiva, perVeure, equipsActuals } from './domini.js';
 import { espai } from './disposicio.js';
 import { Escena, matriu, elementsLlegenda, s } from './grafic.js';
 import { vistaEquips, projectaEquips } from './vista-equips.js';
@@ -37,8 +37,8 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
     return () => {};
   }
 
-  if (!soc.preguntes.some(q => q.signe === 1)) {
-    omple(arrel, h('section.missatge', null, h('span.segell', icona('llista', 44)), h('h1', 'Falta una pregunta en positiu'), h('p', 'Els resultats parteixen de les eleccions: cal almenys una pregunta que demani amb qui sí.'),
+  if (!soc.preguntes.some(esPositiva)) {
+    omple(arrel, h('section.missatge', null, h('span.segell', icona('llista', 44)), h('h1', 'Falta una pregunta positiva'), h('p', 'Els resultats parteixen de les eleccions: cal almenys una pregunta, acadèmica o d’amistat, que demani amb qui sí.'),
       boto('Torna a preparar-lo', 'enrere', () => va(`#/prepara/${soc.id}`), 'primari gran')));
     return () => {};
   }
@@ -70,6 +70,7 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
   const perNom = (l) => perVeure(R.tot, l, v.noms);
   const dosAmbits = R.academic.hiHaPos && R.amistat.hiHaPos;
   const hiHaNeg = R.tot.hiHaNeg;
+  const aPart = esments(foto, R.tot);
   /* La vista ha de ser possible amb les preguntes que hi ha, també la que es recorda d'abans. */
   const ajustaVista = () => {
     if (!dosAmbits) { v.ambit = 'tot'; v.mapa = 'signes'; } else if (!hiHaNeg) v.mapa = 'ambits';
@@ -159,7 +160,7 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
   /* ---------- eines ---------- */
   const pintaEines = () => conserva(eines, () => {
     const tipus = opcions('Vista', [
-      { v: 'diana', text: 'Diana', ico: 'diana', titol: 'Qui és més triat i qui queda fora' },
+      { v: 'diana', text: 'Diana', ico: 'diana', titol: 'Qui és més triat i a qui no ha triat ningú' },
       { v: 'grups', text: 'Grups', ico: 'grups', titol: 'Quins grups hi ha i qui els uneix' },
       ...(dosAmbits || hiHaNeg ? [{ v: 'mapa', text: 'Mapa', ico: 'mapa', titol: 'Compara dos aspectes alhora' }] : []),
       { v: 'matriu', text: 'Matriu', ico: 'matriu', titol: 'Totes les respostes en una taula' },
@@ -214,8 +215,16 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
   });
 
   /* ---------- lateral ---------- */
-  const persona = (i, extra) => h('button.qui', { type: 'button', translate: 'no', onclick: () => { v.ressalta = null; triaPersona(i); } }, nom(i), extra ? h('small', extra) : null);
+  const persona = (i, extra) => h('button.qui', { type: 'button', translate: 'no', onclick: () => { v.ressalta = null; triaPersona(i); } }, nom(i), extra ? (extra instanceof Node ? extra : h('small', extra)) : null);
   const llistaPersones = (l, rang) => h('div.quins', (rang ? l : perNom(l)).map(i => persona(i)));
+
+  /* Un punt per cada pregunta: diu per a què es trien i com n'és de fort el vincle. */
+  const punts = (i, j, sentit) => {
+    const f = forca(R, i, j, sentit);
+    const l = Object.keys(AMBITS).filter(a => f[a] && (v.ambit === 'tot' || v.ambit === a));
+    return h('span.vincle', { role: 'img', 'aria-label': l.map(a => `${AMBITS[a].per}${R[a].preguntes.pos.length > 1 ? `, ${f[a]} de ${R[a].preguntes.pos.length} preguntes` : ''}`).join('; ') }, l.map(a => Array.from({ length: f[a] }, () => h(`i.${a}`))));
+  };
+  const total = (i, j, sentit) => { const f = forca(R, i, j, sentit); return (v.ambit === 'amistat' ? 0 : f.academic) + (v.ambit === 'academic' ? 0 : f.amistat); };
 
   const pintaLectura = () => {
     const res = R[v.ambit];
@@ -228,7 +237,7 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
         xifra(`${res.participacio.fets}/${res.participacio.total}`, 'han respost'),
         xifra(`${res.correspostes.pct} %`, 'eleccions mútues', 'De totes les eleccions, quantes són mútues'),
         xifra(nGrups, nGrups === 1 ? 'grup' : 'grups', 'Grups que surten sols de les eleccions')),
-      fiabilitat(res).map(a => h(`p.fiable${a.nivell === 'alt' ? '.alt' : ''}`, icona(a.nivell === 'alt' ? 'alerta' : 'info', 17), h('span', a.text))),
+      fiabilitat(res).map(a => h(`p.fiable${a.nivell === 'alt' ? '.alt' : ''}`, icona(a.nivell === 'alt' ? 'alerta' : 'info', 17), h('span', a.text, a.falten && !soc.exemple ? [' ', h('a', { href: `#/recull/${soc.id}` }, a.falten === 1 ? 'Recull-la' : 'Recull-les')] : null))),
       c ? pintaCanvis(c) : null,
       h('div.punts', punts.map(p => {
         const d = h('details.punt', { name: 'lectura', class: p.clau },
@@ -245,7 +254,18 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
         });
         return d;
       })),
-      punts.length ? null : h('p.nota', 'No hi ha res que destaqui.'));
+      punts.length ? null : h('p.nota', 'No hi ha res que destaqui.'),
+      v.ambit === 'tot' && aPart.length ? h('div.punts', aPart.map(pintaEsments)) : null);
+  };
+
+  /* Una pregunta fora del dibuix: qui hi surt més. Si algú que ningú no ha triat hi destaca, és una porta d'entrada al grup. */
+  const pintaEsments = ({ q, qui, rebudes }) => {
+    const oblidats = perNom(qui.filter(i => !R.tot.persones[i].rebudes));
+    return h('details.punt', { name: 'lectura' },
+      h('summary', null, h('span.punt-ico', icona('xat', 18)), h('span.punt-titol', q.text), h('span.punt-n', qui.length), icona('avall', 16)),
+      qui.length ? h('div.quins', qui.map(i => persona(i, rebudes[i]))) : null,
+      h('p', qui.length ? `${qui.length === 1 ? 'Hi surt' : 'Hi surten'} més vegades del que passaria per atzar. No compta al dibuix.` : 'Ningú no hi surt més vegades del que passaria per atzar.'),
+      oblidats.length ? h('p.fes', icona('idea', 17), h('span', h('strong', { translate: 'no' }, oblidats.map(nom).join(', ')), oblidats.length === 1 ? ' no rep cap elecció, però aquí sí que hi pensen: és una bona porta d’entrada al grup.' : ' no reben cap elecció, però aquí sí que hi pensen: és una bona porta d’entrada al grup.')) : null);
   };
 
   const pintaCanvis = ({ vell, canvis: llista, comuns, tothom, abans, ara }) => {
@@ -255,7 +275,7 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
     const avall = llista.filter(x => x.dif <= -2).sort((a, b) => a.dif - b.dif);
     const entren = llista.filter(x => x.abans === 0 && x.ara > 0);
     const surten = llista.filter(x => x.abans > 0 && x.ara === 0);
-    const firma = (x) => x.preguntes.map(q => `${q.text}|${q.ambit}|${q.signe}|${q.max}`).join();
+    const firma = (x) => x.preguntes.filter(q => q.ambit !== FORA).map(q => `${q.text}|${q.ambit}|${q.signe}|${q.max}`).join();
     const fila = (t, l, extra) => (l.length ? h('div', null, h('h3', t), h('div.quins', l.map(x => persona(x.i, extra?.(x))))) : null);
     return h('section.canvis', null, titol,
       h('p', `Eleccions mútues: abans, ${abans} %; ara, ${ara} %.`),
@@ -279,23 +299,29 @@ export function resultats(arrel, soc, { va, desa, projectant, escoltaSala }) {
     const evita = res.persones.filter(x => res.neg.m[i][x.i]).map(x => x.i);
     const xifra = (n, t, c = '') => h(`div${c}`, null, h('strong', n), h('span', t));
     const bloc = (t, l, c = '') => (l.length ? h(`section${c}`, null, h('h3', t), llistaPersones(l)) : null);
+    /* Amb més d'una pregunta en positiu, primer els vincles més forts. */
+    const ambPunts = res.preguntes.pos.length > 1;
+    const blocTriats = (t, l, sentit) => (!ambPunts || !l.length ? bloc(t, l) : h('section', null, h('h3', t),
+      h('div.quins', perNom(l).sort((a, b) => total(i, b, sentit) - total(i, a, sentit)).map(j => persona(j, punts(i, j, sentit))))));
     const resp = respostes[p.id];
-    const preguntes = [...res.preguntes.pos, ...res.preguntes.neg];
+    const preguntes = soc.preguntes.filter(q => res.preguntes.pos.includes(q) || res.preguntes.neg.includes(q) || (v.ambit === 'tot' && q.ambit === FORA));
+    const esmentat = v.ambit === 'tot' ? aPart.filter(e => e.rebudes[i]) : [];
     omple(lateral, h('div.fitxa', null,
       h('div.fitxa-cap', null, h('div', null, h('h2', { translate: 'no' }, nom(i)), h(`p.tipus.${p.tipus}`, p.respost ? NOMS_TIPUS[p.tipus].curt : `${NOMS_TIPUS[p.tipus].curt} · no ha respost`)), botoIcona('Torna a la lectura', 'tanca', () => triaPersona(null), 'clar')),
       h('div.xifres', null,
         ambDos ? xifra(R.academic.persones[i].rebudes, 'l’han triat per treballar', '.academic') : xifra(p.rebudes, v.ambit === 'tot' ? 'l’han triat' : `l’han triat ${AMBITS[v.ambit].per}`, v.ambit === 'tot' ? '' : `.${v.ambit}`),
         ambDos ? xifra(R.amistat.persones[i].rebudes, 'l’han triat per amistat', '.amistat') : null,
         res.hiHaNeg ? xifra(p.rebuigs, p.rebuigs === 1 ? 'l’evita' : 'l’eviten', '.rebuig') : null),
-      bloc('Es trien mútuament', p.mutues),
-      bloc('L’han triat', triaren),
-      bloc('Ha triat', haTriat),
+      blocTriats('Es trien mútuament', p.mutues, 'mutua'),
+      blocTriats('L’han triat', triaren, 'rebuda'),
+      blocTriats('Ha triat', haTriat, 'feta'),
       bloc('L’eviten', eviten, '.neg'),
       bloc('Evita', evita, '.neg'),
+      esmentat.length ? h('section', null, h('h3', 'Fora del dibuix'), h('ul.esments', esmentat.map(e => h('li', null, h('span', e.q.text), h('strong', e.rebudes[i]))))) : null,
       bones.length || vigila.length ? h('section.consell', null, h('h3', icona('idea', 17), 'Per seure o fer equip'),
         bones.length ? h('p', 'Millor a prop: ', h('strong', { translate: 'no' }, bones.slice(0, 3).map(x => nom(x.j)).join(', ')), '.') : null,
         vigila.length ? h('p', 'Millor lluny: ', h('strong', { translate: 'no' }, vigila.slice(0, vigila.length > 5 ? 4 : 5).map(x => nom(x.j)).join(', ')), vigila.length > 5 ? ` i ${vigila.length - 4} més.` : '.') : null) : null,
-      resp ? h('details.respostes', null, h('summary', 'Què ha respost', icona('avall', 16)), h('ol', soc.preguntes.filter(q => preguntes.includes(q)).map(q => h('li', null, h('span', q.text), h('strong', { translate: 'no' }, (resp.tries[q.id] || []).map(id => nom(R.tot.index.get(id))).join(', ') || 'En blanc'))))) : null));
+      resp ? h('details.respostes', null, h('summary', 'Què ha respost', icona('avall', 16)), h('ol', preguntes.map(q => h('li', null, h('span', q.text), h('strong', { translate: 'no' }, (resp.tries[q.id] || []).map(id => nom(R.tot.index.get(id))).join(', ') || 'En blanc'))))) : null));
   };
 
   const pintaLateral = () => { if (v.sel === null) pintaLectura(); else pintaFitxa(v.sel); lateral.scrollTop = 0; };

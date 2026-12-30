@@ -30,6 +30,7 @@
 .inici-esq { display: grid; gap: 20px; }
 .inici h1 { font-size: 43px; font-weight: 800; letter-spacing: -.015em; line-height: 1.05; }
 .entrada { font-size: 18.5px; max-width: 34em; color: var(--tinta2); }
+.presenta { display: grid; justify-items: start; gap: 8px; }
 .privat { display: flex; align-items: center; gap: 9px; color: var(--tinta2); font-size: 14.5px; }
 .privat.alerta { padding: 10px 14px; border-radius: 12px; background: #fdeed3; color: var(--tinta); font-weight: 600; }
 .tres-passos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
@@ -38,9 +39,9 @@
 .pas-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--paper); border: 2px solid var(--lila2); position: relative; }
 .tres-passos li { position: relative; }
 .tres-passos li + li::before { content: ""; position: absolute; top: 21px; right: calc(100% + 6px); width: calc(100% - 38px); height: 3px; border-radius: 3px; background: var(--lila2); }
-.mostra { position: relative; display: block; width: 100%; aspect-ratio: 660 / 540; max-height: calc(100 * var(--dvh) - 150px); justify-self: center; border-radius: 26px; }
-.mostra-dibuix, .mostra-dibuix svg { display: block; width: 100%; height: 100%; pointer-events: none; }
-.mostra-peu { position: absolute; right: 6px; bottom: 0; display: inline-flex; gap: 6px; align-items: center; font-weight: 600; font-size: 14.5px; color: var(--tinta2); }
+.mostra { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 4px; width: 100%; aspect-ratio: 660 / 560; max-height: calc(100 * var(--dvh) - 140px); justify-self: center; border-radius: 26px; }
+.mostra-dibuix, .mostra-dibuix svg { display: block; width: 100%; height: 100%; min-height: 0; pointer-events: none; }
+.mostra-peu { justify-self: end; margin-right: 6px; display: inline-flex; gap: 6px; align-items: center; font-weight: 600; font-size: 14.5px; color: var(--tinta2); }
 .mostra:hover .mostra-peu { color: var(--tinta); }
 .meus { background: var(--paper); border-radius: 16px; padding: 14px 10px 8px; max-width: 620px; }
 .meus-cap { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 10px 6px; }
@@ -50,6 +51,8 @@
 .meus li { display: flex; align-items: center; border-radius: 10px; }
 .meus li:hover { background: var(--pagina); }
 .meus li > a { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 7px 10px; text-decoration: none; line-height: 1.3; }
+.meus li > .falten { flex: none; display: inline-flex; flex-direction: row; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px; border-radius: 99px; background: #fdeed3; font-weight: 600; font-size: 14px; text-decoration: none; }
+.meus li > .falten:hover { background: #fbe0b4; }
 .meus strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meus small { color: var(--tinta2); font-size: 13.5px; }
 
@@ -64,6 +67,7 @@
 
 /* 1 · prepara */
 .prepara { flex: 1; min-height: 0; display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 16px; }
+.prepara .tauler { padding-block: 16px; }
 .gran-llista { flex: 1; min-height: 220px; padding: 14px 16px; border: 2px dashed var(--lila2); border-radius: 14px; background: #fbfafd; resize: none; line-height: 1.6; }
 .llista-classe { flex: 1; min-height: 120px; overflow: auto; margin: 0 -8px; }
 .llista-classe li { display: flex; align-items: center; gap: 4px; padding: 0 4px 0 8px; border-radius: 9px; }
@@ -78,29 +82,33 @@
 .afegeix { display: flex; gap: 8px; }
 .afegeix .rodo { width: 42px; height: 42px; flex: none; }
 .plantilles { display: flex; flex-wrap: wrap; gap: 6px; }
+.titol-preguntes { flex: 1 1 360px; }
+.titol-preguntes .fila { gap: 2px 18px; }
 .plantilles button { min-height: 34px; padding: 0 14px; border-radius: 99px; border: 1.5px solid var(--vora); font-weight: 600; font-size: 15px; }
 .plantilles button:hover { border-color: var(--tinta); }
 .plantilles [aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
-.llista-preguntes { flex: 0 1 auto; min-height: 0; overflow: auto; display: grid; gap: 4px; margin: 0 -10px; }
-.llista-preguntes li { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 4px 8px; align-items: center; padding: 9px 12px 10px 24px; border-radius: 12px; }
+.llista-preguntes { flex: 0 1 auto; min-height: 0; overflow: auto; display: grid; gap: 3px; margin: 0 -10px; }
+.llista-preguntes li { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 1px 8px; align-items: center; padding: 4px 12px 6px 24px; border-radius: 12px; }
 .llista-preguntes li:hover, .llista-preguntes li:focus-within { background: var(--pagina); }
-.llista-preguntes li::before { content: ""; position: absolute; left: 10px; top: 14px; bottom: 14px; width: 5px; border-radius: 5px; background: var(--c); }
+.llista-preguntes li::before { content: ""; position: absolute; left: 10px; top: 9px; bottom: 9px; width: 5px; border-radius: 5px; background: var(--c); }
 .llista-preguntes .academic { --c: var(--academic); }
 .llista-preguntes .amistat { --c: var(--amistat); }
+.llista-preguntes .fora { --c: var(--lila2); }
 .llista-preguntes .negativa::before { background: repeating-linear-gradient(var(--c) 0 6px, transparent 6px 11px); }
-.llista-preguntes textarea { width: 100%; min-height: 34px; padding: 5px 8px; border: 1.5px solid transparent; border-radius: 9px; background: none; resize: none; field-sizing: content; font-size: 17px; font-weight: 600; line-height: 1.35; }
+.llista-preguntes textarea { width: 100%; min-height: 31px; padding: 2px 8px; border: 1.5px solid transparent; border-radius: 9px; background: none; resize: none; field-sizing: content; font-size: 17px; font-weight: 600; line-height: 1.35; }
 .llista-preguntes textarea:hover { border-color: var(--vora); }
 .llista-preguntes textarea:focus { background: var(--paper); }
 .ajustos { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-left: 8px; }
-.ajustos .opcions button { min-height: 30px; font-size: 14.5px; padding: 0 10px; }
+.ajustos .opcions button { min-height: 28px; font-size: 14.5px; padding: 0 10px; }
+.sentit { min-width: 208px; }
 .maxim { display: inline-flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--tinta2); font-weight: 600; }
-.maxim select { color: var(--tinta); }
+.maxim select { min-height: 32px; color: var(--tinta); }
 .ordena { margin-left: auto; display: flex; }
 .sota-preguntes { justify-content: space-between; flex-wrap: nowrap; }
 .potencia { display: flex; align-items: center; gap: 8px; text-align: right; }
 .avis-respostes { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 12px; background: #fdeed3; font-size: 15px; }
 .avis-respostes span { flex: 1; }
-.barra-accio { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 13px 4px; }
+.barra-accio { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 11px 4px; }
 .estat-prepara { display: flex; align-items: center; gap: 9px; font-weight: 600; color: var(--tinta2); }
 .estat-prepara.a-punt { color: var(--be); }
 .es-prepara .peu { padding-top: 0; }
@@ -143,6 +151,10 @@
 .gent .menu { right: auto; left: 0; min-width: 230px; }
 .gent li:nth-child(n) .menu button { border: 0; color: var(--rebuig); border-radius: 9px; font-size: 15px; min-height: 42px; }
 .seguiment-peu { display: grid; gap: 8px; }
+.desades { display: flex; gap: 8px; font-size: 14.5px; line-height: 1.35; color: var(--tinta2); }
+.desades .icona { margin-top: 1px; }
+.desades button { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; color: var(--tinta); }
+.desades.alerta { padding: 9px 12px; border-radius: 12px; background: #fdeed3; color: var(--tinta); }
 .tots { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--be); }
 .paper { display: grid; gap: 16px; width: 100%; max-width: 780px; margin: 0 auto; }
 .paper-cap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px; }
@@ -159,9 +171,9 @@
 
 /* 3 · resultats */
 .resultats { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 356px; grid-template-rows: auto minmax(0, 1fr); gap: 12px 16px; }
-.eines { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.eines { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .eines .vistes button { min-height: 38px; padding: 0 11px; font-size: 16px; }
-.filtres button { padding: 0 10px; }
+.filtres button { padding: 0 9px; }
 .eines .vistes button[aria-checked="true"] { background: var(--tinta); color: #fff; }
 .filtres { display: flex; flex-wrap: wrap; gap: 8px; }
 .accions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
@@ -203,6 +215,13 @@
 button.qui { display: inline-flex; align-items: baseline; gap: 6px; min-height: 30px; padding: 3px 12px; border-radius: 99px; background: var(--lila); font-weight: 600; font-size: 15px; line-height: 1.5; }
 button.qui:hover { background: var(--lila2); }
 button.qui small { font: 700 13.5px var(--titol); color: var(--tinta2); }
+.vincle { align-self: center; display: inline-flex; gap: 3px; }
+.vincle i { width: 8px; height: 8px; border-radius: 50%; }
+.vincle .academic { background: var(--academic); }
+.vincle .amistat { background: var(--amistat); }
+.esments { display: grid; gap: 4px; font-size: 14.5px; line-height: 1.35; }
+.esments li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.esments strong { font: 700 16px var(--titol); }
 .canvis { display: grid; gap: 9px; padding: 14px; border-radius: 14px; background: var(--paper); font-size: 15px; }
 .canvis h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; }
 .canvis h3, .fitxa h3 { font: 600 14px Figtree, sans-serif; color: var(--tinta2); margin-bottom: 5px; }
@@ -262,6 +281,44 @@ button.qui small { font: 700 13.5px var(--titol); color: var(--tinta2); }
 .com-es-llegeix svg { display: block; width: 100%; margin-bottom: 8px; border-radius: 14px; background: var(--pagina); }
 .com-es-llegeix h3 { font-size: 17.5px; margin-bottom: 4px; }
 .com-es-llegeix p { font-size: 15px; line-height: 1.4; color: var(--tinta2); }
+/* Orientació per al docent */
+.guia-apartats { justify-self: start; }
+.guia-cos { display: grid; min-height: 492px; }
+.guia-bloc { display: grid; grid-template-rows: 1fr auto; gap: 16px; }
+.usos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.usos li { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 18px; align-items: center; padding: 14px 22px 14px 14px; border-radius: 16px; background: var(--paper); }
+.usos svg { display: block; width: 100%; border-radius: 12px; background: var(--pagina); }
+.usos h3 { font-size: 18.5px; margin-bottom: 6px; }
+.usos p { line-height: 1.4; color: var(--tinta2); }
+.que-es { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px 22px; align-items: start; }
+.que-es .guia-entrada, .que-es > .nota { grid-column: 1 / -1; }
+.guia-entrada { font-size: 16.5px; }
+.que-es-dibuix { border-radius: 16px; background: var(--paper); }
+.que-es-dibuix svg { display: block; width: 100%; height: auto; }
+.que-es .punts { gap: 7px; }
+.guia-pautes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.guia-pautes li { display: grid; gap: 14px; align-content: start; padding: 30px 24px 20px; border-radius: 16px; background: var(--paper); }
+.guia-pautes h3 { font-size: 18.5px; margin-bottom: 6px; }
+.guia-pautes p { line-height: 1.4; color: var(--tinta2); }
+.tipus-preguntes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.tipus-preguntes li { position: relative; display: grid; gap: 7px; align-content: start; padding: 15px 16px 16px 30px; border-radius: 16px; background: var(--paper); font-size: 15px; line-height: 1.38; }
+.tipus-preguntes li::before { content: ""; position: absolute; left: 13px; top: 17px; bottom: 17px; width: 5px; border-radius: 5px; background: var(--c, var(--lila2)); }
+.tipus-preguntes .academic { --c: var(--academic); }
+.tipus-preguntes .amistat { --c: var(--amistat); }
+.tipus-preguntes .negativa::before { background: repeating-linear-gradient(var(--c) 0 6px, transparent 6px 11px); }
+.tipus-preguntes h3 { display: flex; align-items: center; gap: 8px; font-size: 17.5px; }
+.tipus-preguntes h3 > .icona { color: var(--c, var(--tinta2)); }
+.tipus-preguntes h3 span { display: inline-flex; align-items: center; gap: 4px; font: 600 14.5px Figtree, sans-serif; color: var(--tinta2); }
+.tipus-preguntes .serveix { font-weight: 600; }
+.exemples { display: grid; gap: 6px; margin-top: 4px; }
+.exemples button { display: flex; align-items: flex-start; gap: 8px; padding: 8px 11px; border-radius: 10px; background: var(--pagina); text-align: left; line-height: 1.3; font-weight: 500; }
+.exemples button:hover:not(:disabled) { background: var(--lila); }
+/* Amb respostes recollides només informen: s'han de poder llegir igual. */
+.exemples button:disabled { opacity: 1; cursor: default; }
+.exemples .icona { margin-top: 2px; }
+.exemples [aria-pressed="true"] { background: var(--lila2); font-weight: 600; }
+.tipus-preguntes .pistes { background: none; padding: 15px 8px 16px 14px; }
+.tipus-preguntes .pistes::before { content: none; }
 .notes-metode { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; padding-top: 14px; border-top: 1px solid var(--vora); font-size: 15px; }
 
 /* ---------- alumnat ---------- */
@@ -303,6 +360,10 @@ button.qui small { font: 700 13.5px var(--titol); color: var(--tinta2); }
 .nom small { font-weight: 500; font-size: 13.5px; }
 .peu-pregunta { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; }
 .peu-pregunta .boto:not(.primari) { background: var(--lila); }
+/* A «Prova'l», una classe sencera hi cap sense desplaçar-se. */
+.previa .pregunta h1 { margin-top: 0; font-size: 30px; }
+.previa .nom { min-height: 46px; }
+.previa .peu-pregunta { position: sticky; bottom: -22px; margin-bottom: -22px; padding: 8px 0 22px; background: var(--pagina); }
 .torns-cap { display: flex; justify-content: space-between; align-items: center; color: var(--tinta2); font-weight: 600; margin-bottom: 10px; }
 .torns-cap > span { display: inline-flex; align-items: center; gap: 8px; }
 .torns-cos { flex: 1; display: flex; flex-direction: column; }
@@ -327,13 +388,16 @@ button.qui small { font: 700 13.5px var(--titol); color: var(--tinta2); }
   .llista-classe .rodo { opacity: 1; }
   .lateral { overflow: visible; }
   .barra-accio { position: sticky; bottom: 0; background: var(--pagina); z-index: 5; }
-  .com-es-llegeix { grid-template-columns: 1fr 1fr; }
+  .com-es-llegeix, .guia-pautes, .tipus-preguntes { grid-template-columns: 1fr 1fr; }
+  .usos li { grid-template-columns: 1fr; align-content: start; }
+  .guia-cos { min-height: 0; }
 }
 :where(html.mobil) {
   body { font-size: 16px; }
   .inici h1, .missatge h1 { font-size: 30px; }
   .pregunta h1 { font-size: 25px; }
-  .tres-passos, .notes-metode, .com-es-llegeix { grid-template-columns: 1fr; }
+  .tres-passos, .notes-metode, .com-es-llegeix, .que-es, .usos, .guia-pautes, .tipus-preguntes { grid-template-columns: 1fr; }
+  .guia-pautes li { grid-template-columns: 44px 1fr; padding: 16px; }
   .tres-passos li { grid-template-columns: 44px 1fr; }
   .tres-passos li + li::before { display: none; }
   .passos a span { display: none; }
@@ -355,7 +419,8 @@ button.qui small { font: 700 13.5px var(--titol); color: var(--tinta2); }
   .sota-preguntes { flex-wrap: wrap; }
   .potencia { text-align: left; }
   .paper-camps li { grid-template-columns: 1fr; }
-  .peu { padding: 8px 14px; }
+  .peu { gap: 8px; padding: 8px 14px; }
+  .peu-cc img { width: 64px; height: auto; }
   .ajuda-canvi { flex-basis: 100%; order: 1; text-align: left; }
   .equips-projectats { grid-template-columns: 1fr 1fr; font-size: 19px; }
 }

@@ -4,6 +4,7 @@ Aplicació per fer sociogrames d'una classe de cap a peus: preparar les pregunte
 
 - **App:** <https://ja.cat/sociograma>
 - **Prova-la sense preparar res:** botó «Mira un exemple» (una classe inventada de 26 persones).
+- **Si és la primera vegada:** l'enllaç «Què és un sociograma i per a què serveix», a la portada, ho explica amb un dibuix que canvia amb cada explicació.
 - **Llicència:** [LICENSE](LICENSE) (codi: AGPLv3 · continguts: CC BY-NC-SA 4.0)
 
 ![Diana amb els vincles de treball i d'amistat](docs/images/diana-1920x1080.png)
@@ -14,9 +15,20 @@ Aplicació per fer sociogrames d'una classe de cap a peus: preparar les pregunte
 |---|---|---|
 | Enganxa la llista de la classe i tria unes preguntes o escriu les teves. | Cadascú al seu ordinador amb un codi, per torns en un sol ordinador o en paper. | Diana, grups, mapa, matriu i equips, amb una lectura automàtica i pistes per actuar. |
 
+![Què és un sociograma, explicat a l'app](docs/images/que-es-1366x768.png)
+
 ### Prepara
 
-Cada pregunta es pot editar i té tres ajustos: **acadèmica o d'amistat**, **positiva o negativa** i **quantes persones es poden triar** (d'una a deu, o sense límit). Hi ha quatre qüestionaris de partida: bàsic, complet, per situacions i colònies. Quan ja hi ha respostes encara es poden corregir els textos, però per canviar les preguntes l'app en fa un de nou: així no es barregen respostes a preguntes diferents.
+Cada pregunta es pot editar i té tres ajustos: **acadèmica, d'amistat o fora del dibuix**, **positiva o negativa** (les de fora del dibuix són sempre positives) i **quantes persones es poden triar** (d'una a deu, o sense límit). «Quines preguntes faig?» explica per a què serveix cada mena de pregunta i dona exemples per afegir amb un toc.
+
+| Mena de pregunta | Per a què serveix |
+|---|---|
+| **Acadèmica positiva** | Fer equips, parelles i seients. |
+| **Amistat positiva** | Colònies, sortides i tutoria. |
+| **Negativa** (opcional) | Distingir qui no rep eleccions de qui rep rebuigs i saber qui no convé ajuntar. No diu per què. |
+| **Fora del dibuix** | Veure com és cadascú segons la classe («Qui ajuda els altres quan ho necessiten?»). No fa línies ni grups: surt a part, i sovint destaca qualitats de gent amb poques eleccions. |
+
+Hi ha quatre qüestionaris de partida: **Bàsica**, **Completa**, **Situacions** (cada vegada es poden triar menys persones: tres, dues i una) i **Colònies**. Quan ja hi ha respostes encara es poden corregir els textos i el tipus, però per canviar les preguntes l'app en fa un de nou: així no es barregen respostes a preguntes diferents.
 
 ![Preparació de la classe i de les preguntes](docs/images/preparacio-1366x768.png)
 
@@ -28,6 +40,15 @@ Cada pregunta es pot editar i té tres ajustos: **acadèmica o d'amistat**, **po
 
 Les tres maneres es poden barrejar en un mateix sociograma i cap resposta no en substitueix una altra sense preguntar-ho. L'alumnat no veu mai si una pregunta és «negativa» ni de quin àmbit és.
 
+**No cal fer-ho tot el mateix dia.** L'ordinador del docent només ha d'estar engegat, amb la pàgina oberta, mentre els alumnes responen amb el codi. Després:
+
+| Si… | Què passa |
+|---|---|
+| s'apaga l'ordinador | Les respostes que han arribat continuen desades en aquell navegador. |
+| aquell dia falta algú | Quan ja hi ha respostes, a la portada hi surt «En falta 1». Es torna a obrir la sala, amb un codi nou, i respon qui faltava; també ho pot fer per torns o en paper. |
+| es talla la connexió mentre algú respon | El seu ordinador guarda l'esborrany i el torna a enviar. |
+| s'esborren les dades del navegador, o s'ha fet en mode d'incògnit o en un ordinador compartit que es neteja sol | **Es perden.** Per això hi ha «Fes-ne una còpia»: baixa un fitxer que es pot obrir en qualsevol ordinador. |
+
 ![Sala oberta, a punt per projectar](docs/images/sala-1366x768.png)
 
 ![Una pregunta tal com la veu l'alumnat](docs/images/alumne-1366x768.png)
@@ -36,13 +57,13 @@ Les tres maneres es poden barrejar en un mateix sociograma i cap resposta no en 
 
 | Vista | Què respon |
 |---|---|
-| **Diana** | Qui és al centre i qui queda fora. Cada anella és un nombre d'eleccions. |
+| **Diana** | Qui rep més eleccions, al centre, i a qui no ha triat ningú, fora. Cada anella diu quantes eleccions hi corresponen. |
 | **Grups** | Quins grups es formen sols, quins són tancats, qui fa de pont i qui queda a fora. |
 | **Mapa** | Qui és triat per treballar, per amistat o per a tot; i eleccions davant de rebuigs. |
-| **Matriu** | Totes les respostes, una per una. |
+| **Matriu** | Qui ha triat o evita qui, casella per casella. |
 | **Equips** | Una proposta que evita els rebuigs, procura que tothom tingui algú que ha triat i barreja els grups. Es pot fer amb totes les eleccions, només amb les de treball o només amb les d'amistat; els rebuigs hi compten sempre. Avisa si algú queda sense ningú que hagi triat o amb un rebuig, i es retoca tocant dues persones. |
 
-Blau vol dir «per treballar» i ambre «per amistat». Les línies gruixudes són eleccions mútues: totes dues persones s'han triat per al mateix. Tocant una persona se'n veu la fitxa: qui l'ha triat, a qui ha triat i amb qui convé que segui.
+Blau vol dir «per treballar» i ambre «per amistat». Les línies gruixudes són eleccions mútues: totes dues persones s'han triat per al mateix. Si un àmbit té més d'una pregunta, com a «Situacions», la línia és més gruixuda com més vegades coincideixen. Cap elecció mútua no passa per sobre d'una tercera persona: la línia la volta. Tocant una persona se'n veu la fitxa: qui l'ha triat, a qui ha triat, en quantes preguntes (un punt per a cadascuna) i amb qui convé que segui.
 
 ![Grups](docs/images/grups-1366x768.png)
 
@@ -58,7 +79,7 @@ Blau vol dir «per treballar» i ambre «per amistat». Les línies gruixudes s�
 
 ## Privacitat
 
-- Els noms i les respostes només es desen al navegador del docent (`localStorage`). No hi ha cap servidor nostre ni cap base de dades.
+- Els noms i les respostes només es desen al navegador del docent (`localStorage`), on es queden encara que s'apagui l'ordinador (en una finestra d'incògnit, no). No hi ha cap servidor nostre ni cap base de dades.
 - A l'ordinador de l'alumne només hi ha un esborrany mentre respon, per si es talla la connexió. Viu en aquella pestanya (`sessionStorage`) i s'esborra en enviar-lo, en tancar-se la sala o al cap de tres hores sense tocar-lo.
 - En la recollida amb codi, el servidor públic de [PeerJS](https://peerjs.com) només posa en contacte els navegadors: hi arriba el codi de la sala i les dades tècniques de la connexió, però no els noms, les preguntes ni les respostes. Si la xarxa del centre no permet la connexió directa, les dades passen, sempre xifrades, per un servidor de pas de PeerJS.
 - L'enllaç curt passa per [ja.cat](https://ja.cat), que només redirigeix cap a l'app. El codi de la sala no hi arriba: va darrere del `#`, i el navegador no envia mai aquesta part.
@@ -83,7 +104,11 @@ El llindar es calcula per a cada classe, com recomanen Muñoz Tinoco i altres (2
 | Grup tancat | De tres persones fins a un quart de la classe (o cinc), amb un 80 % o més de les eleccions que fa a dins i, de les que rep, com a màxim un 20 % de fora. |
 | Més eleccions per treballar que per amistat, o al revés | Almenys el doble i tres de diferència, també en proporció a les que fa la classe en cada àmbit. |
 
-Els grups es detecten per modularitat: una relació mútua hi pesa 3 i una d'una sola banda, 1, més 0,25 per cada elecció repetida entre les mateixes persones. Per ser d'un grup cal que algú del grup t'hagi triat; qui només hi tria queda dibuixat a fora. Al full de càlcul hi ha també els índexs clàssics de coherència, activitat i cohesió.
+Els grups es detecten per modularitat: una relació mútua hi pesa 3 i una d'una sola banda, 1, més 0,25 per cada elecció repetida entre les mateixes persones. Per ser d'un grup cal que algú del grup t'hagi triat; si tu hi tries algú, però ningú no t'hi tria, quedes dibuixat a fora. Al full de càlcul hi ha també els índexs clàssics de coherència, activitat i cohesió.
+
+**Quantes persones cal deixar triar.** Unes tres per àmbit, en una pregunta o repartides en unes quantes. Amb una de sola, en una classe de 26 unes nou persones es quedarien a zero encara que tothom triés a l'atzar; amb tres, una. Per això a «Situacions» compten totes les respostes, i no només l'última.
+
+**Les preguntes fora del dibuix** es compten igual (més mencions que per atzar), però no intervenen en cap altre càlcul: ni en les posicions, ni en els grups, ni en els equips.
 
 **Què no diu un sociograma.** No explica el perquè, descriu un moment concret i no diagnostica res. Si ha respost menys del 70 % de la classe, l'app ho avisa. Les pistes són propostes generals que cal contrastar amb l'observació i amb l'equip docent.
 
@@ -93,6 +118,7 @@ Els grups es detecten per modularitat: una relació mútua hi pesa 3 i una d'una
 - Muñoz Tinoco, V., Moreno Rodríguez, M. C. i Jiménez Lagares, I. (2008). Las tipologías de estatus sociométrico durante la adolescencia: contraste de distintas técnicas y fórmulas para su cálculo. *Psicothema*, 20(4), 665-671. <http://www.redalyc.org/articulo.oa?id=72720424>. Criteris de classificació, amb 1.009 alumnes de 4t d'ESO.
 - García Bacete, F. J. i Cillessen, A. H. N. (2017). An adjusted probability method for the identification of sociometric status in classrooms. *Frontiers in Psychology*, 8, 1836. <https://doi.org/10.3389/fpsyg.2017.01836>. Compara tres mètodes amb 569 alumnes de primària: el que calcula els llindars per a cada classe, com fa l'app, dona les classificacions més vàlides.
 - Newcomb, A. F. i Bukowski, W. M. (1983), citat a l'article anterior. Mètode probabilístic.
+- Collell, J. i Escudé, C. (2006). *CESC. Conducta i experiències socials a classe*, a la pàgina de [sociogrames de Convivèxit](https://www.caib.es/sites/convivexit/ca/sociogrames/). Preguntes sobre com és cadascú segons la classe i acabar en positiu. Si el que preocupa és l'assetjament, és l'eina indicada, i no aquesta app.
 - Agència de Salut Pública de Barcelona, [*El sociograma*](https://www.aspb.cat/wp-content/uploads/2016/07/Parlem_ne-Sociograma.pdf), material de suport de «Parlem-ne; no et tallis!». Finalitat, rols i confidencialitat.
 - Xue, M. i altres, [*Target Netgrams*](https://hconhisway.github.io/publication/Target%20Netgrams.pdf): com dibuixar amb ordinador el sociograma de diana de Northway (1940).
 

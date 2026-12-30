@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as D from '../js/domini.js';
-import { creaExemple, PLANTILLES } from '../js/plantilles.js';
+import { creaExemple, creaMini, PLANTILLES, TIPUS_PREGUNTA } from '../js/plantilles.js';
+import { CASOS } from '../js/guia.js';
 
 const binom = (n, p, k) => { let c = 1; for (let i = 0; i < k; i++) c = (c * (n - i)) / (i + 1); return c * p ** k * (1 - p) ** (n - k); };
 
@@ -338,4 +339,97 @@ test('les plantilles tenen prou eleccions per àmbit', () => {
     const pot = D.potenciaQuestionari(p.preguntes, 25);
     for (const a of Object.values(pot)) if (a.hiEs) assert.ok(a.prou, p.nom);
   }
+});
+
+test('les plantilles i les idees no acaben mai amb una pregunta negativa', () => {
+  for (const p of PLANTILLES) {
+    assert.equal(p.preguntes.at(-1).signe, 1, p.nom);
+    assert.ok(p.resum.length > 20, `${p.nom}: hi falta per a què serveix`);
+  }
+  for (const t of TIPUS_PREGUNTA) assert.ok(t.diu && t.per && t.exemples.length, `${t.ambit} ${t.signe}`);
+});
+
+test('una pregunta fora del dibuix no canvia cap càlcul, cap grup ni cap lectura', () => {
+  const amb = creaExemple();
+  const fora = amb.preguntes.filter(q => q.ambit === D.FORA);
+  assert.equal(fora.length, 1);
+  const sense = JSON.parse(JSON.stringify(amb));
+  fora.forEach(q => D.treuPregunta(sense, q.id));
+  assert.equal(sense.preguntes.length, amb.preguntes.length - 1);
+  for (const ambit of ['tot', 'academic', 'amistat']) {
+    const a = D.calcula(amb, ambit);
+    const b = D.calcula(sense, ambit);
+    for (const camp of ['persones', 'pos', 'neg', 'preguntes', 'participacio', 'correspostes', 'eleccions']) assert.deepEqual(a[camp], b[camp], `${ambit}: ${camp}`);
+    const ga = D.detectaGrups(a);
+    assert.deepEqual(ga, D.detectaGrups(b));
+    assert.deepEqual(D.lectura(amb, a, ga), D.lectura(sense, b, D.detectaGrups(b)));
+    assert.deepEqual(D.fiabilitat(a), D.fiabilitat(b));
+  }
+  assert.deepEqual(D.potenciaQuestionari(amb.preguntes, 26), D.potenciaQuestionari(sense.preguntes, 26));
+});
+
+test('una pregunta fora del dibuix diu quants esments té cadascú i qui en destaca', () => {
+  const soc = creaExemple();
+  const r = D.calcula(soc);
+  const [e] = D.esments(soc, r);
+  assert.deepEqual(e.qui.map(i => [r.persones[i].nom, e.rebudes[i]]), [['Fatou', 11], ['Jana', 9], ['Vera', 7]]);
+  assert.equal(r.persones.find(p => p.nom === 'Vera').rebudes, 0, 'és el cas que explica l’exemple');
+  /* Recompte a mà, sense les funcions de l'app. */
+  const fatou = soc.alumnes.find(a => a.nom === 'Fatou').id;
+  assert.equal(Object.values(soc.respostes).filter(x => x.tries[e.q.id].includes(fatou)).length, 11);
+  soc.respostes = {};
+  assert.deepEqual(D.esments(soc, D.calcula(soc))[0].qui, []);
+});
+
+test('només amb preguntes fora del dibuix no hi ha cap relació', () => {
+  const soc = classe(['A', 'B', 'C'], [Q('f', 'fora', 1, 2)], { A: { f: ['B', 'C'] }, B: { f: ['A'] }, C: { f: ['B'] } });
+  const r = D.calcula(soc);
+  assert.equal(r.hiHaPos, false);
+  assert.equal(r.eleccions, 0);
+  assert.ok(r.persones.every(p => p.tipus === 'mitja'));
+  assert.equal(D.esPositiva(soc.preguntes[0]), false);
+  assert.equal(D.nomAmbit('fora'), 'Fora del dibuix');
+});
+
+test('la còpia admet preguntes fora del dibuix, sempre en positiu', () => {
+  const soc = creaExemple();
+  const obre = (f) => { const c = JSON.parse(JSON.stringify(soc)); f(c.preguntes.at(-1)); return D.validaFitxer({ tipus: 'sociograma', versio: 1, sociograma: c }); };
+  assert.equal(obre(() => {}).preguntes.at(-1).ambit, D.FORA);
+  assert.throws(() => obre(q => { q.signe = -1; }), /malmesa/);
+});
+
+test('en tornar-lo a passar, les preguntes fora del dibuix també hi són', () => {
+  assert.equal(D.tornaAPassar(creaExemple(), 'Segona').preguntes.at(-1).ambit, D.FORA);
+});
+
+test('la força d’un vincle és en quantes preguntes coincideixen', () => {
+  const soc = classe(['A', 'B', 'C'], [Q('u', 'academic', 1, 2), Q('v', 'academic', 1, 1), Q('w', 'amistat', 1, 2)], {
+    A: { u: ['B', 'C'], v: ['B'], w: ['B'] },
+    B: { u: ['A'], v: ['A'], w: ['C'] },
+    C: { u: ['A'], v: ['B'], w: [] }
+  });
+  const R = { academic: D.calcula(soc, 'academic'), amistat: D.calcula(soc, 'amistat') };
+  const i = (id) => R.academic.index.get(id);
+  assert.deepEqual(D.forca(R, i('A'), i('B'), 'mutua'), { academic: 2, amistat: 0 });
+  assert.deepEqual(D.forca(R, i('A'), i('C'), 'mutua'), { academic: 1, amistat: 0 });
+  assert.deepEqual(D.forca(R, i('A'), i('B'), 'feta'), { academic: 2, amistat: 1 });
+  assert.deepEqual(D.forca(R, i('B'), i('C'), 'rebuda'), { academic: 1, amistat: 0 });
+});
+
+test('la classe petita de la guia ensenya de debò el que s’hi explica', () => {
+  const r = D.calcula(creaMini());
+  const g = D.detectaGrups(r);
+  const nom = (i) => r.persones[i].nom;
+  const t = (n) => r.persones.find(p => p.nom === n);
+  const [centre, mutua, fora, tancat, pont] = CASOS.map(c => c.qui);
+  assert.deepEqual(centre, r.persones.filter(p => p.rebudes === r.maxPos).map(p => p.nom));
+  assert.ok(r.pos.mutu[t(mutua[0]).i][t(mutua[1]).i]);
+  assert.deepEqual(fora, r.persones.filter(p => !p.rebudes).map(p => p.nom));
+  assert.ok(t(fora[0]).emeses > 0, 'ha triat, però ningú no l’ha triat');
+  const tancats = g.grups.filter(x => x.tancat);
+  assert.equal(tancats.length, 1);
+  assert.deepEqual(tancats[0].membres.map(nom).sort(), [...tancat].sort());
+  assert.ok(tancats[0].membres.every(i => r.persones.every(p => tancats[0].membres.includes(p.i) || (!r.pos.m[p.i][i] && !r.pos.m[i][p.i]))));
+  assert.ok(D.detectaPonts(r, g).map(p => nom(p.i ?? p)).includes(pont[0]));
+  assert.ok(new Set(t(pont[0]).mutues.map(i => g.de[i])).size > 1);
 });

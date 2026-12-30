@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* Dibuix del sociograma en SVG. Tot són atributs (no classes) perquè la imatge exportada sigui idèntica. */
-import { espai, diana, xarxa, mapa, radi } from './disposicio.js';
+import { espai, diana, xarxa, mapa, radi, corba, esquiva } from './disposicio.js';
 import { abreuja, perVeure } from './domini.js';
 import { pocMoviment } from './ui.js';
 
@@ -18,7 +18,7 @@ const NS = 'http://www.w3.org/2000/svg';
 export function s(tipus, attrs = {}, ...fills) {
   const el = document.createElementNS(NS, tipus);
   for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null && v !== false) el.setAttribute(k, v);
-  fills.flat().forEach(f => { if (f !== null && f !== undefined && f !== false) el.append(f instanceof Node ? f : document.createTextNode(String(f))); });
+  fills.flat(Infinity).forEach(f => { if (f !== null && f !== undefined && f !== false) el.append(f instanceof Node ? f : document.createTextNode(String(f))); });
   return el;
 }
 
@@ -26,6 +26,11 @@ const text = (x, y, t, a = {}) => s('text', { x, y, 'font-family': LLETRA, 'font
 const f1 = (n) => Math.round(n * 10) / 10;
 
 /* ---------- línies ---------- */
+
+/* Quan un àmbit té diverses preguntes, la goma és més gruixuda com més vegades coincideixen dues persones:
+   una coincidència més sempre s'ha de veure, n'hi hagi dues o dotze. */
+export const quantesPreguntes = (R, { ambit, signe }) => (signe === 'neg' ? 1 : Math.max(1, ...['academic', 'amistat'].filter(a => ambit === 'tot' || ambit === a).map(a => R[a].preguntes.pos.length)));
+export const gruix = (g, preguntes) => (!g.mutu ? 1.7 : preguntes < 2 ? 3.2 : 2.4 + (g.forca - 1) * Math.min(1.6, 3.2 / (preguntes - 1)));
 
 /* Cada àmbit és una goma: blava per treballar, ambre per amistat. Si n'hi ha dues, van de costat. */
 export function gomes(R, vista) {
@@ -37,7 +42,7 @@ export function gomes(R, vista) {
         const ab = m[a][b] > 0;
         const ba = m[b][a] > 0;
         if (!ab && !ba) continue;
-        if (ab && ba) surt.push({ a, b, mutu: true, tipus, color, desp });
+        if (ab && ba) surt.push({ a, b, mutu: true, tipus, color, desp, forca: Math.min(m[a][b], m[b][a]) });
         else surt.push({ a: ab ? a : b, b: ab ? b : a, mutu: false, tipus, color, desp });
       }
     }
@@ -45,38 +50,22 @@ export function gomes(R, vista) {
   if (vista.signe === 'neg') mira(R[vista.ambit].neg.m, 'neg', C.rebuig, 0);
   else {
     const tots = vista.ambit === 'tot';
-    if ((tots || vista.ambit === 'academic') && R.academic.hiHaPos) mira(R.academic.pos.m, 'academic', C.academic, tots ? -2.6 : 0);
-    if ((tots || vista.ambit === 'amistat') && R.amistat.hiHaPos) mira(R.amistat.pos.m, 'amistat', C.amistat, tots ? 2.6 : 0);
+    const aparta = tots ? (quantesPreguntes(R, vista) > 1 ? 3.4 : 2.6) : 0;
+    if ((tots || vista.ambit === 'academic') && R.academic.hiHaPos) mira(R.academic.pos.m, 'academic', C.academic, -aparta);
+    if ((tots || vista.ambit === 'amistat') && R.amistat.hiHaPos) mira(R.amistat.pos.m, 'amistat', C.amistat, aparta);
   }
   return surt;
 }
 
-/* Corba entre dues persones, retallada a la vora dels cercles. */
-function corba(p, q, rp, rq, g) {
-  const dx = q.x - p.x;
-  const dy = q.y - p.y;
-  const d = Math.hypot(dx, dy) || 1;
-  /* La normal es calcula sempre en el mateix sentit perquè les dues gomes no es creuin. */
-  const sentit = g.a < g.b ? 1 : -1;
-  const nx = (-dy / d) * sentit;
-  const ny = (dx / d) * sentit;
-  const panxa = Math.min(34, d * 0.09) + g.desp;
-  const mx = (p.x + q.x) / 2 + nx * panxa * 1.5;
-  const my = (p.y + q.y) / 2 + ny * panxa * 1.5;
-  const retalla = (o, r) => {
-    const ux = mx - o.x;
-    const uy = my - o.y;
-    const l = Math.hypot(ux, uy) || 1;
-    return { x: o.x + (ux / l) * r + nx * g.desp * 0.8, y: o.y + (uy / l) * r + ny * g.desp * 0.8 };
-  };
-  const ini = retalla(p, rp + 2);
-  const fi = retalla(q, rq + (g.mutu ? 2 : 8));
-  const a = Math.atan2(fi.y - my, fi.x - mx);
+/* El traç d'una goma i, si només és d'un costat, la punta de la fletxa. */
+function tracat(p, q, rp, rq, g) {
+  const { ini, c, fi } = corba(p, q, rp + 2, rq + (g.mutu ? 2 : 8), { sentit: g.a < g.b ? 1 : -1, volta: g.volta, desp: g.desp });
+  const a = Math.atan2(fi.y - c.y, fi.x - c.x);
   const t = g.tipus === 'neg' ? 6 : 7;
   const punta = { x: fi.x + Math.cos(a) * 6, y: fi.y + Math.sin(a) * 6 };
   const ala = (k) => `${f1(punta.x - Math.cos(a + k) * t * 1.35)},${f1(punta.y - Math.sin(a + k) * t * 1.35)}`;
   return {
-    d: `M${f1(ini.x)},${f1(ini.y)}Q${f1(mx)},${f1(my)} ${f1(fi.x)},${f1(fi.y)}`,
+    d: `M${f1(ini.x)},${f1(ini.y)}Q${f1(c.x)},${f1(c.y)} ${f1(fi.x)},${f1(fi.y)}`,
     fletxa: `M${f1(punta.x)},${f1(punta.y)}L${ala(0.42)}L${ala(-0.42)}Z`
   };
 }
@@ -216,6 +205,7 @@ export function elementsLlegenda(R, vista) {
     } else {
       if (treball) afegeix(26, 'Es trien per treballar', linia(C.academic));
       if (amistat) afegeix(26, 'Es trien per amistat', linia(C.amistat));
+      if (quantesPreguntes(R, vista) > 1) afegeix(26, 'Més gruixuda: més coincidències', s('path', { d: 'M1,-4H25', stroke: C.tinta2, 'stroke-width': 2.4, 'stroke-linecap': 'round' }), s('path', { d: 'M1,4H25', stroke: C.tinta2, 'stroke-width': 5.6, 'stroke-linecap': 'round' }));
       if (vista.linies === 'totes' || vista.viu) afegeix(28, 'Només d’un costat', ...fletxa(C.tinta2));
     }
   }
@@ -303,10 +293,11 @@ export class Escena {
     this.capaFons.replaceChildren(fons);
     this.capaTextos.replaceChildren(...(l.anells && !vista.senseTextos ? [etiquetesDiana(l, vista.signe)] : []));
 
-    this.gomes = vista.tipus === 'mapa' && vista.mapa === 'signes' ? [] : gomes(R, vista);
+    this.gomes = vista.tipus === 'mapa' && vista.mapa === 'signes' ? [] : esquiva(gomes(R, vista), l);
+    const preguntes = quantesPreguntes(R, vista);
     this.capaLinies.replaceChildren(...this.gomes.map(g => {
       g.el = s('path', {
-        stroke: g.color, 'stroke-width': g.mutu ? 3.2 : 1.7, 'stroke-linecap': 'round',
+        stroke: g.color, 'stroke-width': Math.round(gruix(g, preguntes) * 100) / 100, 'stroke-linecap': 'round',
         'stroke-dasharray': g.tipus === 'neg' && !g.mutu ? '6 5' : null
       });
       g.cap = g.mutu ? null : s('path', { fill: g.color });
@@ -351,7 +342,7 @@ export class Escena {
     this.pos = pos;
     this.gent.forEach(x => x.g.setAttribute('transform', `translate(${f1(pos[x.i].x)},${f1(pos[x.i].y)})`));
     this.gomes.forEach(g => {
-      const c = corba(pos[g.a], pos[g.b], this.gent[g.a].r, this.gent[g.b].r, g);
+      const c = tracat(pos[g.a], pos[g.b], this.gent[g.a].r, this.gent[g.b].r, g);
       g.el.setAttribute('d', c.d);
       g.cap?.setAttribute('d', c.fletxa);
     });

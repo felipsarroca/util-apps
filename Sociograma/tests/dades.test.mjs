@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { crc32 } from 'node:zlib';
 import { llibre, lletraCol, E } from '../js/xlsx.js';
+import * as D from '../js/domini.js';
+import { creaExemple, exempleIntacte } from '../js/plantilles.js';
 
 const arrel = new URL('../', import.meta.url);
 
@@ -92,6 +94,58 @@ test('si el navegador no deixa desar, avisa i no perd el que ja hi havia', async
   assert.equal(desaResposta(altra, 'C', { q: ['A'] }, 'paper'), 'error');
   assert.equal(altra.respostes.C, undefined);
   assert.deepEqual(M.llista().map(s => s.id), ['b'], 'encara que sigui ple, el que hi ha es continua veient');
+});
+
+test('per passar-lo cal una pregunta positiva que entri al dibuix', async () => {
+  const { queFalta } = await import('../js/prepara.js');
+  const soc = creaExemple();
+  assert.equal(queFalta(soc), null);
+  soc.preguntes = soc.preguntes.filter(q => q.signe === -1 || q.ambit === D.FORA);
+  assert.equal(soc.preguntes.length, 3);
+  assert.match(queFalta(soc), /pregunta positiva, acadèmica o d’amistat/);
+});
+
+test('un exemple antic només se substitueix si ningú no hi ha tocat res', () => {
+  const nou = creaExemple();
+  /* El de la primera versió: les mateixes persones i quatre preguntes. */
+  const antic = () => {
+    const s = creaExemple();
+    s.exemple = true;
+    D.treuPregunta(s, s.preguntes.at(-1).id);
+    return s;
+  };
+  assert.equal(exempleIntacte(antic(), nou), true);
+  const canvis = {
+    'una classe amb uns quants dels mateixos noms': s => s.alumnes.slice(3).forEach(a => D.treuAlumne(s, a.id)),
+    'un nom canviat': s => { s.alumnes[0].nom = 'Berta'; },
+    'un títol propi': s => { s.titol = '3r B'; },
+    'una pregunta pròpia': s => { s.preguntes[0].text = 'Amb qui vols anar?'; },
+    'una resposta nova': s => { s.respostes[s.alumnes.find(a => !s.respostes[a.id]).id] = { quan: '2027-01-10T09:00:00.000Z', via: 'paper', tries: {} }; },
+    'una resposta canviada': s => { Object.values(s.respostes)[4].quan = '2027-01-10T09:00:00.000Z'; },
+    'cap resposta': s => { s.respostes = {}; }
+  };
+  for (const [que, canvia] of Object.entries(canvis)) {
+    const s = antic();
+    canvia(s);
+    assert.equal(exempleIntacte(s, nou), false, que);
+  }
+});
+
+test('el full de càlcul porta les preguntes fora del dibuix, sense barrejar-les amb les altres', async () => {
+  const { llibreDe } = await import('../js/exporta.js');
+  const soc = creaExemple();
+  const R = { tot: D.calcula(soc), academic: D.calcula(soc, 'academic'), amistat: D.calcula(soc, 'amistat') };
+  const noms = R.tot.persones.map(p => p.nom);
+  const f = await obreZip(llibreDe({ soc, R, grups: D.detectaGrups(R.tot), noms, vista: { noms: true, ambit: 'tot' } }));
+  const fulls = Object.fromEntries([...f['xl/workbook.xml'].matchAll(/<sheet name="([^"]+)" sheetId="(\d+)"/g)].map(([, nom, n]) => [nom, f[`xl/worksheets/sheet${n}.xml`]]));
+  const cella = (x, ref) => x.match(new RegExp(`<c r="${ref}"[^>]*>(?:<is><t[^>]*>([^<]*)</t></is>|<v>([^<]*)</v>)`))?.slice(1).find(v => v !== undefined);
+  assert.match(fulls.Resum, /Qui ajuda els altres quan ho necessiten\?/);
+  assert.match(fulls.Resum, /Fatou[^<]*11/);
+  const alumnat = fulls.Alumnat;
+  const col = [...alumnat.matchAll(/<c r="([A-Z]+)1"[^>]*><is><t[^>]*>([^<]*)</g)].find(([, , t]) => t.includes('Qui ajuda'))?.[1];
+  assert.ok(col, 'té una columna pròpia');
+  const fila = (nom) => alumnat.match(new RegExp(`<c r="B(\\d+)"[^>]*><is><t[^>]*>${nom}<`))[1];
+  assert.deepEqual(['Fatou', 'Jana', 'Vera'].map(n => cella(alumnat, col + fila(n))), ['11', '9', '7']);
 });
 
 test('tots els fitxers de l’app són a la còpia per treballar sense internet', () => {
