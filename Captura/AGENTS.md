@@ -86,7 +86,7 @@ Extensió de Chrome (Manifest V3) per capturar pàgines web senceres, converses 
 
 ## Firefox (28-12-2026)
 
-- Versió 0.1.0 enviada a Mozilla Add-ons (`captura@felipsarroca.github.io`), pendent de revisió. Paquets a `firefox/`; gestió amb la skill `gestiona-firefox`.
+- Versió 0.1.0 enviada a Mozilla Add-ons (`captura@felipsarroca.github.io`), aprovada i publicada: <https://addons.mozilla.org/firefox/addon/captura-full-web-pages-as-pdf-/>. Paquets a `firefox/`; gestió amb la skill `gestiona-firefox`.
 - Paquet: `python scripts/firefox.py Captura`, des de l'arrel del repositori. Adapta una còpia temporal de les fonts i no toca la versió de Chrome.
-- Quan Mozilla l'aprovi, `scripts/vigila-firefox.ps1` (tasca de Windows, cada 30 minuts) posa sol l'adreça pública a `FIREFOX_URL` d'`index.html`, ho puja a GitHub i avisa per Telegram: fins aleshores el botó del Firefox no es mostra.
+- El botó del Firefox d'`index.html` ja està activat (`FIREFOX_URL`).
 - Per provar al Firefox: panells, zona, neteja i còpia al porta-retalls.
