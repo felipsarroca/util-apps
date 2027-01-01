@@ -38,7 +38,7 @@ Hi ha quatre qüestionaris de partida: **Completa** (la recomanada, amb dues pre
 
 ### Recull
 
-- **Cadascú al seu ordinador.** Es projecta l'adreça, `ja.cat/sociograma`, i un codi de sis xifres; l'alumne hi entra, toca el seu nom i respon. Les respostes van directament i xifrades de navegador a navegador.
+- **Cadascú al seu ordinador.** Es projecta l'adreça, `ja.cat/sociograma`, i un codi de sis xifres; l'alumne hi entra, toca el seu nom i respon. Les respostes van xifrades de navegador a navegador: directament, si la xarxa ho permet, o per un servidor de pas que no les pot llegir.
 - **Per torns.** Un sol ordinador que passa de mà en mà, amb els resultats protegits amb un PIN.
 - **En paper.** L'app imprimeix el full amb els noms numerats i després només cal escriure els números. Un cop imprès, cadascú conserva el seu número encara que la llista canviï.
 
@@ -103,7 +103,7 @@ Els noms es poden substituir per números a la pantalla, a la projecció, a les 
 
 - Els noms i les respostes només es desen al navegador del docent (`localStorage`), on es queden encara que s'apagui l'ordinador (en una finestra d'incògnit, no). No hi ha cap servidor nostre ni cap base de dades.
 - A l'ordinador de l'alumne només hi ha un esborrany mentre respon, per si es talla la connexió. Viu en aquella pestanya (`sessionStorage`) i s'esborra en enviar-lo, quan li arriba l'avís que la sala s'ha tancat o al cap de tres hores sense tocar-lo.
-- En la recollida amb codi, el servidor públic de [PeerJS](https://peerjs.com) només posa en contacte els navegadors: hi arriba el codi de la sala i les dades tècniques de la connexió, però no els noms, les preguntes ni les respostes. Si la xarxa del centre no permet la connexió directa, les dades passen, sempre xifrades, per un servidor de pas de PeerJS.
+- En la recollida amb codi, el servidor públic de [PeerJS](https://peerjs.com) només posa en contacte els navegadors: hi arriba el codi de la sala i les dades tècniques de la connexió, però no els noms, les preguntes ni les respostes. Per trobar el camí, els navegadors contacten també amb servidors de Google i de [Metered](https://www.metered.ca/stun-turn), que en veuen l'adreça d'internet. Si la xarxa del centre no permet la connexió directa, les dades passen, sempre xifrades, pel servidor de pas de Metered, que en veu la quantitat, però no el contingut. Aquest servei té una quota mensual gratuïta compartida per tothom qui fa servir l'app. Si s'acaba o la xarxa el bloqueja, les connexions directes continuen funcionant, i qui no s'hi pugui connectar pot respondre per torns o en paper.
 - L'enllaç curt passa per [ja.cat](https://ja.cat), que només redirigeix cap a l'app. El codi de la sala no hi arriba: va darrere del `#`, i el navegador no envia mai aquesta part.
 - Mentre la sala és oberta, qui té el codi veu la llista de noms i les preguntes. Per això l'app proposa deixar només el nom i la inicial, i convé tancar la sala en acabar.
 - El PIN del mode per torns evita mirades de passada; no és una protecció contra algú amb coneixements tècnics i accés a l'ordinador.

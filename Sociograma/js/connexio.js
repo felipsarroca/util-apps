@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Connexió directa i xifrada entre l'ordinador del docent i els de l'alumnat (WebRTC amb PeerJS).
+/* Connexió xifrada entre l'ordinador del docent i els de l'alumnat (WebRTC amb PeerJS): directa si la xarxa ho permet i, si no,
+   per un servidor de pas que no en pot llegir res (js/config.js).
    El servidor de PeerJS només posa en contacte els navegadors: no rep noms, preguntes ni respostes. */
 import { PREFIX_SALA, SERVIDORS_ICE } from './config.js';
 import { idioma } from './idioma.js';
@@ -19,6 +20,37 @@ function peerjs() {
 }
 
 const opcionsPeer = () => ({ debug: 0, ...(SERVIDORS_ICE ? { config: { iceServers: SERVIDORS_ICE } } : {}) });
+
+/* Per connectar-se, cada navegador envia un missatge per cada camí possible, uns sis en total. Amb tota la classe entrant alhora, el
+   servidor públic de PeerJS ho pren per un abús i talla el docent (codi 1008). Aquí s'espera un moment i tots els camins van dins
+   d'un sol missatge; si algun arriba tard, s'envia a part, com sempre. */
+const ESPERA_CAMINS = 700;
+export function agrupaCamins(peer) {
+  const socket = peer.socket;
+  if (!socket) return;
+  const envia = socket.send.bind(socket);
+  const pendents = new Set();
+  socket.send = (m) => {
+    const id = m.payload?.connectionId;
+    const clau = `${m.dst} ${id}`;
+    if (m.type === 'CANDIDATE' && pendents.has(clau)) return;
+    const pc = ['OFFER', 'ANSWER'].includes(m.type) && peer.getConnection(m.dst, id)?.peerConnection;
+    if (!pc || pc.iceGatheringState === 'complete') { envia(pc ? ambCamins(m, pc) : m); return; }
+    pendents.add(clau);
+    const surt = () => {
+      clearTimeout(rellotge);
+      pc.removeEventListener('icegatheringstatechange', mira);
+      if (pendents.delete(clau) && pc.signalingState !== 'closed') envia(ambCamins(m, pc));
+    };
+    const mira = () => { if (pc.iceGatheringState === 'complete') surt(); };
+    const rellotge = setTimeout(surt, ESPERA_CAMINS);
+    pc.addEventListener('icegatheringstatechange', mira);
+  };
+}
+const ambCamins = (m, pc) => {
+  const d = pc.localDescription;
+  return d ? { ...m, payload: { ...m.payload, sdp: { type: d.type, sdp: d.sdp } } } : m;
+};
 
 export function codiNou() {
   const b = new Uint32Array(1);
@@ -63,6 +95,7 @@ export class Sala {
     if (!this.viva) return;
     this.peer?.destroy();
     const peer = new Peer(PREFIX_SALA + this.codi, opcionsPeer());
+    agrupaCamins(peer);
     this.peer = peer;
     peer.on('open', () => { this.intents = 0; peer.haObert = true; this.posaEstat('oberta'); });
     peer.on('connection', c => this.entra(c));
@@ -226,6 +259,7 @@ export class Convidat {
     if (!this.viu) return;
     this.peer?.destroy();
     const peer = new Peer(opcionsPeer());
+    agrupaCamins(peer);
     this.peer = peer;
     /* Si en 12 segons no s'ha obert el canal, es torna a provar. */
     this.limit = setTimeout(() => this.reintenta('no-connecta'), 12000);
@@ -235,7 +269,7 @@ export class Convidat {
       this.c = c;
       c.on('data', d => {
         if (this.c !== c || !d || typeof d !== 'object') return;
-        if (d.t === 'hola') { clearTimeout(this.limit); this.intents = 0; this.haEntrat = true; }
+        if (d.t === 'hola') { clearTimeout(this.limit); clearTimeout(this.espera); this.intents = 0; this.haEntrat = true; }
         this.quan(d);
       });
       c.on('close', () => { if (this.c === c) this.reintenta('tallada'); });

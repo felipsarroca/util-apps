@@ -16,9 +16,11 @@ class Canal extends Emissor {
   close() { for (const c of [this, this.altre]) if (c.open) { c.open = false; mes(() => c.emet('close')); } }
 }
 class PeerFals extends Emissor {
+  static opcions = [];
   constructor(id, op) {
     super();
     this.id = typeof id === 'string' ? id : `x${Math.random()}`;
+    PeerFals.opcions.push(typeof id === 'string' ? op : id);
     this.canals = [];
     mes(() => {
       if (this.destroyed) return;
@@ -45,7 +47,7 @@ class PeerFals extends Emissor {
 globalThis.window = { Peer: PeerFals };
 globalThis.document = { createElement: () => ({}), head: { append: s => mes(() => s.onload()) } };
 
-const { Sala, Convidat, codiNou } = await import('../js/connexio.js');
+const { Sala, Convidat, codiNou, agrupaCamins } = await import('../js/connexio.js');
 const espera = (ms = 120) => new Promise(r => setTimeout(r, ms));
 async function fins(cond) { for (let k = 0; k < 100 && !cond(); k++) await espera(20); assert.ok(cond()); }
 const vius = [];
@@ -69,6 +71,60 @@ function alumne(codi) {
 }
 
 test('el codi té sis xifres', () => { for (let i = 0; i < 200; i++) assert.match(codiNou(), /^[1-9]\d{5}$/); });
+
+test('docent i alumnat tenen un servidor de pas per si la xarxa no deixa fer la connexió directa', async () => {
+  PeerFals.opcions = [];
+  const { sala } = classe('100099');
+  await fins(() => sala.estat === 'oberta');
+  const { darrer } = alumne('100099');
+  await fins(() => darrer('hola'));
+  assert.equal(PeerFals.opcions.length, 2);
+  for (const o of PeerFals.opcions) {
+    const servidors = o.config.iceServers;
+    const adreces = servidors.flatMap(s => s.urls);
+    assert.ok(adreces.length < 5);
+    /* El port 443 amb TLS és el que passa per les xarxes més tancades. */
+    assert.ok(adreces.some(u => /^turns:.+:443\?transport=tcp$/.test(u)));
+    /* Els de PeerJS es van retirar el 2023. */
+    assert.ok(!adreces.some(u => u.includes('peerjs.com')));
+    for (const s of servidors) if ([s.urls].flat().some(u => u.startsWith('turn'))) assert.ok(s.username && s.credential);
+  }
+});
+
+test('els camins de cada connexió surten en un sol missatge, perquè el servidor no talli quan entra tota la classe', async () => {
+  const enviats = [];
+  const pc = Object.assign(new EventTarget(), { iceGatheringState: 'gathering', signalingState: 'stable', localDescription: { type: 'answer', sdp: 'sense camins' } });
+  const altre = Object.assign(new EventTarget(), { iceGatheringState: 'gathering', signalingState: 'stable', localDescription: { type: 'answer', sdp: 'un altre alumne' } });
+  const peer = { socket: { send: m => enviats.push(m) }, getConnection: (dst) => ({ peerConnection: dst === 'x' ? pc : altre }) };
+  agrupaCamins(peer);
+  const cami = { type: 'CANDIDATE', dst: 'x', payload: { connectionId: 'c1', candidate: {} } };
+  const resposta = { type: 'ANSWER', dst: 'x', payload: { connectionId: 'c1', type: 'data', sdp: { type: 'answer', sdp: 'sense camins' } } };
+  peer.socket.send(resposta);
+  for (let i = 0; i < 5; i++) peer.socket.send(cami);
+  assert.equal(enviats.length, 0);
+  pc.localDescription = { type: 'answer', sdp: 'amb tots els camins' };
+  pc.iceGatheringState = 'complete';
+  pc.dispatchEvent(new Event('icegatheringstatechange'));
+  assert.deepEqual(enviats.map(m => [m.type, m.dst, m.payload.connectionId, m.payload.type, m.payload.sdp.sdp]), [['ANSWER', 'x', 'c1', 'data', 'amb tots els camins']]);
+
+  /* La resposta d'un alumne no es perd encara que la d'un altre surti abans. */
+  enviats.length = 0;
+  pc.iceGatheringState = 'gathering';
+  peer.socket.send(resposta);
+  peer.socket.send({ ...resposta, dst: 'y' });
+  for (const p of [pc, altre]) { p.iceGatheringState = 'complete'; p.dispatchEvent(new Event('icegatheringstatechange')); }
+  assert.deepEqual(enviats.map(m => [m.dst, m.payload.sdp.sdp]), [['x', 'amb tots els camins'], ['y', 'un altre alumne']]);
+
+  /* Si una xarxa fa trigar algun camí, no s'espera més del compte, i el que arriba tard s'envia igualment. */
+  enviats.length = 0;
+  pc.iceGatheringState = 'gathering';
+  peer.socket.send(resposta);
+  await espera(900);
+  assert.deepEqual(enviats.map(m => m.type), ['ANSWER']);
+  peer.socket.send(cami);
+  peer.socket.send({ type: 'HEARTBEAT' });
+  assert.deepEqual(enviats.map(m => m.type), ['ANSWER', 'CANDIDATE', 'HEARTBEAT']);
+});
 
 test('un alumne entra, respon i queda desat una sola vegada', async () => {
   const { sala, desat } = classe('100001');
