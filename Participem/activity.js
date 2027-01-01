@@ -168,8 +168,45 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const createHostPeer = (id) => new Peer(String(id), peerServerConfig);
-    const createGuestPeer = () => new Peer(peerServerConfig);
+    // Per connectar-se, cada navegador envia un missatge per cada camí possible. Si tota la classe entra alhora,
+    // el servidor públic de PeerJS ho pren per un abús i talla el docent (codi 1008). Aquí s'espera un moment i
+    // tots els camins van dins d'un sol missatge; si algun arriba tard, s'envia a part, com sempre.
+    const PATHS_WAIT = 700;
+    const withPaths = (message, pc) => {
+        const description = pc.localDescription;
+        return description
+            ? { ...message, payload: { ...message.payload, sdp: { type: description.type, sdp: description.sdp } } }
+            : message;
+    };
+    const groupPaths = (newPeer) => {
+        const { socket } = newPeer;
+        if (!socket) return newPeer;
+        const send = socket.send.bind(socket);
+        const pending = new Set();
+        socket.send = (message) => {
+            const id = message.payload?.connectionId;
+            const key = `${message.dst} ${id}`;
+            if (message.type === 'CANDIDATE' && pending.has(key)) return;
+            const pc = ['OFFER', 'ANSWER'].includes(message.type) && newPeer.getConnection(message.dst, id)?.peerConnection;
+            if (!pc || pc.iceGatheringState === 'complete') {
+                send(pc ? withPaths(message, pc) : message);
+                return;
+            }
+            pending.add(key);
+            const flush = () => {
+                clearTimeout(timer);
+                pc.removeEventListener('icegatheringstatechange', check);
+                if (pending.delete(key) && pc.signalingState !== 'closed') send(withPaths(message, pc));
+            };
+            const check = () => { if (pc.iceGatheringState === 'complete') flush(); };
+            const timer = setTimeout(flush, PATHS_WAIT);
+            pc.addEventListener('icegatheringstatechange', check);
+        };
+        return newPeer;
+    };
+
+    const createHostPeer = (id) => groupPaths(new Peer(String(id), peerServerConfig));
+    const createGuestPeer = () => groupPaths(new Peer(peerServerConfig));
 
     const removeIdea = (ideaId) => {
         const index = sessionData.ideas.findIndex(idea => idea.id === ideaId);
@@ -515,9 +552,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- LÒGICA DE PEERJS (PROFESSOR) ---
     function hostSession(id) {
+        let retries = 0;
         peer = createHostPeer(id);
-        peer.on('open', () => setStatus(''));
+        peer.on('open', () => { retries = 0; setStatus(''); });
         peer.on('connection', handleNewConnection);
+        // Si el servidor talla, qui ja és dins hi continua; cal tornar-hi perquè hi pugui entrar algú més.
+        // Si no respon, s'hi torna cada vegada més a poc a poc.
+        peer.on('disconnected', () => {
+            setTimeout(() => { if (peer.disconnected && !peer.destroyed) peer.reconnect(); }, Math.min(15000, 2500 * ++retries));
+        });
         peer.on('error', error => {
             console.error('Error de PeerJS:', error);
             setStatus(error?.type === 'unavailable-id'

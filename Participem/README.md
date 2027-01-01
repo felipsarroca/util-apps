@@ -54,7 +54,7 @@ Les cinc imatges són captures reals amb dades de prova: [portada](Captura.PNG),
 ## Requisits i desplegament
 
 - Navegador modern amb JavaScript i WebRTC.
-- Connexió a Internet que permeti accedir al servidor públic de PeerJS i establir connexions WebRTC.
+- Connexió a Internet que permeti accedir al servidor públic de PeerJS i establir connexions WebRTC. No cal que tothom sigui a la mateixa xarxa: si la connexió directa no és possible, les dades passen, xifrades, per un servidor de pas de [Metered](https://www.metered.ca/stun-turn), que no en pot llegir el contingut. En veu les adreces d'internet, i té una quota mensual gratuïta.
 - Allotjament estàtic amb HTTPS per compartir l'aplicació entre dispositius.
 
 Per desplegar-la, publica aquesta carpeta i obre `index.html`. Abans d'utilitzar-la amb una classe, crea una sessió de prova i comprova l'entrada des d'un segon dispositiu a la xarxa del centre.

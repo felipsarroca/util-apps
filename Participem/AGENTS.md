@@ -10,6 +10,10 @@ App estàtica (HTML, CSS i JS, PeerJS), publicada a https://ja.cat/participem (G
 - Peu només a la portada; en mòbil, sense «amb assistència de la IA».
 - El crèdit de la proposta original és al README.
 
+## Connexió (1-1-2027)
+- Servidor de pas de Metered (`peerServerConfig`), amb l'adreça `standard.relay.metered.ca`: la `global` no va amb el pla gratuït de 20 GB al mes, que és compartit amb Sociograma.
+- **Un sol missatge per connexió** (`groupPaths`). El servidor públic de PeerJS talla el docent (codi 1008) si en rep molts de cop: amb 30 alumnes alhora pel servidor de pas, 4 es quedaven fora i ja no hi podia entrar ningú més. Ara hi entren tots 30, i si hi ha un tall, el docent s'hi torna a connectar sol. És el mateix mètode que `agrupaCamins`, a Sociograma.
+
 ## Pendent
 - Decidir si el crèdit de la proposta original torna al peu d'ordinador (preguntat, sense resposta).
 - Llicència dins del codi: falten les capçaleres SPDX als tres HTML, l'enllaç «Suggeriments i errors» i el formulari `.github/ISSUE_TEMPLATE/participem.yml`.
