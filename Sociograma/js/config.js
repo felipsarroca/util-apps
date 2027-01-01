@@ -9,9 +9,10 @@ export const PREFIX_SALA = 'cat-sociograma-v1-';
 
 /* Servidors per travessar xarxes tancades. Els de PeerJS ja no existeixen: sense aquests, on la connexió directa no es pot fer,
    ningú no entra a la sala. El de Google només diu a cada navegador la seva adreça; el de Metered fa de pont, i només quan cal.
-   La credencial és pròpia de l'app i és visible per força: només serveix per gastar la quota (500 MB al mes), no per llegir res.
+   La credencial és pròpia de l'app i és visible per força: només serveix per gastar la quota mensual, no per llegir res.
+   «standard» va amb tots els plans; «global», només amb el de prova i els de pagament.
    No n'hi posis cinc o més: el Firefox avisa que alenteixen la connexió. */
-const PONT = 'global.relay.metered.ca';
+const PONT = 'standard.relay.metered.ca';
 export const SERVIDORS_ICE = [
   { urls: 'stun:stun.l.google.com:19302' },
   {

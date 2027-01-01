@@ -156,10 +156,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 { urls: 'stun:stun2.l.google.com:19302' },
                 {
                     urls: [
-                        'turn:global.relay.metered.ca:80',
-                        'turn:global.relay.metered.ca:80?transport=tcp',
-                        'turn:global.relay.metered.ca:443',
-                        'turns:global.relay.metered.ca:443?transport=tcp'
+                        'turn:standard.relay.metered.ca:80',
+                        'turn:standard.relay.metered.ca:80?transport=tcp',
+                        'turn:standard.relay.metered.ca:443',
+                        'turns:standard.relay.metered.ca:443?transport=tcp'
                     ],
                     username: 'f716e7c11a7d132cdda3bc34',
                     credential: 'V7BV5QvEY7s718zv'
